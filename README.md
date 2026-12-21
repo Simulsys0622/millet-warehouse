@@ -1,104 +1,106 @@
-<img  src="https://www.qiniu.lingchen.kim/github-cover-light6.webp" />
+# Millet Warehouse
 
-<br />
-<h1 align="center">Art Design Pro</h1>
-<p align="center">A backend system template that combines design aesthetics with efficient development, helping you quickly build professional-grade applications</p>
-<div align="center">English | <a href="./README.zh-CN.md">简体中文</a></div>
+二次元周边库存管理系统 · 基于 Vue 3 + TypeScript + Element Plus
 
-<br />
-<div align="center">
+![库存管理页面](./docs/images/inventory.png)
 
-[![license](https://img.shields.io/badge/license-MIT-green.svg)](./LICENSE) [![github stars](https://img.shields.io/github/stars/Daymychen/art-design-pro)](https://github.com/Daymychen/art-design-pro/stargazers) [![github forks](https://img.shields.io/github/forks/Daymychen/art-design-pro)](https://github.com/Daymychen/art-design-pro/network/members)
+## 简介
 
-</div>
-<br />
+Millet Warehouse 是一个面向**二次元周边小仓库**的轻量库存管理工具。第一阶段只聚焦「库存管理」：把每一件周边（吧唧、立牌、挂件、色纸、毛绒、手办、卡牌、文具等）的 SKU、IP、角色、规格、售价、库存、库位与安全库存管理清楚，并对库存偏低、已售罄的商品给出补货提醒。
 
-## What makes this project special?
+项目基于 [Art Design Pro](https://github.com/Daymychen/art-design-pro) 3.0.2 模板改造，保留了它的布局、主题与 Element Plus 组件体系；当前菜单只注册了「库存管理」一个页面，模板的示例路由未启用。
 
-**Interface Design**: Modern UI design with smooth interactions, focusing on user experience and visual design
+## 当前功能
 
-**Quick Start**: Clean architecture + comprehensive documentation, easy for backend developers to use
+- **库存台账**：列表展示商品、IP / 角色、品类、规格、售价、库存、库位与销售状态
+- **搜索与筛选**：按商品名称 / SKU / IP / 角色搜索，按品类、库存状态筛选
+- **商品管理**：新增、编辑、删除；SKU 唯一校验；删除二次确认
+- **库存概览**：在库商品款数、库存总件数、库存货值、补货预警数
+- **库存预警**：在售商品库存 ≤ 安全库存为「库存偏低」，库存为 0 为「已售罄」，停售商品不预警
+- **本地持久化**：数据保存在浏览器 `localStorage`，刷新不丢；内置 23 条二次元周边示例数据
+- **重置示例数据**：一键恢复初始演示数据
+- **响应式布局**：适配桌面与手机宽度，手机端表格可横向滚动、表单单列显示
 
-**Rich Components**: Built-in high-quality components for data display, forms, and more to meet different business scenarios
+> 当前版本库存数量可以在编辑弹窗中直接修改；后续接入「出入库登记」后，库存将只由出入库流水变更。
 
-**Smooth Interactions**: Button clicks, theme switching, page transitions, chart animations - experience comparable to commercial products
+## 技术栈
 
-**Efficient Development**: Built-in practical APIs like useTable and ArtForm to significantly improve development efficiency
+| 类别     | 使用                                             |
+| -------- | ------------------------------------------------ |
+| 框架     | Vue 3.5 + TypeScript + Vite 7                    |
+| 状态管理 | Pinia（持久化插件：pinia-plugin-persistedstate） |
+| 路由     | Vue Router 4                                     |
+| UI       | Element Plus 2.11 + Tailwind CSS 4               |
+| 图标     | Iconify（Remix Icon）                            |
+| 基础模板 | Art Design Pro 3.0.2                             |
 
-**Clean Scripts**: Built-in one-click cleanup script to quickly remove demo data and get a ready-to-develop base project
+## 快速开始
 
-## Tech Stack
-
-Development Framework: Vue3, TypeScript, Vite, Element-Plus, Tailwind CSS
-
-Code Standards: Eslint, Prettier, Stylelint, Husky, Lint-staged, cz-git
-
-## Preview
-
-<kbd><img src="https://www.qiniu.lingchen.kim/github-c1.webp" alt="Light Theme"/></kbd>
-
-<kbd><img src="https://www.qiniu.lingchen.kim/github-c2.webp" alt="Light Theme"/></kbd>
-
-<kbd><img src="https://www.qiniu.lingchen.kim/github-c4.webp" alt="Dark Theme"/></kbd>
-
-<kbd><img src="https://www.qiniu.lingchen.kim/github-c5.webp" alt="Dark Theme"/></kbd>
-
-## Quick Access
-
-[Live Demo](https://www.artd.pro) | [Official Documentation](https://www.artd.pro/docs) | [Changelog](./CHANGELOG.en.md)
-
-## Installation & Setup
+环境要求：Node.js ≥ 20.19.0，pnpm ≥ 8.8.0。
 
 ```bash
-# Install dependencies
+# 安装依赖
 pnpm install
 
-# If pnpm install fails, try using the command below
-pnpm install --ignore-scripts
-
-# Start local development environment
+# 启动开发环境（默认端口 3006）
 pnpm dev
 
-# Build for production
+# 生产构建
 pnpm build
+
+# 预览生产构建
+pnpm serve
 ```
 
-## Clean Version
+打开 <http://localhost:3006>。
 
-The project includes a cleanup script to quickly remove demo data and provide developers with a ready-to-develop base project
+**演示账号**：`Super` / `123456`，登录时按住滑块拖到最右侧完成验证，登录后默认进入「库存管理」。
 
-```bash
-pnpm clean:dev
+> 说明：登录与用户信息目前沿用模板的 Apifox 在线 Mock 接口（见 `.env.development` 中的 `VITE_API_PROXY_URL`），首次登录需要联网。后续接入真实后端或改为本地校验时可替换 `src/api/auth.ts`。
+
+## 预警规则
+
+| 销售状态 | 库存条件            | 库存状态             |
+| -------- | ------------------- | -------------------- |
+| 在售     | 库存 > 安全库存     | 库存正常             |
+| 在售     | 0 < 库存 ≤ 安全库存 | 库存偏低             |
+| 在售     | 库存 = 0            | 已售罄               |
+| 已停售   | 任意                | 已停售（不参与预警） |
+
+顶部「补货预警」数量 = 库存偏低款数 + 已售罄款数。
+
+## 数据说明
+
+- 首次打开页面会载入 23 条示例周边：吧唧、亚克力立牌、亚克力挂件、色纸、毛绒玩偶、手办模型、收藏卡牌、文具周边。
+- 所有修改都会保存在当前浏览器的 `localStorage` 中（库存 store 名：`milletInventory`），不会上传到服务器。
+- 页面右上角「重置示例数据」可恢复初始数据。
+- 当前库位为内置的 8 个库位编码（`A-01` ~ `H-01`），后续会拆成独立的「库位管理」数据。
+
+## 目录结构
+
+```text
+src/
+├─ config/inventory.ts               # 品类、库位、IP 建议、预警规则等常量
+├─ types/inventory.ts                # 商品类型、库存状态类型
+├─ utils/inventory.ts                # 金额 / 数量 / 时间格式化
+├─ store/modules/inventory.ts        # 库存 Pinia store：种子数据、增删改、预警 getter、持久化
+├─ views/inventory/
+│  ├─ index.vue                      # 库存管理页面（概览、筛选、表格、分页）
+│  └─ modules/
+│     └─ inventory-dialog.vue        # 新增 / 编辑商品弹窗
+├─ router/modules/inventory.ts       # 「库存管理」顶层菜单路由
+└─ router/modules/index.ts           # 当前只注册 inventoryRoutes
 ```
 
-## Technical Support
+## 后续计划
 
-QQ Group: <a href="https://qm.qq.com/cgi-bin/qm/qr?k=Gg6yzZLFaNgmRhK0T5Qcjf7-XcAFWWXm&jump_from=webapi&authKey=YpRKVJQyFKYbGTiKw0GJ/YQXnNF+GdXNZC5beQQqnGZTvuLlXoMO7nw5fNXvmVhA">1038930070</a> (Click the link to join the group chat)
+- [ ] 入库登记 / 出库登记 + 库存流水（库存只由流水变更）
+- [ ] 库位管理（容量、占用率、增删改查）
+- [ ] 工作台（KPI、出入库趋势、低库存榜单）
+- [ ] 库存盘点、库位调拨
+- [ ] 操作日志、导入导出
+- [ ] 登录本地化 / 接入真实后端
 
-## Browser Compatibility
+## 来源与协议
 
-Supports modern mainstream browsers including Chrome, Safari, Firefox, and more.
-
-## Contributing
-
-We sincerely welcome and appreciate the support of every contributor! Whether you have new ideas, feature suggestions, or code optimizations, you can participate in the following ways:
-
-Submit Pull Requests: Share your code and help the project grow.
-
-Create GitHub Issues: Provide bug feedback or new feature suggestions to help us improve together.
-
-Every contribution you make takes this project one step further! Come join our open source community!
-
-## Continuous Optimization & Extension
-
-The project maintains active updates, supports the latest frontend tech stack, is compatible with mainstream frameworks, and ensures long-term stability and extensibility. Community-driven feedback mechanisms allow your needs to be quickly integrated into project iterations.
-
-## Donation
-
-If you feel this project has reduced your development costs and solved problems in your work/life, you can support us through the following ways:
-
-<img src="https://www.qiniu.lingchen.kim/%E7%BB%84%202%402x%202.png" alt="Donation QR Code"/>
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=Daymychen/art-design-pro&type=Date)](https://www.star-history.com/#Daymychen/art-design-pro&Date)
+本项目基于 [Art Design Pro](https://github.com/Daymychen/art-design-pro)（MIT License）改造，沿用其布局与主题系统。原模板版权归原作者所有，详见仓库中的 [LICENSE](./LICENSE)。

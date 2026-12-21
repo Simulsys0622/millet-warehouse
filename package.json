@@ -1,6 +1,8 @@
 {
-  "name": "art-design-pro",
-  "version": "0.0.0",
+  "name": "millet-warehouse",
+  "version": "0.1.0",
+  "description": "Millet Warehouse - 二次元周边库存管理系统（Vue 3 + TypeScript + Element Plus）",
+  "private": true,
   "type": "module",
   "engines": {
     "node": ">=20.19.0",
