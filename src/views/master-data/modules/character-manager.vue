@@ -45,7 +45,6 @@
             {{ row.version || '-' }}
           </template>
         </ElTableColumn>
-        <ElTableColumn prop="sortOrder" label="排序" width="90" />
         <ElTableColumn label="操作" width="140">
           <template #default="{ row }">
             <ElButton type="primary" link @click="openEdit(row)">编辑</ElButton>
@@ -75,21 +74,9 @@
             <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.id" />
           </ElSelect>
         </ElFormItem>
-        <div class="grid grid-cols-2 gap-x-4 max-sm:grid-cols-1">
-          <ElFormItem label="版本（选填）" prop="version">
-            <ElInput v-model="form.version" maxlength="20" placeholder="例如：2.0" />
-          </ElFormItem>
-          <ElFormItem label="排序" prop="sortOrder">
-            <ElInputNumber
-              v-model="form.sortOrder"
-              :min="0"
-              :max="9999"
-              :precision="0"
-              controls-position="right"
-              style="width: 100%"
-            />
-          </ElFormItem>
-        </div>
+        <ElFormItem label="版本（选填）" prop="version">
+          <ElInput v-model="form.version" maxlength="20" placeholder="例如：2.0" />
+        </ElFormItem>
       </ElForm>
       <template #footer>
         <ElButton @click="dialogVisible = false">取消</ElButton>

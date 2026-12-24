@@ -25,7 +25,6 @@
             {{ itemCount(row.name) }}
           </template>
         </ElTableColumn>
-        <ElTableColumn prop="sortOrder" label="排序" width="90" />
         <ElTableColumn label="操作" width="140">
           <template #default="{ row }">
             <ElButton type="primary" link @click="openEdit(row)">编辑</ElButton>
@@ -48,16 +47,6 @@
             maxlength="30"
             placeholder="请输入品类名称"
             @keyup.enter="save"
-          />
-        </ElFormItem>
-        <ElFormItem label="排序" prop="sortOrder">
-          <ElInputNumber
-            v-model="form.sortOrder"
-            :min="0"
-            :max="9999"
-            :precision="0"
-            controls-position="right"
-            style="width: 100%"
           />
         </ElFormItem>
       </ElForm>
