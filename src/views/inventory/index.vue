@@ -199,7 +199,7 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn resizable label="操作" width="106" fixed="right">
+        <ElTableColumn resizable label="操作" min-width="106" fixed="right">
           <template #default="{ row }">
             <ElButton link type="primary" size="small" @click="openEdit(row)">编辑</ElButton>
             <ElButton link type="danger" size="small" @click="handleDelete(row)">删除</ElButton>
@@ -324,7 +324,7 @@
   const FIXED_COLUMN_WIDTH = 544
   let tableResizeObserver: ResizeObserver | undefined
 
-  /** 把剩余宽度分给「商品 / IP 角色」两列，保证所有列都是固定 width，拖动时不再挤压其他列 */
+  /** 把剩余宽度固定分给「商品 / IP 角色」；操作列用 min-width 吸收缩小后的空隙，避免右侧留白 */
   const fitColumnWidths = () => {
     const width = tableRef.value?.$el?.clientWidth
     if (!width) return
