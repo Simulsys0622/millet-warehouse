@@ -73,7 +73,7 @@
           v-model="filters.keyword"
           class="keyword-input"
           clearable
-          placeholder="搜索商品名称 / SKU / IP / 角色"
+          placeholder="搜索商品名称 / IP / 角色"
           :prefix-icon="Search"
         />
         <ElSelect v-model="filters.ip" class="filter-select" clearable placeholder="全部 IP">

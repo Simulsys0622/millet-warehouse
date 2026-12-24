@@ -14,7 +14,7 @@
         <ElInput
           v-model="keyword"
           clearable
-          placeholder="搜索周边名称 / SKU / IP / 角色"
+          placeholder="搜索周边名称 / IP / 角色"
           :prefix-icon="Search"
         />
         <span class="quick-tip">先选周边，再填入库数量</span>
