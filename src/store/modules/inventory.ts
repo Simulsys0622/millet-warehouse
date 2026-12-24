@@ -43,28 +43,29 @@ export const useInventoryStore = defineStore('milletInventory', {
   },
 
   actions: {
-    /** 从后端拉取全部库存；页面加载 / 刷新时调用 */
+    /** 从后端拉取库存列表；筛选变化 / 新增后调用 */
     async fetchItems() {
       this.loading = true
       try {
-        const [items, ipList, seriesList] = await Promise.all([
-          fetchInventoryList(),
-          fetchInventoryIps(),
-          fetchInventorySeries()
-        ])
-        this.items = items
-        this.ips = ipList
-        this.series = seriesList
+        this.items = await fetchInventoryList()
         this.loaded = true
       } finally {
         this.loading = false
       }
     },
 
+    /** 加载 IP / 系列字典；页面初始化时调用一次 */
+    async fetchDictionaries() {
+      const [ipList, seriesList] = await Promise.all([fetchInventoryIps(), fetchInventorySeries()])
+      this.ips = ipList
+      this.series = seriesList
+    },
+
     async addItem(payload: InventoryForm): Promise<InventoryItem> {
       const saved = await createInventoryItem(payload)
       // 添加完成后重新拉取列表，顺序和内容以后端返回为准
       await this.fetchItems()
+      this.syncIpOption(saved)
       return saved
     },
 

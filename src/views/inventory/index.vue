@@ -290,14 +290,18 @@
     filters.level = ''
   }
 
+  const handleLoadError = (error: unknown) => {
+    const code = (error as { code?: number })?.code
+    if (code !== 401) {
+      ElMessage.error(error instanceof Error ? error.message : '加载库存失败，请稍后重试')
+    }
+  }
+
   const reloadInventory = async () => {
     try {
       await store.fetchItems()
     } catch (error) {
-      const code = (error as { code?: number })?.code
-      if (code !== 401) {
-        ElMessage.error(error instanceof Error ? error.message : '加载库存失败，请稍后重试')
-      }
+      handleLoadError(error)
     }
   }
 
@@ -390,7 +394,14 @@
 
   /* --------------------------------- 加载数据 -------------------------------- */
 
-  onMounted(reloadInventory)
+  onMounted(async () => {
+    try {
+      // 字典只在页面初始化时加载；之后筛选 / 新增只刷新库存列表
+      await Promise.all([store.fetchItems(), store.fetchDictionaries()])
+    } catch (error) {
+      handleLoadError(error)
+    }
+  })
 </script>
 
 <style scoped>
