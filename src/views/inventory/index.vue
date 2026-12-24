@@ -8,7 +8,10 @@
       </div>
       <div class="heading-actions">
         <ElButton :icon="Refresh" @click="handleResetDemo">重置示例数据</ElButton>
-        <ElButton type="primary" :icon="Plus" class="add-btn" @click="openAdd">新增商品</ElButton>
+        <ElButton :icon="Plus" @click="openAdd">新增周边</ElButton>
+        <ElButton type="primary" :icon="Download" class="add-btn" @click="quickVisible = true">
+          快速入库
+        </ElButton>
       </div>
     </header>
 
@@ -215,11 +218,21 @@
     </div>
 
     <InventoryDialog v-model="dialogVisible" :mode="dialogMode" :item="editingItem" />
+    <InventoryQuickAdd v-model="quickVisible" @create="openAdd" />
   </div>
 </template>
 
 <script setup lang="ts">
-  import { Search, Plus, Refresh, Goods, Box, Coin, Warning } from '@element-plus/icons-vue'
+  import {
+    Search,
+    Plus,
+    Refresh,
+    Download,
+    Goods,
+    Box,
+    Coin,
+    Warning
+  } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import type { InventoryItem, MerchCategory, StockLevel } from '@/types/inventory'
   import {
@@ -234,6 +247,7 @@
   import { useInventoryStore } from '@/store/modules/inventory'
   import { formatMoney, formatNumber } from '@/utils/inventory'
   import InventoryDialog from './modules/inventory-dialog.vue'
+  import InventoryQuickAdd from './modules/inventory-quick-add.vue'
 
   defineOptions({ name: 'Inventory' })
 
@@ -314,6 +328,7 @@
   /* -------------------------------- 新增 / 编辑 ------------------------------- */
 
   const dialogVisible = ref(false)
+  const quickVisible = ref(false)
   const dialogMode = ref<'add' | 'edit'>('add')
   const editingItem = ref<InventoryItem | null>(null)
 

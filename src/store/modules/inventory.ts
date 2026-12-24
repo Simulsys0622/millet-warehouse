@@ -7,6 +7,7 @@ import {
   fetchInventoryIps,
   fetchInventoryList,
   resetInventoryDemo,
+  stockInInventoryItem,
   updateInventoryItem
 } from '@/api/inventory'
 
@@ -72,6 +73,14 @@ export const useInventoryStore = defineStore('milletInventory', {
       await deleteInventoryItem(id)
       const index = this.items.findIndex((item) => item.id === id)
       if (index !== -1) this.items.splice(index, 1)
+    },
+
+    /** 快捷入库：把商品库存直接增加 quantity，后端返回更新后的商品 */
+    async addStock(id: number, quantity: number): Promise<InventoryItem> {
+      const saved = await stockInInventoryItem(id, quantity)
+      const index = this.items.findIndex((item) => item.id === id)
+      if (index !== -1) this.items.splice(index, 1, saved)
+      return saved
     },
 
     /** 让后端恢复为初始的 23 条示例库存，并把最新列表写回本地 store */

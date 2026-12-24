@@ -2,7 +2,7 @@
 <template>
   <ElDialog
     v-model="visible"
-    :title="mode === 'edit' ? '编辑库存商品' : '新增库存商品'"
+    :title="mode === 'edit' ? '编辑周边' : '新增周边'"
     width="min(680px, 94vw)"
     align-center
     append-to-body
@@ -16,7 +16,7 @@
             v-model="form.name"
             maxlength="40"
             show-word-limit
-            placeholder="例如：星穹列车同行徽章套组"
+            placeholder="例如：今汐 · 岁主共鸣者徽章套组"
           />
         </ElFormItem>
 
@@ -30,7 +30,7 @@
         </ElFormItem>
 
         <ElFormItem label="SKU 编码" prop="sku">
-          <ElInput v-model="form.sku" maxlength="24" placeholder="例如：CY-BJ-005" />
+          <ElInput v-model="form.sku" maxlength="24" placeholder="例如：WW-BJ-005" />
         </ElFormItem>
 
         <ElFormItem label="所属 IP / 作品" prop="ip">
@@ -50,7 +50,7 @@
           <ElInput
             v-model="form.role"
             maxlength="40"
-            placeholder="例如：芙宁娜（多个角色可用 / 分隔）"
+            placeholder="例如：今汐（多个角色可用 / 分隔）"
           />
         </ElFormItem>
 

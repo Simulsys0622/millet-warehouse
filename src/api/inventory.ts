@@ -45,6 +45,15 @@ export function deleteInventoryItem(id: number) {
   })
 }
 
+/** 快捷入库：只传数量，后端累加到现有库存 */
+export function stockInInventoryItem(id: number, quantity: number) {
+  return request.post<InventoryItem>({
+    url: `/api/inventory/${id}/stock-in`,
+    data: { quantity },
+    showErrorMessage: false
+  })
+}
+
 export function resetInventoryDemo() {
   return request.post<InventoryItem[]>({
     url: '/api/inventory/reset-demo',
