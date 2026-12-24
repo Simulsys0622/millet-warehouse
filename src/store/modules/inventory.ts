@@ -71,14 +71,14 @@ export const useInventoryStore = defineStore('milletInventory', {
       return saved
     },
 
-    async updateItem(id: string, payload: InventoryForm): Promise<InventoryItem> {
+    async updateItem(id: number, payload: InventoryForm): Promise<InventoryItem> {
       const saved = await updateInventoryItem(id, payload)
       const index = this.items.findIndex((item) => item.id === id)
       if (index !== -1) this.items.splice(index, 1, saved)
       return saved
     },
 
-    async removeItem(id: string): Promise<void> {
+    async removeItem(id: number): Promise<void> {
       await deleteInventoryItem(id)
       const index = this.items.findIndex((item) => item.id === id)
       if (index !== -1) this.items.splice(index, 1)

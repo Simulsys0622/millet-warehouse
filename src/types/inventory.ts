@@ -17,7 +17,8 @@ export type StockLevel = 'ok' | 'low' | 'out' | 'off'
 
 /** 库存台账中的一条周边商品 */
 export interface InventoryItem {
-  id: string
+  /** 数据库自增主键（INTEGER PRIMARY KEY AUTOINCREMENT） */
+  id: number
   /** 商品唯一编码，如 CY-BJ-001 */
   sku: string
   name: string

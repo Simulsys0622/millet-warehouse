@@ -22,7 +22,7 @@ export function createInventoryItem(data: InventoryForm) {
   })
 }
 
-export function updateInventoryItem(id: string, data: InventoryForm) {
+export function updateInventoryItem(id: number, data: InventoryForm) {
   return request.put<InventoryItem>({
     url: `/api/inventory/${id}`,
     data,
@@ -30,7 +30,7 @@ export function updateInventoryItem(id: string, data: InventoryForm) {
   })
 }
 
-export function deleteInventoryItem(id: string) {
+export function deleteInventoryItem(id: number) {
   return request.del<null>({
     url: `/api/inventory/${id}`,
     showErrorMessage: false
