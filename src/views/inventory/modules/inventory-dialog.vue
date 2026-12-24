@@ -11,15 +11,6 @@
   >
     <ElForm ref="formRef" :model="form" :rules="rules" label-position="top" class="inventory-form">
       <div class="form-grid">
-        <ElFormItem label="商品名称" prop="name" class="span-2">
-          <ElInput
-            v-model="form.name"
-            maxlength="40"
-            show-word-limit
-            placeholder="例如：今汐 · 岁主共鸣者徽章套组"
-          />
-        </ElFormItem>
-
         <ElFormItem label="商品图片" prop="imageUrl" class="span-2">
           <div class="image-uploader">
             <input
@@ -31,7 +22,7 @@
             />
             <div v-if="form.imageUrl" class="image-preview-card">
               <div class="image-preview">
-                <img :src="form.imageUrl" :alt="form.name || '商品图片'" />
+                <img :src="form.imageUrl" alt="商品图片" />
               </div>
               <div class="image-preview-info">
                 <span class="image-uploaded">图片已上传</span>
@@ -78,6 +69,7 @@
             maxlength="40"
             placeholder="例如：今汐（多个角色可用 / 分隔）"
           />
+          <p class="field-hint">商品名称会自动按「品类 · 角色」生成</p>
         </ElFormItem>
 
         <ElFormItem label="品类" prop="category">
@@ -196,7 +188,6 @@
   const uploadingImage = ref(false)
 
   const createDefaultForm = (): InventoryForm => ({
-    name: '',
     imageUrl: '',
     ip: '',
     role: '',
@@ -210,10 +201,6 @@
   const form = reactive<InventoryForm>(createDefaultForm())
 
   const rules: FormRules = {
-    name: [
-      { required: true, message: '请输入商品名称', trigger: 'blur' },
-      { min: 2, max: 40, message: '商品名称长度需在 2–40 个字符之间', trigger: 'blur' }
-    ],
     ip: [{ required: true, message: '请选择或输入所属 IP', trigger: 'change' }],
     category: [{ required: true, message: '请选择品类', trigger: 'change' }],
     status: [{ required: true, message: '请选择销售状态', trigger: 'change' }]
@@ -222,7 +209,6 @@
   const initForm = () => {
     if (props.mode === 'edit' && props.item) {
       Object.assign(form, {
-        name: props.item.name,
         imageUrl: props.item.imageUrl || '',
         ip: props.item.ip,
         role: props.item.role,
@@ -291,7 +277,6 @@
     submitting.value = true
     try {
       const payload: InventoryForm = {
-        name: form.name.trim(),
         imageUrl: form.imageUrl.trim(),
         ip: form.ip.trim(),
         role: form.role.trim(),
