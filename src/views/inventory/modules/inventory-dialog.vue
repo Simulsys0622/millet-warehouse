@@ -12,14 +12,16 @@
     <ElForm ref="formRef" :model="form" :rules="rules" label-position="top" class="inventory-form">
       <div class="form-grid">
         <ElFormItem label="商品图片" prop="imageUrl" class="span-2">
-          <div class="image-uploader">
-            <input
-              ref="imageInputRef"
-              class="image-input"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif"
-              @change="handleImageChange"
-            />
+          <ElUpload
+            class="image-uploader"
+            :show-file-list="false"
+            :disabled="uploadingImage"
+            :before-upload="beforeImageUpload"
+            :http-request="handleUploadRequest"
+            :on-success="handleImageSuccess"
+            :on-error="handleImageError"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+          >
             <div v-if="form.imageUrl" class="image-preview-card">
               <div class="image-preview">
                 <img :src="form.imageUrl" alt="商品图片" />
@@ -27,27 +29,19 @@
               <div class="image-preview-info">
                 <span class="image-uploaded">图片已上传</span>
                 <div class="image-preview-actions">
-                  <ElButton type="primary" link :loading="uploadingImage" @click="chooseImage">
-                    更换图片
-                  </ElButton>
-                  <ElButton type="danger" link :disabled="uploadingImage" @click="removeImage">
+                  <ElButton type="primary" link :loading="uploadingImage"> 更换图片 </ElButton>
+                  <ElButton type="danger" link :disabled="uploadingImage" @click.stop="removeImage">
                     移除
                   </ElButton>
                 </div>
               </div>
             </div>
-            <button
-              v-else
-              type="button"
-              class="image-upload-trigger"
-              :disabled="uploadingImage"
-              @click="chooseImage"
-            >
+            <button v-else type="button" class="image-upload-trigger" :disabled="uploadingImage">
               <span class="upload-plus">＋</span>
               <span>{{ uploadingImage ? '图片上传中…' : '选择本地图片' }}</span>
               <small>支持 JPG、PNG、WebP、GIF，最大 5MB</small>
             </button>
-          </div>
+          </ElUpload>
         </ElFormItem>
 
         <ElFormItem label="所属 IP / 作品" prop="ip">
@@ -153,7 +147,7 @@
 </template>
 
 <script setup lang="ts">
-  import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
+  import { ElMessage, type FormInstance, type FormRules, type UploadProps } from 'element-plus'
   import { uploadInventoryImage } from '@/api/inventory'
   import type { InventoryForm, InventoryItem } from '@/types/inventory'
   import { INVENTORY_CATEGORY_GROUPS, getCategoryMeta } from '@/config/inventory'
@@ -184,7 +178,6 @@
 
   const formRef = ref<FormInstance>()
   const submitting = ref(false)
-  const imageInputRef = ref<HTMLInputElement>()
   const uploadingImage = ref(false)
 
   const createDefaultForm = (): InventoryForm => ({
@@ -232,41 +225,43 @@
     }
   )
 
-  const chooseImage = () => {
-    if (!uploadingImage.value) imageInputRef.value?.click()
-  }
-
   const removeImage = () => {
     if (uploadingImage.value) return
     form.imageUrl = ''
   }
 
-  const handleImageChange = async (event: Event) => {
-    const input = event.target as HTMLInputElement
-    const file = input.files?.[0]
-    input.value = ''
-    if (!file) return
-
+  const beforeImageUpload: UploadProps['beforeUpload'] = (rawFile) => {
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
-    if (!allowedTypes.includes(file.type)) {
+    if (!allowedTypes.includes(rawFile.type)) {
       ElMessage.warning('只支持 JPG、PNG、WebP、GIF 图片')
-      return
+      return false
     }
-    if (file.size > 5 * 1024 * 1024) {
+    if (rawFile.size > 5 * 1024 * 1024) {
       ElMessage.warning('图片不能超过 5MB')
+      return false
+    }
+    return true
+  }
+
+  const handleUploadRequest: UploadProps['httpRequest'] = (options) => {
+    uploadingImage.value = true
+    return uploadInventoryImage(options.file).finally(() => {
+      uploadingImage.value = false
+    })
+  }
+
+  const handleImageSuccess: UploadProps['onSuccess'] = (response) => {
+    const result = response as { url?: string }
+    if (!result?.url) {
+      ElMessage.error('图片上传失败，请稍后重试')
       return
     }
+    form.imageUrl = result.url
+    ElMessage.success('图片已上传')
+  }
 
-    uploadingImage.value = true
-    try {
-      const { url } = await uploadInventoryImage(file)
-      form.imageUrl = url
-      ElMessage.success('图片已上传')
-    } catch (error) {
-      ElMessage.error(error instanceof Error ? error.message : '图片上传失败，请稍后重试')
-    } finally {
-      uploadingImage.value = false
-    }
+  const handleImageError: UploadProps['onError'] = (error) => {
+    ElMessage.error(error instanceof Error ? error.message : '图片上传失败，请稍后重试')
   }
 
   const handleSubmit = async () => {
@@ -329,10 +324,6 @@
 
   .image-uploader {
     width: 100%;
-  }
-
-  .image-input {
-    display: none;
   }
 
   .image-upload-trigger {
