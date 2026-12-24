@@ -73,6 +73,7 @@
             filterable
             collapse-tags
             collapse-tags-tooltip
+            :disabled="currentIpId == null"
             :placeholder="currentIpId == null ? '请先选择所属 IP' : '选择角色（可搜索，可多选）'"
             style="width: 100%"
           >
@@ -222,8 +223,11 @@
   const form = reactive<InventoryForm>(createDefaultForm())
 
   const currentIpId = computed(() => store.ips.find((ip) => ip.name === form.ip)?.id ?? null)
+  // 还没选 IP 时先展示全部系列，选中后自动带出所属 IP；选了 IP 后只显示该 IP 的系列
   const availableSeries = computed(() =>
-    currentIpId.value == null ? [] : store.series.filter((item) => item.ipId === currentIpId.value)
+    currentIpId.value == null
+      ? store.series
+      : store.series.filter((item) => item.ipId === currentIpId.value)
   )
   const availableCharacters = computed(() =>
     currentIpId.value == null
@@ -247,6 +251,17 @@
       if (form.seriesId == null) return
       const selected = store.series.find((item) => item.id === form.seriesId)
       if (!selected || selected.ipId !== currentIpId.value) form.seriesId = null
+    }
+  )
+
+  watch(
+    () => form.seriesId,
+    (seriesId) => {
+      if (seriesId == null) return
+      const selected = store.series.find((item) => item.id === seriesId)
+      if (!selected || selected.ipId === currentIpId.value) return
+      const ip = store.ips.find((item) => item.id === selected.ipId)
+      if (ip) form.ip = ip.name
     }
   )
 
