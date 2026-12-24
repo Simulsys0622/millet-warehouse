@@ -80,14 +80,12 @@
           <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.name" />
         </ElSelect>
         <ElSelect v-model="filters.category" class="filter-select" clearable placeholder="全部品类">
-          <template v-for="group in INVENTORY_CATEGORY_GROUPS" :key="group.label">
-            <ElOptionGroup v-if="group.parent" :label="group.label">
-              <ElOption v-for="item in group.children" :key="item" :label="item" :value="item" />
-            </ElOptionGroup>
-            <template v-else>
-              <ElOption v-for="item in group.children" :key="item" :label="item" :value="item" />
-            </template>
-          </template>
+          <ElOption
+            v-for="item in INVENTORY_CATEGORIES"
+            :key="item.label"
+            :label="item.label"
+            :value="item.label"
+          />
         </ElSelect>
         <ElSelect
           v-model="filters.series"
@@ -235,7 +233,7 @@
   import { ElMessage, ElMessageBox } from 'element-plus'
   import type { InventoryItem, MerchCategory, StockLevel } from '@/types/inventory'
   import {
-    INVENTORY_CATEGORY_GROUPS,
+    INVENTORY_CATEGORIES,
     INVENTORY_LOCATIONS,
     getCategoryMeta,
     getLocationName,

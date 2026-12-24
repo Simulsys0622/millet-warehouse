@@ -1,9 +1,6 @@
 /** 二次元周边品类 */
 export type MerchCategory = '吧唧' | '亚克力立牌' | '亚克力摆件' | '工卡' | '套组'
 
-/** 可作为筛选条件的一级品类（父类） */
-export type CategoryParent = '亚克力'
-
 /** 销售状态：在售 / 已停售 */
 export type InventoryStatus = 'on_sale' | 'off_shelf'
 
