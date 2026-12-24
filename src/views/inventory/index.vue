@@ -122,7 +122,7 @@
       </div>
 
       <ElTable :data="pagedItems" row-key="id" border class="inventory-table">
-        <ElTableColumn label="商品" min-width="250">
+        <ElTableColumn resizable label="商品" width="370">
           <template #default="{ row }">
             <div class="goods-cell">
               <div
@@ -147,7 +147,7 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="IP / 角色" min-width="130">
+        <ElTableColumn resizable label="IP / 角色" width="191">
           <template #default="{ row }">
             <div class="ip-cell">
               <span class="ip-name">{{ row.ip }}</span>
@@ -156,7 +156,7 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="品类" width="114">
+        <ElTableColumn resizable label="品类" width="114">
           <template #default="{ row }">
             <span
               class="category-pill"
@@ -170,20 +170,20 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="售价" width="76" align="right">
+        <ElTableColumn resizable label="售价" width="76" align="right">
           <template #default="{ row }">
             <span class="price-text">{{ formatMoney(row.price) }}</span>
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="库存" width="84">
+        <ElTableColumn resizable label="库存" width="84">
           <template #default="{ row }">
             <span class="stock-num">{{ row.stock }}</span>
             <span class="stock-unit">件</span>
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="库位" width="82">
+        <ElTableColumn resizable label="库位" width="82">
           <template #default="{ row }">
             <span class="location-pill" :title="getLocationName(row.location)">
               {{ row.location }}
@@ -191,7 +191,7 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="状态" width="82">
+        <ElTableColumn resizable label="状态" width="82">
           <template #default="{ row }">
             <span class="status-badge" :class="{ 'is-off': row.status === 'off_shelf' }">
               <i></i>{{ getStatusText(row.status) }}
@@ -199,7 +199,7 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="操作" width="106" fixed="right">
+        <ElTableColumn resizable label="操作" width="106" fixed="right">
           <template #default="{ row }">
             <ElButton link type="primary" size="small" @click="openEdit(row)">编辑</ElButton>
             <ElButton link type="danger" size="small" @click="handleDelete(row)">删除</ElButton>
