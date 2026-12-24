@@ -24,6 +24,8 @@ export interface InventoryItem {
   /** 商品唯一编码，如 WW-BJ-001 */
   sku: string
   name: string
+  /** 商品图片链接，列表封面使用；空字符串表示用品类默认图标 */
+  imageUrl: string
   /** 所属 IP / 作品 */
   ip: string
   /** 角色 */

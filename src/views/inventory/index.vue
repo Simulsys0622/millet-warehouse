@@ -114,6 +114,14 @@
                 :style="{ background: getCategoryMeta(row.category).gradient }"
               >
                 <span>{{ getCategoryMeta(row.category).emoji }}</span>
+                <img
+                  v-if="row.imageUrl"
+                  :key="row.imageUrl"
+                  :src="row.imageUrl"
+                  :alt="row.name"
+                  loading="lazy"
+                  @error="handleImageError"
+                />
               </div>
               <div class="goods-info">
                 <div class="goods-name" :title="row.name">{{ row.name }}</div>
@@ -266,6 +274,11 @@
     filters.ip = ''
     filters.category = ''
     filters.level = ''
+  }
+
+  /** 外链图片失效时隐藏它，保留品类 emoji 作为兜底封面 */
+  const handleImageError = (event: Event) => {
+    ;(event.target as HTMLImageElement).style.display = 'none'
   }
 
   /* --------------------------------- 分页 ---------------------------------- */
@@ -610,15 +623,25 @@
   }
 
   .goods-cover {
+    position: relative;
     display: flex;
     flex: none;
     align-items: center;
     justify-content: center;
     width: 44px;
     height: 44px;
+    overflow: hidden;
     font-size: 22px;
     border-radius: 13px;
     box-shadow: 0 6px 14px rgb(123 108 246 / 16%);
+  }
+
+  .goods-cover img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 
   .goods-info {

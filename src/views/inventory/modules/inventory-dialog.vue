@@ -20,6 +20,15 @@
           />
         </ElFormItem>
 
+        <ElFormItem label="图片链接" prop="imageUrl" class="span-2">
+          <ElInput
+            v-model="form.imageUrl"
+            clearable
+            maxlength="500"
+            placeholder="选填，https://... 图片地址；不填则用品类默认图标"
+          />
+        </ElFormItem>
+
         <ElFormItem label="SKU 编码" prop="sku">
           <ElInput v-model="form.sku" maxlength="24" placeholder="例如：CY-BJ-005" />
         </ElFormItem>
@@ -163,6 +172,7 @@
   const createDefaultForm = (): InventoryForm => ({
     sku: '',
     name: '',
+    imageUrl: '',
     ip: '',
     role: '',
     category: '吧唧',
@@ -189,6 +199,13 @@
       }
     ],
     ip: [{ required: true, message: '请选择或输入所属 IP', trigger: 'change' }],
+    imageUrl: [
+      {
+        pattern: /^(https?:\/\/|\/)\S*$/i,
+        message: '图片链接需以 http://、https:// 或 / 开头',
+        trigger: 'blur'
+      }
+    ],
     category: [{ required: true, message: '请选择品类', trigger: 'change' }],
     location: [{ required: true, message: '请选择存放库位', trigger: 'change' }],
     status: [{ required: true, message: '请选择销售状态', trigger: 'change' }]
@@ -199,6 +216,7 @@
       Object.assign(form, {
         sku: props.item.sku,
         name: props.item.name,
+        imageUrl: props.item.imageUrl || '',
         ip: props.item.ip,
         role: props.item.role,
         category: props.item.category,
@@ -231,6 +249,7 @@
       const payload: InventoryForm = {
         sku: form.sku.trim(),
         name: form.name.trim(),
+        imageUrl: form.imageUrl.trim(),
         ip: form.ip.trim(),
         role: form.role.trim(),
         category: form.category,
