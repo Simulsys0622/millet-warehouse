@@ -82,7 +82,6 @@
         <ElSelect v-model="filters.category" class="filter-select" clearable placeholder="全部品类">
           <template v-for="group in INVENTORY_CATEGORY_GROUPS" :key="group.label">
             <ElOptionGroup v-if="group.parent" :label="group.label">
-              <ElOption :label="`${group.label}（全部）`" :value="group.parent" />
               <ElOption v-for="item in group.children" :key="item" :label="item" :value="item" />
             </ElOptionGroup>
             <template v-else>
@@ -234,7 +233,7 @@
 <script setup lang="ts">
   import { Search, Plus, Download, Goods, Box, Coin, Warning } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
-  import type { CategoryParent, InventoryItem, MerchCategory, StockLevel } from '@/types/inventory'
+  import type { InventoryItem, MerchCategory, StockLevel } from '@/types/inventory'
   import {
     INVENTORY_CATEGORY_GROUPS,
     INVENTORY_LOCATIONS,
@@ -258,7 +257,7 @@
   const filters = reactive<{
     keyword: string
     ip: string
-    category: MerchCategory | CategoryParent | ''
+    category: MerchCategory | ''
     series: string
     level: StockLevel | ''
   }>({
@@ -278,10 +277,7 @@
         if (!haystack.includes(keyword)) return false
       }
       if (filters.ip && item.ip !== filters.ip) return false
-      if (filters.category && item.category !== filters.category) {
-        const group = INVENTORY_CATEGORY_GROUPS.find((group) => group.parent === filters.category)
-        if (!group || !group.children.includes(item.category)) return false
-      }
+      if (filters.category && item.category !== filters.category) return false
       if (filters.series && item.series !== filters.series) return false
       if (filters.level && getStockLevel(item) !== filters.level) return false
       return true
