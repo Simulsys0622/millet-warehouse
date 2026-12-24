@@ -63,10 +63,6 @@
           </ElSelect>
         </ElFormItem>
 
-        <ElFormItem label="规格" prop="spec">
-          <ElInput v-model="form.spec" maxlength="40" placeholder="例如：58mm 马口铁 · 单个" />
-        </ElFormItem>
-
         <ElFormItem label="售价（元）" prop="price">
           <ElInputNumber
             v-model="form.price"
@@ -88,18 +84,6 @@
             style="width: 100%"
           />
           <p class="field-hint">当前先直接维护库存，后续接入出入库后由流水自动变更</p>
-        </ElFormItem>
-
-        <ElFormItem label="安全库存" prop="safetyStock">
-          <ElInputNumber
-            v-model="form.safetyStock"
-            :min="0"
-            :precision="0"
-            :step="1"
-            controls-position="right"
-            style="width: 100%"
-          />
-          <p class="field-hint">在售商品库存 ≤ 此值时标记为「库存偏低」</p>
         </ElFormItem>
 
         <ElFormItem label="存放库位" prop="location">
@@ -182,10 +166,8 @@
     ip: '',
     role: '',
     category: '吧唧',
-    spec: '',
     price: 0,
     stock: 0,
-    safetyStock: 10,
     location: INVENTORY_LOCATIONS[0]?.code || 'A-01',
     status: 'on_sale',
     note: ''
@@ -208,7 +190,6 @@
     ],
     ip: [{ required: true, message: '请选择或输入所属 IP', trigger: 'change' }],
     category: [{ required: true, message: '请选择品类', trigger: 'change' }],
-    spec: [{ required: true, message: '请填写规格', trigger: 'blur' }],
     location: [{ required: true, message: '请选择存放库位', trigger: 'change' }],
     status: [{ required: true, message: '请选择销售状态', trigger: 'change' }]
   }
@@ -221,10 +202,8 @@
         ip: props.item.ip,
         role: props.item.role,
         category: props.item.category,
-        spec: props.item.spec,
         price: props.item.price,
         stock: props.item.stock,
-        safetyStock: props.item.safetyStock,
         location: props.item.location,
         status: props.item.status,
         note: props.item.note
@@ -255,10 +234,8 @@
         ip: form.ip.trim(),
         role: form.role.trim(),
         category: form.category,
-        spec: form.spec.trim(),
         price: Number(form.price),
         stock: Number(form.stock),
-        safetyStock: Number(form.safetyStock),
         location: form.location,
         status: form.status,
         note: form.note.trim()

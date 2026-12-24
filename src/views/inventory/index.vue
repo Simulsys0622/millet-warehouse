@@ -49,18 +49,16 @@
         </div>
       </div>
 
-      <div class="art-card summary-card" :class="{ 'is-alert': summary.alertCount > 0 }">
+      <div class="art-card summary-card" :class="{ 'is-alert': summary.outCount > 0 }">
         <div class="summary-icon is-orange">
           <ElIcon><Warning /></ElIcon>
         </div>
         <div class="summary-body">
-          <p class="summary-label">补货预警</p>
-          <p class="summary-value"> {{ formatNumber(summary.alertCount) }}<small> 款</small> </p>
+          <p class="summary-label">售罄商品</p>
+          <p class="summary-value"> {{ formatNumber(summary.outCount) }}<small> 款</small> </p>
           <p class="summary-foot">
-            <template v-if="summary.alertCount > 0">
-              售罄 {{ summary.outCount }} 款 · 库存偏低 {{ summary.lowCount }} 款
-            </template>
-            <template v-else>库存都很充足，安心吃谷</template>
+            <template v-if="summary.outCount > 0">在售但库存为 0，记得及时补货</template>
+            <template v-else>库存充足，安心吃谷</template>
           </p>
         </div>
       </div>
@@ -89,13 +87,12 @@
         </ElSelect>
         <ElSelect v-model="filters.level" class="filter-select" clearable placeholder="库存状态">
           <ElOption label="库存正常" value="ok" />
-          <ElOption label="库存偏低" value="low" />
           <ElOption label="已售罄" value="out" />
           <ElOption label="已停售" value="off" />
         </ElSelect>
         <ElButton @click="resetFilters">重置筛选</ElButton>
       </div>
-      <span class="filter-tip">预警规则：在售且库存 ≤ 安全库存为偏低，库存为 0 为售罄</span>
+      <span class="filter-tip">库存状态：在售且库存为 0 为「已售罄」，其余在售为「库存正常」</span>
     </div>
 
     <!-- 库存列表 -->
@@ -149,15 +146,13 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn prop="spec" label="规格" min-width="130" show-overflow-tooltip />
-
         <ElTableColumn label="售价" width="76" align="right">
           <template #default="{ row }">
             <span class="price-text">{{ formatMoney(row.price) }}</span>
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="库存" width="122">
+        <ElTableColumn label="库存" width="112">
           <template #default="{ row }">
             <div class="stock-cell">
               <div class="stock-line">
@@ -167,7 +162,6 @@
                   {{ STOCK_LEVEL_TEXT[getStockLevel(row)] }}
                 </span>
               </div>
-              <span class="safety-text">安全库存 {{ row.safetyStock }}</span>
             </div>
           </template>
         </ElTableColumn>
@@ -703,10 +697,6 @@
     color: var(--art-gray-900);
   }
 
-  .stock-num.is-low {
-    color: #f08a24;
-  }
-
   .stock-num.is-out {
     color: #f0506e;
   }
@@ -726,20 +716,11 @@
     color: #20a779;
   }
 
-  .stock-tag.is-low {
-    color: #f08a24;
-  }
-
   .stock-tag.is-out {
     color: #f0506e;
   }
 
   .stock-tag.is-off {
-    color: var(--art-gray-400);
-  }
-
-  .safety-text {
-    font-size: 12px;
     color: var(--art-gray-400);
   }
 

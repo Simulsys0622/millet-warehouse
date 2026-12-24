@@ -108,18 +108,14 @@ export const INVENTORY_STATUS_OPTIONS: Array<{ label: string; value: InventorySt
 
 export const STOCK_LEVEL_TEXT: Record<StockLevel, string> = {
   ok: '库存正常',
-  low: '库存偏低',
   out: '已售罄',
   off: '已停售'
 }
 
-/** 在售且库存 ≤ 安全库存为偏低；库存为 0 为售罄；停售不预警 */
-export function getStockLevel(
-  item: Pick<InventoryItem, 'stock' | 'safetyStock' | 'status'>
-): StockLevel {
+/** 在售且库存为 0 为售罄；其余在售为正常；停售不参与预警 */
+export function getStockLevel(item: Pick<InventoryItem, 'stock' | 'status'>): StockLevel {
   if (item.status === 'off_shelf') return 'off'
   if (item.stock <= 0) return 'out'
-  if (item.stock <= item.safetyStock) return 'low'
   return 'ok'
 }
 

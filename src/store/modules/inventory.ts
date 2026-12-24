@@ -28,31 +28,14 @@ export const useInventoryStore = defineStore('milletInventory', {
     summary(state) {
       const onSale = state.items.filter((item) => item.status === 'on_sale')
       const outCount = onSale.filter((item) => getStockLevel(item) === 'out').length
-      const lowCount = onSale.filter((item) => getStockLevel(item) === 'low').length
       return {
         totalSku: state.items.length,
         onSaleCount: onSale.length,
         offShelfCount: state.items.length - onSale.length,
         totalStock: state.items.reduce((sum, item) => sum + item.stock, 0),
         totalValue: state.items.reduce((sum, item) => sum + item.price * item.stock, 0),
-        alertCount: outCount + lowCount,
-        outCount,
-        lowCount
+        outCount
       }
-    },
-
-    /** 需要补货的商品：库存售罄或偏低，越紧急越靠前 */
-    stockAlerts(state): InventoryItem[] {
-      return state.items
-        .filter((item) => {
-          const level = getStockLevel(item)
-          return level === 'low' || level === 'out'
-        })
-        .sort((a, b) => {
-          const ratioA = a.stock / Math.max(a.safetyStock, 1)
-          const ratioB = b.stock / Math.max(b.safetyStock, 1)
-          return ratioA - ratioB
-        })
     }
   },
 
