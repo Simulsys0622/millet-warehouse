@@ -20,13 +20,43 @@
           />
         </ElFormItem>
 
-        <ElFormItem label="图片链接" prop="imageUrl" class="span-2">
-          <ElInput
-            v-model="form.imageUrl"
-            clearable
-            maxlength="500"
-            placeholder="选填，https://... 图片地址；不填则用品类默认图标"
-          />
+        <ElFormItem label="商品图片" prop="imageUrl" class="span-2">
+          <div class="image-uploader">
+            <input
+              ref="imageInputRef"
+              class="image-input"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+              @change="handleImageChange"
+            />
+            <div v-if="form.imageUrl" class="image-preview-card">
+              <div class="image-preview">
+                <img :src="form.imageUrl" :alt="form.name || '商品图片'" />
+              </div>
+              <div class="image-preview-info">
+                <span class="image-uploaded">图片已上传</span>
+                <div class="image-preview-actions">
+                  <ElButton type="primary" link :loading="uploadingImage" @click="chooseImage">
+                    更换图片
+                  </ElButton>
+                  <ElButton type="danger" link :disabled="uploadingImage" @click="removeImage">
+                    移除
+                  </ElButton>
+                </div>
+              </div>
+            </div>
+            <button
+              v-else
+              type="button"
+              class="image-upload-trigger"
+              :disabled="uploadingImage"
+              @click="chooseImage"
+            >
+              <span class="upload-plus">＋</span>
+              <span>{{ uploadingImage ? '图片上传中…' : '选择本地图片' }}</span>
+              <small>支持 JPG、PNG、WebP、GIF，最大 5MB</small>
+            </button>
+          </div>
         </ElFormItem>
 
         <ElFormItem label="所属 IP / 作品" prop="ip">
@@ -117,7 +147,12 @@
     <template #footer>
       <div class="dialog-footer">
         <ElButton @click="visible = false">取消</ElButton>
-        <ElButton type="primary" :loading="submitting" @click="handleSubmit">
+        <ElButton
+          type="primary"
+          :loading="submitting"
+          :disabled="uploadingImage"
+          @click="handleSubmit"
+        >
           {{ mode === 'edit' ? '保存修改' : '确认新增' }}
         </ElButton>
       </div>
@@ -127,6 +162,7 @@
 
 <script setup lang="ts">
   import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
+  import { uploadInventoryImage } from '@/api/inventory'
   import type { InventoryForm, InventoryItem } from '@/types/inventory'
   import { INVENTORY_CATEGORY_GROUPS, getCategoryMeta } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
@@ -156,6 +192,8 @@
 
   const formRef = ref<FormInstance>()
   const submitting = ref(false)
+  const imageInputRef = ref<HTMLInputElement>()
+  const uploadingImage = ref(false)
 
   const createDefaultForm = (): InventoryForm => ({
     name: '',
@@ -177,13 +215,6 @@
       { min: 2, max: 40, message: '商品名称长度需在 2–40 个字符之间', trigger: 'blur' }
     ],
     ip: [{ required: true, message: '请选择或输入所属 IP', trigger: 'change' }],
-    imageUrl: [
-      {
-        pattern: /^(https?:\/\/|\/)\S*$/i,
-        message: '图片链接需以 http://、https:// 或 / 开头',
-        trigger: 'blur'
-      }
-    ],
     category: [{ required: true, message: '请选择品类', trigger: 'change' }],
     status: [{ required: true, message: '请选择销售状态', trigger: 'change' }]
   }
@@ -204,6 +235,7 @@
     } else {
       Object.assign(form, createDefaultForm())
     }
+    uploadingImage.value = false
     nextTick(() => formRef.value?.clearValidate())
   }
 
@@ -214,8 +246,45 @@
     }
   )
 
+  const chooseImage = () => {
+    if (!uploadingImage.value) imageInputRef.value?.click()
+  }
+
+  const removeImage = () => {
+    if (uploadingImage.value) return
+    form.imageUrl = ''
+  }
+
+  const handleImageChange = async (event: Event) => {
+    const input = event.target as HTMLInputElement
+    const file = input.files?.[0]
+    input.value = ''
+    if (!file) return
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+    if (!allowedTypes.includes(file.type)) {
+      ElMessage.warning('只支持 JPG、PNG、WebP、GIF 图片')
+      return
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      ElMessage.warning('图片不能超过 5MB')
+      return
+    }
+
+    uploadingImage.value = true
+    try {
+      const { url } = await uploadInventoryImage(file)
+      form.imageUrl = url
+      ElMessage.success('图片已上传')
+    } catch (error) {
+      ElMessage.error(error instanceof Error ? error.message : '图片上传失败，请稍后重试')
+    } finally {
+      uploadingImage.value = false
+    }
+  }
+
   const handleSubmit = async () => {
-    if (!formRef.value || submitting.value) return
+    if (!formRef.value || submitting.value || uploadingImage.value) return
     const valid = await formRef.value.validate().catch(() => false)
     if (!valid) return
 
@@ -271,6 +340,97 @@
     font-size: 12px;
     line-height: 1.4;
     color: var(--art-gray-500);
+  }
+
+  .image-uploader {
+    width: 100%;
+  }
+
+  .image-input {
+    display: none;
+  }
+
+  .image-upload-trigger {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 96px;
+    padding: 0;
+    font: inherit;
+    color: var(--art-gray-500);
+    cursor: pointer;
+    background: var(--art-gray-100);
+    border: 1px dashed var(--art-gray-200);
+    border-radius: 10px;
+    transition:
+      border-color 0.18s ease,
+      color 0.18s ease;
+  }
+
+  .image-upload-trigger:hover:not(:disabled) {
+    color: var(--el-color-primary);
+    border-color: var(--el-color-primary);
+  }
+
+  .image-upload-trigger:disabled {
+    cursor: wait;
+    opacity: 0.7;
+  }
+
+  .upload-plus {
+    font-size: 24px;
+    line-height: 1;
+  }
+
+  .image-upload-trigger small {
+    font-size: 12px;
+    color: var(--art-gray-400);
+  }
+
+  .image-preview-card {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    padding: 10px;
+    border: 1px solid var(--art-gray-200);
+    border-radius: 10px;
+  }
+
+  .image-preview {
+    flex: none;
+    width: 84px;
+    height: 84px;
+    overflow: hidden;
+    background: var(--art-gray-100);
+    border-radius: 8px;
+  }
+
+  .image-preview img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .image-preview-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-start;
+  }
+
+  .image-uploaded {
+    font-size: 12px;
+    color: var(--art-gray-500);
+  }
+
+  .image-preview-actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
   }
 
   .category-option {

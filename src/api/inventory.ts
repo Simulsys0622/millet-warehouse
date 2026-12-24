@@ -54,6 +54,21 @@ export function stockInInventoryItem(id: number, quantity: number) {
   })
 }
 
+export interface UploadImageResult {
+  url: string
+}
+
+/** 上传商品图片：从本地选择文件，返回后端托管的 /api/uploads/merch/... 地址 */
+export function uploadInventoryImage(file: File) {
+  const formData = new FormData()
+  formData.append('file', file)
+  return request.post<UploadImageResult>({
+    url: '/api/uploads/image',
+    data: formData,
+    showErrorMessage: false
+  })
+}
+
 export function resetInventoryDemo() {
   return request.post<InventoryItem[]>({
     url: '/api/inventory/reset-demo',
