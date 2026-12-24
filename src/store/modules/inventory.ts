@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import type {
   InventoryCategory,
+  InventoryCharacter,
   InventoryForm,
   InventoryIp,
   InventoryItem,
@@ -11,6 +12,7 @@ import {
   createInventoryItem,
   deleteInventoryItem,
   fetchInventoryCategories,
+  fetchInventoryCharacters,
   fetchInventoryIps,
   fetchInventoryList,
   fetchInventorySeries,
@@ -32,6 +34,8 @@ export const useInventoryStore = defineStore('milletInventory', {
     series: [] as InventorySeries[],
     /** 品类字典：库存表单 / 筛选与资料管理共用 */
     categories: [] as InventoryCategory[],
+    /** 角色字典：新增 / 编辑周边的角色选择器使用 */
+    characters: [] as InventoryCharacter[],
     loading: false,
     loaded: false
   }),
@@ -73,6 +77,11 @@ export const useInventoryStore = defineStore('milletInventory', {
       this.ips = ipList
       this.series = seriesList
       this.categories = categoryList
+    },
+
+    /** 角色字典单独加载；角色管理改动后也用它刷新 */
+    async fetchCharacters() {
+      this.characters = await fetchInventoryCharacters()
     },
 
     async addItem(payload: InventoryForm): Promise<InventoryItem> {

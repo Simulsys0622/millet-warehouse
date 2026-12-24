@@ -92,7 +92,6 @@
   import {
     createInventoryCharacter,
     deleteInventoryCharacter,
-    fetchInventoryCharacters,
     updateInventoryCharacter
   } from '@/api/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
@@ -102,7 +101,6 @@
 
   const store = useInventoryStore()
   const formRef = ref<FormInstance>()
-  const characters = ref<InventoryCharacter[]>([])
   const loading = ref(false)
   const keyword = ref('')
   const ipFilter = ref<number | undefined>()
@@ -126,7 +124,7 @@
 
   const filteredCharacters = computed(() => {
     const text = keyword.value.trim().toLowerCase()
-    return characters.value.filter((item) => {
+    return store.characters.filter((item) => {
       if (ipFilter.value && item.ipId !== ipFilter.value) return false
       if (text && !item.name.toLowerCase().includes(text)) return false
       return true
@@ -136,7 +134,7 @@
   const loadCharacters = async () => {
     loading.value = true
     try {
-      characters.value = await fetchInventoryCharacters()
+      await store.fetchCharacters()
     } catch (error) {
       ElMessage.error(error instanceof Error ? error.message : '加载角色失败，请稍后重试')
     } finally {
@@ -149,7 +147,7 @@
     form.name = ''
     form.ipId = store.ips.find((ip) => ip.name === '鸣潮')?.id ?? store.ips[0]?.id ?? null
     form.version = ''
-    form.sortOrder = Math.max(0, ...characters.value.map((item) => item.sortOrder)) + 1
+    form.sortOrder = Math.max(0, ...store.characters.map((item) => item.sortOrder)) + 1
     dialogVisible.value = true
     nextTick(() => formRef.value?.clearValidate())
   }

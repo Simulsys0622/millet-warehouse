@@ -67,15 +67,26 @@
         </ElFormItem>
 
         <ElFormItem label="角色">
-          <ElInput
-            v-model="form.role"
-            maxlength="40"
-            placeholder="例如：今汐（多个角色可用 / 分隔）"
-          />
+          <ElSelect
+            v-model="roleNames"
+            multiple
+            filterable
+            collapse-tags
+            collapse-tags-tooltip
+            :placeholder="currentIpId == null ? '请先选择所属 IP' : '选择角色（可搜索，可多选）'"
+            style="width: 100%"
+          >
+            <ElOption
+              v-for="item in availableCharacters"
+              :key="item.id"
+              :label="item.name"
+              :value="item.name"
+            />
+          </ElSelect>
         </ElFormItem>
 
         <ElFormItem label="品类" prop="category">
-          <ElSelect v-model="form.category" placeholder="选择品类" style="width: 100%">
+          <ElSelect v-model="form.category" filterable placeholder="选择品类" style="width: 100%">
             <ElOption
               v-for="item in store.categories"
               :key="item.id"
@@ -225,6 +236,21 @@
   const availableSeries = computed(() =>
     currentIpId.value == null ? [] : store.series.filter((item) => item.ipId === currentIpId.value)
   )
+  const availableCharacters = computed(() =>
+    currentIpId.value == null
+      ? []
+      : store.characters.filter((item) => item.ipId === currentIpId.value)
+  )
+  const roleNames = computed<string[]>({
+    get: () =>
+      form.role
+        .split(/[/、,，]/)
+        .map((name) => name.trim())
+        .filter(Boolean),
+    set: (names) => {
+      form.role = names.join(' / ')
+    }
+  })
 
   watch(
     () => form.ip,
