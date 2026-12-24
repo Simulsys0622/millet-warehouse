@@ -42,7 +42,6 @@
                 </div>
               </div>
               <button v-else type="button" class="image-upload-trigger" :disabled="uploadingImage">
-                <span class="upload-plus">＋</span>
                 <span class="upload-copy">
                   <span class="upload-title">{{
                     uploadingImage ? '图片上传中…' : '选择本地图片'
@@ -344,10 +343,8 @@
 
   .image-upload-trigger {
     display: flex;
-    flex-direction: row;
-    gap: 14px;
     align-items: center;
-    justify-content: flex-start;
+    justify-content: center;
     width: 100%;
     height: 96px;
     padding: 0 24px;
@@ -373,24 +370,11 @@
     opacity: 0.7;
   }
 
-  .upload-plus {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    font-size: 24px;
-    line-height: 1;
-    color: var(--el-color-primary);
-    background: color-mix(in srgb, var(--el-color-primary) 12%, transparent);
-    border-radius: 50%;
-  }
-
   .upload-copy {
     display: flex;
     flex-direction: column;
     gap: 4px;
+    align-items: center;
   }
 
   .upload-title {
