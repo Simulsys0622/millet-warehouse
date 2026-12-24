@@ -92,17 +92,7 @@
               :key="item.id"
               :label="item.name"
               :value="item.name"
-            >
-              <span class="category-option">
-                <span
-                  class="category-emoji"
-                  :style="{ background: getCategoryMeta(item.name).gradient }"
-                >
-                  {{ getCategoryMeta(item.name).emoji }}
-                </span>
-                {{ item.name }}
-              </span>
-            </ElOption>
+            />
           </ElSelect>
         </ElFormItem>
 
@@ -185,7 +175,6 @@
   import { ElMessage, type FormInstance, type FormRules, type UploadProps } from 'element-plus'
   import { uploadInventoryImage } from '@/api/inventory'
   import type { InventoryForm, InventoryItem } from '@/types/inventory'
-  import { getCategoryMeta } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
 
   defineOptions({ name: 'InventoryDialog' })
@@ -487,22 +476,6 @@
     display: flex;
     gap: 10px;
     align-items: center;
-  }
-
-  .category-option {
-    display: inline-flex;
-    gap: 8px;
-    align-items: center;
-  }
-
-  .category-emoji {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 22px;
-    height: 22px;
-    font-size: 13px;
-    border-radius: 7px;
   }
 
   .dialog-footer {
