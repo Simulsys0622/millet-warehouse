@@ -121,8 +121,8 @@
         <span class="table-hint">数据保存在服务器 SQLite 中，多人访问看到的是同一份库存</span>
       </div>
 
-      <ElTable :data="pagedItems" row-key="id" border class="inventory-table">
-        <ElTableColumn resizable label="商品" width="370">
+      <ElTable ref="tableRef" :data="pagedItems" row-key="id" border class="inventory-table">
+        <ElTableColumn resizable label="商品" :width="columnWidths.goods">
           <template #default="{ row }">
             <div class="goods-cell">
               <div
@@ -147,7 +147,7 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn resizable label="IP / 角色" width="191">
+        <ElTableColumn resizable label="IP / 角色" :width="columnWidths.roles">
           <template #default="{ row }">
             <div class="ip-cell">
               <span class="ip-name">{{ row.ip }}</span>
@@ -319,6 +319,36 @@
     return filteredItems.value.slice(start, start + pageSize.value)
   })
 
+  const tableRef = ref<{ $el?: HTMLElement }>()
+  const columnWidths = reactive({ goods: 370, roles: 191 })
+  const FIXED_COLUMN_WIDTH = 544
+  let tableResizeObserver: ResizeObserver | undefined
+
+  /** 把剩余宽度分给「商品 / IP 角色」两列，保证所有列都是固定 width，拖动时不再挤压其他列 */
+  const fitColumnWidths = () => {
+    const width = tableRef.value?.$el?.clientWidth
+    if (!width) return
+    const flexibleWidth = width - FIXED_COLUMN_WIDTH
+    if (flexibleWidth < 380) {
+      columnWidths.goods = 250
+      columnWidths.roles = 130
+      return
+    }
+    columnWidths.roles = Math.max(130, Math.round(flexibleWidth * 0.34))
+    columnWidths.goods = Math.max(250, flexibleWidth - columnWidths.roles)
+  }
+
+  onMounted(() => {
+    nextTick(() => {
+      fitColumnWidths()
+      const el = tableRef.value?.$el
+      if (el) {
+        tableResizeObserver = new ResizeObserver(fitColumnWidths)
+        tableResizeObserver.observe(el)
+      }
+    })
+  })
+
   let filterReloadTimer: ReturnType<typeof setTimeout> | undefined
 
   watch(
@@ -334,6 +364,7 @@
 
   onBeforeUnmount(() => {
     if (filterReloadTimer) clearTimeout(filterReloadTimer)
+    tableResizeObserver?.disconnect()
   })
 
   watch(pageSize, () => {
