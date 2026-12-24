@@ -15,7 +15,3 @@ export function formatDateTime(value: string | number | Date): string {
   const mm = String(d.getMinutes()).padStart(2, '0')
   return `${y}-${m}-${day} ${hh}:${mm}`
 }
-
-export function createInventoryId(): string {
-  return `inv-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
-}

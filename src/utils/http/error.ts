@@ -110,7 +110,7 @@ const getErrorMessage = (status: number): string => {
     [ApiStatus.gatewayTimeout]: 'httpMsg.gatewayTimeout'
   }
 
-  return $t(errorMap[status] || 'httpMsg.internalServerError')
+  return errorMap[status] ? $t(errorMap[status]) : ''
 }
 
 /**
@@ -126,7 +126,8 @@ export function handleError(error: AxiosError<ErrorResponse>): never {
   }
 
   const statusCode = error.response?.status
-  const errorMessage = error.response?.data?.msg || error.message
+  const serverMessage = error.response?.data?.msg
+  const errorMessage = serverMessage || error.message
   const requestConfig = error.config
 
   // 处理网络错误
@@ -138,9 +139,12 @@ export function handleError(error: AxiosError<ErrorResponse>): never {
   }
 
   // 处理 HTTP 状态码错误
-  const message = statusCode
-    ? getErrorMessage(statusCode)
-    : errorMessage || $t('httpMsg.requestFailed')
+  // 优先使用后端返回的业务错误信息（如 SKU 已存在、参数校验失败等）
+  const message =
+    serverMessage ||
+    (statusCode ? getErrorMessage(statusCode) : '') ||
+    errorMessage ||
+    $t('httpMsg.requestFailed')
   throw new HttpError(message, statusCode || ApiStatus.error, {
     data: error.response.data,
     url: requestConfig?.url,

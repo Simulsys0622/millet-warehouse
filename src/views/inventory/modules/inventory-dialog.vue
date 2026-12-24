@@ -268,10 +268,9 @@
         note: form.note.trim()
       }
 
-      const saved =
-        props.mode === 'edit' && props.item
-          ? store.updateItem(props.item.id, payload)
-          : store.addItem(payload)
+      const saved = await (props.mode === 'edit' && props.item
+        ? store.updateItem(props.item.id, payload)
+        : store.addItem(payload))
 
       ElMessage.success(props.mode === 'edit' ? '库存信息已保存' : '商品已新增到库存台账')
       emit('saved', saved)

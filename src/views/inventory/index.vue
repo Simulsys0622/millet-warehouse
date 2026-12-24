@@ -96,13 +96,13 @@
     </div>
 
     <!-- 库存列表 -->
-    <div class="art-card table-card">
+    <div v-loading="store.loading" class="art-card table-card">
       <div class="table-toolbar">
         <div class="table-caption">
           <span>库存列表</span>
           <span class="count-badge">{{ filteredItems.length }}</span>
         </div>
-        <span class="table-hint">数据保存在本机浏览器中，刷新页面不会丢失</span>
+        <span class="table-hint">数据保存在服务器 SQLite 中，多人访问看到的是同一份库存</span>
       </div>
 
       <ElTable :data="pagedItems" row-key="id" class="inventory-table">
@@ -328,9 +328,9 @@
         confirmButtonClass: 'el-button--danger'
       }
     )
-      .then(() => {
+      .then(async () => {
         try {
-          store.removeItem(row.id)
+          await store.removeItem(row.id)
           ElMessage.success(`「${row.name}」已删除`)
         } catch (error) {
           ElMessage.error(error instanceof Error ? error.message : '删除失败，请稍后重试')
@@ -343,7 +343,7 @@
 
   const handleResetDemo = () => {
     ElMessageBox.confirm(
-      '会恢复为初始的示例库存，本机浏览器里新增、修改、删除的商品都会被覆盖。',
+      '会恢复为初始的示例库存，服务器里新增、修改、删除的商品都会被覆盖。',
       '重置示例数据',
       {
         confirmButtonText: '确认重置',
@@ -351,14 +351,31 @@
         type: 'warning'
       }
     )
-      .then(() => {
-        store.resetDemoData()
-        resetFilters()
-        currentPage.value = 1
-        ElMessage.success('示例数据已重置')
+      .then(async () => {
+        try {
+          await store.resetDemoData()
+          resetFilters()
+          currentPage.value = 1
+          ElMessage.success('示例数据已重置')
+        } catch (error) {
+          ElMessage.error(error instanceof Error ? error.message : '重置失败，请稍后重试')
+        }
       })
       .catch(() => {})
   }
+
+  /* --------------------------------- 加载数据 -------------------------------- */
+
+  onMounted(async () => {
+    try {
+      await store.fetchItems()
+    } catch (error) {
+      const code = (error as { code?: number })?.code
+      if (code !== 401) {
+        ElMessage.error(error instanceof Error ? error.message : '加载库存失败，请稍后重试')
+      }
+    }
+  })
 </script>
 
 <style scoped>
