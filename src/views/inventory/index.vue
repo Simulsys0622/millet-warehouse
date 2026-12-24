@@ -121,7 +121,7 @@
         <span class="table-hint">数据保存在服务器 SQLite 中，多人访问看到的是同一份库存</span>
       </div>
 
-      <ElTable :data="pagedItems" row-key="id" class="inventory-table">
+      <ElTable :data="pagedItems" row-key="id" border class="inventory-table">
         <ElTableColumn label="商品" min-width="250">
           <template #default="{ row }">
             <div class="goods-cell">
