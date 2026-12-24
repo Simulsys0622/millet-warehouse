@@ -68,10 +68,3 @@ export function uploadInventoryImage(file: File) {
     showErrorMessage: false
   })
 }
-
-export function resetInventoryDemo() {
-  return request.post<InventoryItem[]>({
-    url: '/api/inventory/reset-demo',
-    showErrorMessage: false
-  })
-}

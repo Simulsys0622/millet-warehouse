@@ -7,7 +7,6 @@
         <p class="page-subtitle">二次元周边库存台账 · 每一件谷子的库存、库位与补货预警都一眼看清</p>
       </div>
       <div class="heading-actions">
-        <ElButton :icon="Refresh" @click="handleResetDemo">重置示例数据</ElButton>
         <ElButton :icon="Plus" @click="openAdd">新增周边</ElButton>
         <ElButton type="primary" :icon="Download" class="add-btn" @click="quickVisible = true">
           快速入库
@@ -218,16 +217,7 @@
 </template>
 
 <script setup lang="ts">
-  import {
-    Search,
-    Plus,
-    Refresh,
-    Download,
-    Goods,
-    Box,
-    Coin,
-    Warning
-  } from '@element-plus/icons-vue'
+  import { Search, Plus, Download, Goods, Box, Coin, Warning } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import type { CategoryParent, InventoryItem, MerchCategory, StockLevel } from '@/types/inventory'
   import {
@@ -360,31 +350,6 @@
           ElMessage.success(`「${row.name}」已删除`)
         } catch (error) {
           ElMessage.error(error instanceof Error ? error.message : '删除失败，请稍后重试')
-        }
-      })
-      .catch(() => {})
-  }
-
-  /* ------------------------------- 重置示例数据 ------------------------------ */
-
-  const handleResetDemo = () => {
-    ElMessageBox.confirm(
-      '会恢复为初始的示例库存，服务器里新增、修改、删除的商品都会被覆盖。',
-      '重置示例数据',
-      {
-        confirmButtonText: '确认重置',
-        cancelButtonText: '取消',
-        type: 'warning'
-      }
-    )
-      .then(async () => {
-        try {
-          await store.resetDemoData()
-          resetFilters()
-          currentPage.value = 1
-          ElMessage.success('示例数据已重置')
-        } catch (error) {
-          ElMessage.error(error instanceof Error ? error.message : '重置失败，请稍后重试')
         }
       })
       .catch(() => {})

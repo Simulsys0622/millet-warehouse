@@ -24,7 +24,6 @@ Millet Warehouse 是一个面向**二次元周边小仓库**的轻量库存管�
 - **库存概览**：在库商品款数、库存总件数、库存货值、售罄商品数
 - **售罄提醒**：在售商品库存为 0 标为「已售罄」，停售商品不参与预警
 - **前后端分离**：登录与库存数据都来自后端 API，数据保存在服务器 SQLite 中，多人访问看到同一份库存
-- **重置示例数据**：一键恢复初始 23 条演示数据（仅管理员，且后端开启 `ALLOW_RESET_DEMO` 时可用）
 - **响应式布局**：适配桌面与手机宽度，手机端表格可横向滚动、表单单列显示
 
 > 当前版本库存数量可以在编辑弹窗中直接修改；后续接入「出入库登记」后，库存将只由出入库流水变更。
@@ -87,24 +86,22 @@ pnpm dev
 - `characters` 角色字典已补齐《鸣潮》1.0–4.0 共 63 个实装角色（含漂泊者四种属性形态，`version` 记录实装版本）。
 - 商品图片属于业务文件：在「新增周边 / 编辑周边」弹窗里点击「选择本地图片」上传，后端保存到 `uploads/merch/`（文件名自动生成），并返回 `/api/uploads/merch/<文件名>`；前端仓库只负责显示，不在 `public/` 里放商品图片。
 - 前端的登录态 / 主题设置仍由模板的 Pinia 持久化插件存在浏览器 `localStorage`，业务数据不存浏览器。
-- 页面右上角「重置示例数据」会调用后端接口恢复初始数据；`User` 角色无权限，生产环境建议关闭该功能。
 - 当前库位为内置的 8 个库位编码（`A-01` ~ `H-01`），后续会拆成独立的「库位管理」数据。
 
 ## 接口
 
-| 方法   | 地址                        | 说明                               |
-| ------ | --------------------------- | ---------------------------------- |
-| POST   | `/api/auth/login`           | 登录，返回 `token`、`refreshToken` |
-| GET    | `/api/user/info`            | 当前用户信息（含 `roles`）         |
-| GET    | `/api/ips`                  | IP / 作品字典（筛选、表单下拉）    |
-| GET    | `/api/categories`           | 品类树（含 吧唧、亚克力 两个父类） |
-| GET    | `/api/series`               | 系列 / 联动列表                    |
-| GET    | `/api/characters`           | 角色字典（含 version、sortOrder）  |
-| GET    | `/api/inventory`            | 库存列表                           |
-| POST   | `/api/inventory`            | 新增商品                           |
-| PUT    | `/api/inventory/:id`        | 修改商品                           |
-| DELETE | `/api/inventory/:id`        | 删除商品                           |
-| POST   | `/api/inventory/reset-demo` | 重置示例数据（管理员）             |
+| 方法   | 地址                 | 说明                               |
+| ------ | -------------------- | ---------------------------------- |
+| POST   | `/api/auth/login`    | 登录，返回 `token`、`refreshToken` |
+| GET    | `/api/user/info`     | 当前用户信息（含 `roles`）         |
+| GET    | `/api/ips`           | IP / 作品字典（筛选、表单下拉）    |
+| GET    | `/api/categories`    | 品类树（含 吧唧、亚克力 两个父类） |
+| GET    | `/api/series`        | 系列 / 联动列表                    |
+| GET    | `/api/characters`    | 角色字典（含 version、sortOrder）  |
+| GET    | `/api/inventory`     | 库存列表                           |
+| POST   | `/api/inventory`     | 新增商品                           |
+| PUT    | `/api/inventory/:id` | 修改商品                           |
+| DELETE | `/api/inventory/:id` | 删除商品                           |
 
 ## 目录结构
 

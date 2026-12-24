@@ -6,7 +6,6 @@ import {
   deleteInventoryItem,
   fetchInventoryIps,
   fetchInventoryList,
-  resetInventoryDemo,
   stockInInventoryItem,
   updateInventoryItem
 } from '@/api/inventory'
@@ -81,14 +80,6 @@ export const useInventoryStore = defineStore('milletInventory', {
       const index = this.items.findIndex((item) => item.id === id)
       if (index !== -1) this.items.splice(index, 1, saved)
       return saved
-    },
-
-    /** 让后端恢复为初始的 23 条示例库存，并把最新列表写回本地 store */
-    async resetDemoData(): Promise<void> {
-      const [items, ipList] = await Promise.all([resetInventoryDemo(), fetchInventoryIps()])
-      this.items = items
-      this.ips = ipList
-      this.loaded = true
     },
 
     /** 用户在「所属 IP」里输入了新 IP 时，把它补进下拉字典，避免筛选 / 编辑时看不到 */
