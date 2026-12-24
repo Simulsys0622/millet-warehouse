@@ -10,10 +10,22 @@ export interface CategoryMeta {
 /** 周边品类视觉配置：列表、筛选、统计共用一套配色 */
 export const INVENTORY_CATEGORIES: CategoryMeta[] = [
   {
-    label: '吧唧',
+    label: '头像吧唧',
     emoji: '🪙',
     color: '#FF7FAE',
     gradient: 'linear-gradient(135deg, #FFB0CE 0%, #FF77A9 100%)'
+  },
+  {
+    label: '特殊吧唧',
+    emoji: '✨',
+    color: '#E85D9A',
+    gradient: 'linear-gradient(135deg, #FFC1DA 0%, #EF6AA8 100%)'
+  },
+  {
+    label: '工卡',
+    emoji: '🪪',
+    color: '#4EA6F4',
+    gradient: 'linear-gradient(135deg, #9AD8FF 0%, #4EA6F4 100%)'
   },
   {
     label: '亚克力立牌',
@@ -22,40 +34,16 @@ export const INVENTORY_CATEGORIES: CategoryMeta[] = [
     gradient: 'linear-gradient(135deg, #B6A9FF 0%, #7C6CF6 100%)'
   },
   {
-    label: '亚克力挂件',
-    emoji: '🎐',
-    color: '#5BB8F5',
-    gradient: 'linear-gradient(135deg, #9AD8FF 0%, #4EA6F4 100%)'
-  },
-  {
-    label: '色纸',
-    emoji: '🖼️',
+    label: '套组',
+    emoji: '🎁',
     color: '#FFB648',
     gradient: 'linear-gradient(135deg, #FFDB96 0%, #FFB13F 100%)'
   },
   {
-    label: '毛绒玩偶',
-    emoji: '🧸',
-    color: '#FF936B',
-    gradient: 'linear-gradient(135deg, #FFC6A6 0%, #FF9066 100%)'
-  },
-  {
-    label: '手办模型',
-    emoji: '🪆',
-    color: '#A78BFA',
-    gradient: 'linear-gradient(135deg, #D3C4FF 0%, #9F82F7 100%)'
-  },
-  {
-    label: '收藏卡牌',
-    emoji: '🃏',
+    label: '亚克力摆件',
+    emoji: '🧩',
     color: '#3FC8A5',
     gradient: 'linear-gradient(135deg, #99EBD4 0%, #32C29E 100%)'
-  },
-  {
-    label: '文具周边',
-    emoji: '✏️',
-    color: '#7DCB63',
-    gradient: 'linear-gradient(135deg, #C4EDAE 0%, #77C65A 100%)'
   }
 ]
 

@@ -175,7 +175,7 @@
     imageUrl: '',
     ip: '',
     role: '',
-    category: '吧唧',
+    category: '头像吧唧',
     price: 0,
     stock: 0,
     location: INVENTORY_LOCATIONS[0]?.code || 'A-01',

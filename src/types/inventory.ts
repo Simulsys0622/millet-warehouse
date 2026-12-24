@@ -1,13 +1,5 @@
 /** 二次元周边品类 */
-export type MerchCategory =
-  | '吧唧'
-  | '亚克力立牌'
-  | '亚克力挂件'
-  | '色纸'
-  | '毛绒玩偶'
-  | '手办模型'
-  | '收藏卡牌'
-  | '文具周边'
+export type MerchCategory = '头像吧唧' | '特殊吧唧' | '工卡' | '亚克力立牌' | '套组' | '亚克力摆件'
 
 /** 销售状态：在售 / 已停售 */
 export type InventoryStatus = 'on_sale' | 'off_shelf'

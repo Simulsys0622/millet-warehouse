@@ -6,7 +6,7 @@
 
 ## 简介
 
-Millet Warehouse 是一个面向**二次元周边小仓库**的轻量库存管理工具。第一阶段聚焦「库存管理」：把每一件周边（吧唧、立牌、挂件、色纸、毛绒、手办、卡牌、文具等）的 SKU、IP、角色、售价、库存、库位与销售状态管理清楚，并对已售罄的商品给出补货提醒。
+Millet Warehouse 是一个面向**二次元周边小仓库**的轻量库存管理工具。第一阶段聚焦「库存管理」：把每一件周边（头像吧唧、特殊吧唧、工卡、亚克力立牌、套组、亚克力摆件等）的 SKU、IP、角色、售价、库存、库位与销售状态管理清楚，并对已售罄的商品给出补货提醒。
 
 项目采用前后端分离架构：
 
@@ -81,7 +81,7 @@ pnpm dev
 ## 数据说明
 
 - 业务数据全部保存在后端 SQLite 数据库（`millet-warehouse-server/data/millet-warehouse.db`）。
-- 首次启动后端会写入 23 条《鸣潮》示例周边：吧唧、亚克力立牌、亚克力挂件、色纸、毛绒玩偶、手办模型、收藏卡牌、文具周边。
+- 首次启动后端会写入 23 条《鸣潮》示例周边，品类包括头像吧唧、特殊吧唧、工卡、亚克力立牌、套组、亚克力摆件。
 - IP 字典 `ips` 默认包含「鸣潮」「明日方舟」；在商品表单的「所属 IP」中输入新名称保存后，后端会自动新增 IP 记录。
 - `characters` 角色字典已补齐《鸣潮》1.0–4.0 共 63 个实装角色（含漂泊者四种属性形态，`version` 记录实装版本）。
 - 前端的登录态 / 主题设置仍由模板的 Pinia 持久化插件存在浏览器 `localStorage`，业务数据不存浏览器。
@@ -95,7 +95,7 @@ pnpm dev
 | POST   | `/api/auth/login`           | 登录，返回 `token`、`refreshToken` |
 | GET    | `/api/user/info`            | 当前用户信息（含 `roles`）         |
 | GET    | `/api/ips`                  | IP / 作品字典（筛选、表单下拉）    |
-| GET    | `/api/categories`           | 品类树（含 入队吧唧 / 特殊吧唧）   |
+| GET    | `/api/categories`           | 品类列表（当前 6 个品类）          |
 | GET    | `/api/series`               | 系列 / 联动列表                    |
 | GET    | `/api/characters`           | 角色字典（含 version、sortOrder）  |
 | GET    | `/api/inventory`            | 库存列表                           |
@@ -111,7 +111,7 @@ src/
 ├─ api/
 │  ├─ auth.ts                         # 登录 / 用户信息接口
 │  └─ inventory.ts                    # 库存 CRUD 接口
-├─ config/inventory.ts                # 品类、库位、IP 建议、预警规则等常量
+├─ config/inventory.ts                # 品类、库位等常量
 ├─ types/inventory.ts                 # 商品类型、库存状态类型
 ├─ utils/inventory.ts                 # 金额 / 数量 / 时间格式化
 ├─ store/modules/inventory.ts         # 库存 Pinia store：调用 API 获取/更新列表 + 预警 getter
