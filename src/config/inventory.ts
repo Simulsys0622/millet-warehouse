@@ -16,22 +16,10 @@ export interface CategoryMeta {
 /** 周边品类视觉配置：列表、筛选、统计共用一套配色 */
 export const INVENTORY_CATEGORIES: CategoryMeta[] = [
   {
-    label: '头像吧唧',
+    label: '吧唧',
     emoji: '🪙',
     color: '#FF7FAE',
     gradient: 'linear-gradient(135deg, #FFB0CE 0%, #FF77A9 100%)'
-  },
-  {
-    label: '特殊吧唧',
-    emoji: '✨',
-    color: '#E85D9A',
-    gradient: 'linear-gradient(135deg, #FFC1DA 0%, #EF6AA8 100%)'
-  },
-  {
-    label: '工卡',
-    emoji: '🪪',
-    color: '#4EA6F4',
-    gradient: 'linear-gradient(135deg, #9AD8FF 0%, #4EA6F4 100%)'
   },
   {
     label: '亚克力立牌',
@@ -40,16 +28,22 @@ export const INVENTORY_CATEGORIES: CategoryMeta[] = [
     gradient: 'linear-gradient(135deg, #B6A9FF 0%, #7C6CF6 100%)'
   },
   {
-    label: '套组',
-    emoji: '🎁',
-    color: '#FFB648',
-    gradient: 'linear-gradient(135deg, #FFDB96 0%, #FFB13F 100%)'
-  },
-  {
     label: '亚克力摆件',
     emoji: '🧩',
     color: '#3FC8A5',
     gradient: 'linear-gradient(135deg, #99EBD4 0%, #32C29E 100%)'
+  },
+  {
+    label: '工卡',
+    emoji: '🪪',
+    color: '#4EA6F4',
+    gradient: 'linear-gradient(135deg, #9AD8FF 0%, #4EA6F4 100%)'
+  },
+  {
+    label: '套组',
+    emoji: '🎁',
+    color: '#FFB648',
+    gradient: 'linear-gradient(135deg, #FFDB96 0%, #FFB13F 100%)'
   }
 ]
 
@@ -67,7 +61,7 @@ export const INVENTORY_CATEGORY_GROUPS: Array<{
   parent: CategoryParent | null
   children: MerchCategory[]
 }> = [
-  { label: '吧唧', parent: '吧唧', children: ['头像吧唧', '特殊吧唧'] },
+  { label: '吧唧', parent: null, children: ['吧唧'] },
   { label: '亚克力', parent: '亚克力', children: ['亚克力立牌', '亚克力摆件'] },
   { label: '工卡', parent: null, children: ['工卡'] },
   { label: '套组', parent: null, children: ['套组'] }

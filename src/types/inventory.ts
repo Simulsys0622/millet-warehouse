@@ -1,8 +1,8 @@
 /** 二次元周边品类 */
-export type MerchCategory = '头像吧唧' | '特殊吧唧' | '工卡' | '亚克力立牌' | '套组' | '亚克力摆件'
+export type MerchCategory = '吧唧' | '亚克力立牌' | '亚克力摆件' | '工卡' | '套组'
 
 /** 可作为筛选条件的一级品类（父类） */
-export type CategoryParent = '吧唧' | '亚克力'
+export type CategoryParent = '亚克力'
 
 /** 销售状态：在售 / 已停售 */
 export type InventoryStatus = 'on_sale' | 'off_shelf'
@@ -26,6 +26,10 @@ export interface InventoryItem {
   /** 角色 */
   role: string
   category: MerchCategory
+  /** 所属系列在 series 表中的 id；未归系列为 null */
+  seriesId: number | null
+  /** 所属系列名称（由后端 JOIN 返回） */
+  series: string | null
   /** 参考售价（元） */
   price: number
   /** 当前库存件数 */
@@ -41,11 +45,18 @@ export interface InventoryItem {
 /** 新增 / 编辑表单提交的数据 */
 export type InventoryForm = Omit<
   InventoryItem,
-  'id' | 'ipId' | 'sku' | 'location' | 'name' | 'createdAt' | 'updatedAt'
+  'id' | 'ipId' | 'sku' | 'location' | 'name' | 'series' | 'createdAt' | 'updatedAt'
 >
 
 /** IP / 作品字典项（来自后端 ips 表） */
 export interface InventoryIp {
   id: number
+  name: string
+}
+
+/** 系列字典项（来自后端 series 表） */
+export interface InventorySeries {
+  id: number
+  ipId: number
   name: string
 }

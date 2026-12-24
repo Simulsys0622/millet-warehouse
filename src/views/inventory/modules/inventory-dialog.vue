@@ -72,27 +72,43 @@
             maxlength="40"
             placeholder="例如：今汐（多个角色可用 / 分隔）"
           />
-          <p class="field-hint">商品名称会自动按「品类 · 角色」生成</p>
         </ElFormItem>
 
         <ElFormItem label="品类" prop="category">
           <ElSelect v-model="form.category" placeholder="选择品类" style="width: 100%">
-            <ElOptionGroup
-              v-for="group in INVENTORY_CATEGORY_GROUPS"
-              :key="group.label"
-              :label="group.label"
+            <ElOption
+              v-for="item in INVENTORY_CATEGORIES"
+              :key="item.label"
+              :label="item.label"
+              :value="item.label"
             >
-              <ElOption v-for="item in group.children" :key="item" :label="item" :value="item">
-                <span class="category-option">
-                  <span
-                    class="category-emoji"
-                    :style="{ background: getCategoryMeta(item).gradient }"
-                    >{{ getCategoryMeta(item).emoji }}</span
-                  >
-                  {{ item }}
+              <span class="category-option">
+                <span
+                  class="category-emoji"
+                  :style="{ background: getCategoryMeta(item.label).gradient }"
+                >
+                  {{ getCategoryMeta(item.label).emoji }}
                 </span>
-              </ElOption>
-            </ElOptionGroup>
+                {{ item.label }}
+              </span>
+            </ElOption>
+          </ElSelect>
+        </ElFormItem>
+
+        <ElFormItem label="系列">
+          <ElSelect
+            v-model="form.seriesId"
+            clearable
+            filterable
+            placeholder="可选：选择所属系列"
+            style="width: 100%"
+          >
+            <ElOption
+              v-for="item in availableSeries"
+              :key="item.id"
+              :label="item.name"
+              :value="item.id"
+            />
           </ElSelect>
         </ElFormItem>
 
@@ -116,7 +132,6 @@
             controls-position="right"
             style="width: 100%"
           />
-          <p class="field-hint">当前先直接维护库存，后续接入出入库后由流水自动变更</p>
         </ElFormItem>
 
         <ElFormItem label="销售状态" prop="status">
@@ -159,7 +174,7 @@
   import { ElMessage, type FormInstance, type FormRules, type UploadProps } from 'element-plus'
   import { uploadInventoryImage } from '@/api/inventory'
   import type { InventoryForm, InventoryItem } from '@/types/inventory'
-  import { INVENTORY_CATEGORY_GROUPS, getCategoryMeta } from '@/config/inventory'
+  import { INVENTORY_CATEGORIES, getCategoryMeta } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
 
   defineOptions({ name: 'InventoryDialog' })
@@ -193,7 +208,8 @@
     imageUrl: '',
     ip: '',
     role: '',
-    category: '头像吧唧',
+    category: '吧唧',
+    seriesId: null,
     price: 0,
     stock: 0,
     status: 'on_sale',
@@ -201,6 +217,20 @@
   })
 
   const form = reactive<InventoryForm>(createDefaultForm())
+
+  const currentIpId = computed(() => store.ips.find((ip) => ip.name === form.ip)?.id ?? null)
+  const availableSeries = computed(() =>
+    currentIpId.value == null ? [] : store.series.filter((item) => item.ipId === currentIpId.value)
+  )
+
+  watch(
+    () => form.ip,
+    () => {
+      if (form.seriesId == null) return
+      const selected = store.series.find((item) => item.id === form.seriesId)
+      if (!selected || selected.ipId !== currentIpId.value) form.seriesId = null
+    }
+  )
 
   const rules: FormRules = {
     ip: [{ required: true, message: '请选择或输入所属 IP', trigger: 'change' }],
@@ -215,6 +245,7 @@
         ip: props.item.ip,
         role: props.item.role,
         category: props.item.category,
+        seriesId: props.item.seriesId ?? null,
         price: props.item.price,
         stock: props.item.stock,
         status: props.item.status,
@@ -285,6 +316,7 @@
         ip: form.ip.trim(),
         role: form.role.trim(),
         category: form.category,
+        seriesId: form.seriesId ?? null,
         price: Number(form.price),
         stock: Number(form.stock),
         status: form.status,
@@ -321,14 +353,6 @@
 
   .span-2 {
     grid-column: span 2 / span 2;
-  }
-
-  .field-hint {
-    width: 100%;
-    margin-top: 4px;
-    font-size: 12px;
-    line-height: 1.4;
-    color: var(--art-gray-500);
   }
 
   .image-uploader {

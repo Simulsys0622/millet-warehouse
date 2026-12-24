@@ -80,14 +80,29 @@
           <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.name" />
         </ElSelect>
         <ElSelect v-model="filters.category" class="filter-select" clearable placeholder="全部品类">
-          <ElOptionGroup
-            v-for="group in INVENTORY_CATEGORY_GROUPS"
-            :key="group.label"
-            :label="group.label"
-          >
-            <ElOption v-if="group.parent" :label="`${group.label}（全部）`" :value="group.parent" />
-            <ElOption v-for="item in group.children" :key="item" :label="item" :value="item" />
-          </ElOptionGroup>
+          <template v-for="group in INVENTORY_CATEGORY_GROUPS" :key="group.label">
+            <ElOptionGroup v-if="group.parent" :label="group.label">
+              <ElOption :label="`${group.label}（全部）`" :value="group.parent" />
+              <ElOption v-for="item in group.children" :key="item" :label="item" :value="item" />
+            </ElOptionGroup>
+            <template v-else>
+              <ElOption v-for="item in group.children" :key="item" :label="item" :value="item" />
+            </template>
+          </template>
+        </ElSelect>
+        <ElSelect
+          v-model="filters.series"
+          class="filter-select"
+          clearable
+          filterable
+          placeholder="全部系列"
+        >
+          <ElOption
+            v-for="item in store.series"
+            :key="item.id"
+            :label="item.name"
+            :value="item.name"
+          />
         </ElSelect>
         <ElSelect v-model="filters.level" class="filter-select" clearable placeholder="库存状态">
           <ElOption label="库存正常" value="ok" />
@@ -244,11 +259,13 @@
     keyword: string
     ip: string
     category: MerchCategory | CategoryParent | ''
+    series: string
     level: StockLevel | ''
   }>({
     keyword: '',
     ip: '',
     category: '',
+    series: '',
     level: ''
   })
 
@@ -265,6 +282,7 @@
         const group = INVENTORY_CATEGORY_GROUPS.find((group) => group.parent === filters.category)
         if (!group || !group.children.includes(item.category)) return false
       }
+      if (filters.series && item.series !== filters.series) return false
       if (filters.level && getStockLevel(item) !== filters.level) return false
       return true
     })
@@ -274,6 +292,7 @@
     filters.keyword = ''
     filters.ip = ''
     filters.category = ''
+    filters.series = ''
     filters.level = ''
   }
 

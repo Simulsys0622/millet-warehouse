@@ -1,11 +1,12 @@
 import { defineStore } from 'pinia'
-import type { InventoryForm, InventoryIp, InventoryItem } from '@/types/inventory'
+import type { InventoryForm, InventoryIp, InventoryItem, InventorySeries } from '@/types/inventory'
 import { getStockLevel } from '@/config/inventory'
 import {
   createInventoryItem,
   deleteInventoryItem,
   fetchInventoryIps,
   fetchInventoryList,
+  fetchInventorySeries,
   stockInInventoryItem,
   updateInventoryItem
 } from '@/api/inventory'
@@ -20,6 +21,8 @@ export const useInventoryStore = defineStore('milletInventory', {
     items: [] as InventoryItem[],
     /** IP 字典：筛选和新增商品下拉共用；新增 IP 时后端自动建档并回写 */
     ips: [] as InventoryIp[],
+    /** 系列字典：筛选和新增/编辑商品下拉共用 */
+    series: [] as InventorySeries[],
     loading: false,
     loaded: false
   }),
@@ -44,9 +47,14 @@ export const useInventoryStore = defineStore('milletInventory', {
     async fetchItems() {
       this.loading = true
       try {
-        const [items, ipList] = await Promise.all([fetchInventoryList(), fetchInventoryIps()])
+        const [items, ipList, seriesList] = await Promise.all([
+          fetchInventoryList(),
+          fetchInventoryIps(),
+          fetchInventorySeries()
+        ])
         this.items = items
         this.ips = ipList
+        this.series = seriesList
         this.loaded = true
       } finally {
         this.loading = false
