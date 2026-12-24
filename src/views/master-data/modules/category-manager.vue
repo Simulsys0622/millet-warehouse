@@ -1,7 +1,7 @@
 <!-- 资料管理：品类字典 -->
 <template>
-  <div>
-    <div class="flex flex-wrap items-start justify-between gap-3">
+  <div class="flex h-full min-h-0 flex-col">
+    <div class="flex shrink-0 flex-wrap items-start justify-between gap-3">
       <div>
         <h3 class="text-base font-semibold text-g-800">品类字典</h3>
         <p class="mt-1 text-xs leading-5 text-g-500">
@@ -11,21 +11,29 @@
       <ElButton type="primary" :icon="Plus" @click="openCreate">新增品类</ElButton>
     </div>
 
-    <ElTable v-loading="store.loading" :data="store.categories" row-key="id" class="mt-3 w-full">
-      <ElTableColumn prop="name" label="品类名称" min-width="200" />
-      <ElTableColumn label="商品数" width="100">
-        <template #default="{ row }">
-          {{ itemCount(row.name) }}
-        </template>
-      </ElTableColumn>
-      <ElTableColumn prop="sortOrder" label="排序" width="90" />
-      <ElTableColumn label="操作" width="140">
-        <template #default="{ row }">
-          <ElButton type="primary" link @click="openEdit(row)">编辑</ElButton>
-          <ElButton type="danger" link @click="remove(row)">删除</ElButton>
-        </template>
-      </ElTableColumn>
-    </ElTable>
+    <div class="mt-3 min-h-0 flex-1">
+      <ElTable
+        v-loading="store.loading"
+        :data="store.categories"
+        row-key="id"
+        height="100%"
+        class="w-full"
+      >
+        <ElTableColumn prop="name" label="品类名称" min-width="200" />
+        <ElTableColumn label="商品数" width="100">
+          <template #default="{ row }">
+            {{ itemCount(row.name) }}
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="sortOrder" label="排序" width="90" />
+        <ElTableColumn label="操作" width="140">
+          <template #default="{ row }">
+            <ElButton type="primary" link @click="openEdit(row)">编辑</ElButton>
+            <ElButton type="danger" link @click="remove(row)">删除</ElButton>
+          </template>
+        </ElTableColumn>
+      </ElTable>
+    </div>
 
     <ElDialog
       v-model="dialogVisible"

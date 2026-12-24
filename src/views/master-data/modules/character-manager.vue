@@ -1,7 +1,7 @@
 <!-- 资料管理：角色字典 -->
 <template>
-  <div>
-    <div class="flex flex-wrap items-start justify-between gap-3">
+  <div class="flex h-full min-h-0 flex-col">
+    <div class="flex shrink-0 flex-wrap items-start justify-between gap-3">
       <div>
         <h3 class="text-base font-semibold text-g-800">角色字典</h3>
         <p class="mt-1 text-xs leading-5 text-g-500">
@@ -11,7 +11,7 @@
       <ElButton type="primary" :icon="Plus" @click="openCreate">新增角色</ElButton>
     </div>
 
-    <div class="mt-3 flex flex-wrap items-center gap-2">
+    <div class="mt-3 flex shrink-0 flex-wrap items-center gap-2">
       <ElInput
         v-model="keyword"
         clearable
@@ -25,33 +25,35 @@
       <span class="text-xs text-g-500">共 {{ filteredCharacters.length }} 个角色</span>
     </div>
 
-    <ElTable
-      v-loading="loading"
-      :data="filteredCharacters"
-      row-key="id"
-      max-height="520"
-      class="mt-2 w-full"
-      empty-text="没有匹配的角色"
-    >
-      <ElTableColumn prop="name" label="角色名称" min-width="180" />
-      <ElTableColumn label="所属 IP" width="120">
-        <template #default="{ row }">
-          {{ ipName(row.ipId) }}
-        </template>
-      </ElTableColumn>
-      <ElTableColumn label="版本" width="100">
-        <template #default="{ row }">
-          {{ row.version || '-' }}
-        </template>
-      </ElTableColumn>
-      <ElTableColumn prop="sortOrder" label="排序" width="90" />
-      <ElTableColumn label="操作" width="140">
-        <template #default="{ row }">
-          <ElButton type="primary" link @click="openEdit(row)">编辑</ElButton>
-          <ElButton type="danger" link @click="remove(row)">删除</ElButton>
-        </template>
-      </ElTableColumn>
-    </ElTable>
+    <div class="mt-2 min-h-0 flex-1">
+      <ElTable
+        v-loading="loading"
+        :data="filteredCharacters"
+        row-key="id"
+        height="100%"
+        class="w-full"
+        empty-text="没有匹配的角色"
+      >
+        <ElTableColumn prop="name" label="角色名称" min-width="180" />
+        <ElTableColumn label="所属 IP" width="120">
+          <template #default="{ row }">
+            {{ ipName(row.ipId) }}
+          </template>
+        </ElTableColumn>
+        <ElTableColumn label="版本" width="100">
+          <template #default="{ row }">
+            {{ row.version || '-' }}
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="sortOrder" label="排序" width="90" />
+        <ElTableColumn label="操作" width="140">
+          <template #default="{ row }">
+            <ElButton type="primary" link @click="openEdit(row)">编辑</ElButton>
+            <ElButton type="danger" link @click="remove(row)">删除</ElButton>
+          </template>
+        </ElTableColumn>
+      </ElTable>
+    </div>
 
     <ElDialog
       v-model="dialogVisible"

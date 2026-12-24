@@ -1,7 +1,7 @@
 <!-- 资料管理：系列字典 -->
 <template>
-  <div>
-    <div class="flex flex-wrap items-start justify-between gap-3">
+  <div class="flex h-full min-h-0 flex-col">
+    <div class="flex shrink-0 flex-wrap items-start justify-between gap-3">
       <div>
         <h3 class="text-base font-semibold text-g-800">系列字典</h3>
         <p class="mt-1 text-xs leading-5 text-g-500">
@@ -11,41 +11,43 @@
       <ElButton type="primary" :icon="Plus" @click="openCreate">新增系列</ElButton>
     </div>
 
-    <ElTable :data="store.series" row-key="id" class="mt-3 w-full">
-      <ElTableColumn prop="name" label="系列名称" min-width="180" />
-      <ElTableColumn label="所属 IP" width="100">
-        <template #default="{ row }">
-          {{ ipName(row.ipId) }}
-        </template>
-      </ElTableColumn>
-      <ElTableColumn label="类型" width="110">
-        <template #default="{ row }">
-          {{ kindLabel(row.kind) }}
-        </template>
-      </ElTableColumn>
-      <ElTableColumn label="合作方" width="120">
-        <template #default="{ row }">
-          {{ row.partnerName || '-' }}
-        </template>
-      </ElTableColumn>
-      <ElTableColumn label="发售日期" width="120">
-        <template #default="{ row }">
-          {{ row.releaseDate || '-' }}
-        </template>
-      </ElTableColumn>
-      <ElTableColumn prop="sortOrder" label="排序" width="80" />
-      <ElTableColumn label="商品数" width="90">
-        <template #default="{ row }">
-          {{ itemCount(row.id) }}
-        </template>
-      </ElTableColumn>
-      <ElTableColumn label="操作" width="140">
-        <template #default="{ row }">
-          <ElButton type="primary" link @click="openEdit(row)">编辑</ElButton>
-          <ElButton type="danger" link @click="remove(row)">删除</ElButton>
-        </template>
-      </ElTableColumn>
-    </ElTable>
+    <div class="mt-3 min-h-0 flex-1">
+      <ElTable :data="store.series" row-key="id" height="100%" class="w-full">
+        <ElTableColumn prop="name" label="系列名称" min-width="180" />
+        <ElTableColumn label="所属 IP" width="100">
+          <template #default="{ row }">
+            {{ ipName(row.ipId) }}
+          </template>
+        </ElTableColumn>
+        <ElTableColumn label="类型" width="110">
+          <template #default="{ row }">
+            {{ kindLabel(row.kind) }}
+          </template>
+        </ElTableColumn>
+        <ElTableColumn label="合作方" width="120">
+          <template #default="{ row }">
+            {{ row.partnerName || '-' }}
+          </template>
+        </ElTableColumn>
+        <ElTableColumn label="发售日期" width="120">
+          <template #default="{ row }">
+            {{ row.releaseDate || '-' }}
+          </template>
+        </ElTableColumn>
+        <ElTableColumn prop="sortOrder" label="排序" width="80" />
+        <ElTableColumn label="商品数" width="90">
+          <template #default="{ row }">
+            {{ itemCount(row.id) }}
+          </template>
+        </ElTableColumn>
+        <ElTableColumn label="操作" width="140">
+          <template #default="{ row }">
+            <ElButton type="primary" link @click="openEdit(row)">编辑</ElButton>
+            <ElButton type="danger" link @click="remove(row)">删除</ElButton>
+          </template>
+        </ElTableColumn>
+      </ElTable>
+    </div>
 
     <ElDialog
       v-model="dialogVisible"
