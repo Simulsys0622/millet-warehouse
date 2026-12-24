@@ -29,13 +29,13 @@ Millet Warehouse 是一个面向**二次元周边小仓库**的轻量库存管�
 
 ## 技术栈
 
-| 类别     | 使用                                                 |
-| -------- | ---------------------------------------------------- |
-| 前端     | Vue 3.5 + TypeScript + Vite 7 + Pinia + Vue Router 4 |
-| UI       | Element Plus 2.11 + Tailwind CSS 4 + Iconify         |
-| 后端     | Fastify 5 + TypeScript + Drizzle ORM + Zod + JWT     |
-| 数据库   | SQLite（WAL 模式）+ `ips` / `inventory_items` 表     |
-| 基础模板 | Art Design Pro 3.0.2                                 |
+| 类别 | 使用 |
+| --- | --- |
+| 前端 | Vue 3.5 + TypeScript + Vite 7 + Pinia + Vue Router 4 |
+| UI | Element Plus 2.11 + Tailwind CSS 4 + Iconify |
+| 后端 | Fastify 5 + TypeScript + Drizzle ORM + Zod + JWT |
+| 数据库 | SQLite（WAL 模式）+ ips / categories / characters / series / inventory_items 等 7 张表 |
+| 基础模板 | Art Design Pro 3.0.2 |
 
 ## 快速开始
 
@@ -94,6 +94,9 @@ pnpm dev
 | POST   | `/api/auth/login`           | 登录，返回 `token`、`refreshToken` |
 | GET    | `/api/user/info`            | 当前用户信息（含 `roles`）         |
 | GET    | `/api/ips`                  | IP / 作品字典（筛选、表单下拉）    |
+| GET    | `/api/categories`           | 品类树（含 入队吧唧 / 特殊吧唧）   |
+| GET    | `/api/series`               | 系列 / 联动列表                    |
+| GET    | `/api/characters`           | 角色字典                           |
 | GET    | `/api/inventory`            | 库存列表                           |
 | POST   | `/api/inventory`            | 新增商品                           |
 | PUT    | `/api/inventory/:id`        | 修改商品                           |
