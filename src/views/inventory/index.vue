@@ -81,12 +81,14 @@
           <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.name" />
         </ElSelect>
         <ElSelect v-model="filters.category" class="filter-select" clearable placeholder="全部品类">
-          <ElOption
-            v-for="item in INVENTORY_CATEGORIES"
-            :key="item.label"
-            :label="item.label"
-            :value="item.label"
-          />
+          <ElOptionGroup
+            v-for="group in INVENTORY_CATEGORY_GROUPS"
+            :key="group.label"
+            :label="group.label"
+          >
+            <ElOption v-if="group.parent" :label="`${group.label}（全部）`" :value="group.parent" />
+            <ElOption v-for="item in group.children" :key="item" :label="item" :value="item" />
+          </ElOptionGroup>
         </ElSelect>
         <ElSelect v-model="filters.level" class="filter-select" clearable placeholder="库存状态">
           <ElOption label="库存正常" value="ok" />
@@ -234,9 +236,9 @@
     Warning
   } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
-  import type { InventoryItem, MerchCategory, StockLevel } from '@/types/inventory'
+  import type { CategoryParent, InventoryItem, MerchCategory, StockLevel } from '@/types/inventory'
   import {
-    INVENTORY_CATEGORIES,
+    INVENTORY_CATEGORY_GROUPS,
     INVENTORY_LOCATIONS,
     STOCK_LEVEL_TEXT,
     getCategoryMeta,
@@ -259,7 +261,7 @@
   const filters = reactive<{
     keyword: string
     ip: string
-    category: MerchCategory | ''
+    category: MerchCategory | CategoryParent | ''
     level: StockLevel | ''
   }>({
     keyword: '',
@@ -277,7 +279,10 @@
         if (!haystack.includes(keyword)) return false
       }
       if (filters.ip && item.ip !== filters.ip) return false
-      if (filters.category && item.category !== filters.category) return false
+      if (filters.category && item.category !== filters.category) {
+        const group = INVENTORY_CATEGORY_GROUPS.find((group) => group.parent === filters.category)
+        if (!group || !group.children.includes(item.category)) return false
+      }
       if (filters.level && getStockLevel(item) !== filters.level) return false
       return true
     })

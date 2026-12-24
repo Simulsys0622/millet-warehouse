@@ -1,4 +1,10 @@
-import type { InventoryItem, InventoryStatus, MerchCategory, StockLevel } from '@/types/inventory'
+import type {
+  CategoryParent,
+  InventoryItem,
+  InventoryStatus,
+  MerchCategory,
+  StockLevel
+} from '@/types/inventory'
 
 export interface CategoryMeta {
   label: MerchCategory
@@ -54,6 +60,18 @@ export const CATEGORY_MAP = INVENTORY_CATEGORIES.reduce(
   },
   {} as Record<MerchCategory, CategoryMeta>
 )
+
+/** 品类树分组：父类用于筛选，子类才是商品可选择的末级品类 */
+export const INVENTORY_CATEGORY_GROUPS: Array<{
+  label: string
+  parent: CategoryParent | null
+  children: MerchCategory[]
+}> = [
+  { label: '吧唧', parent: '吧唧', children: ['头像吧唧', '特殊吧唧'] },
+  { label: '亚克力', parent: '亚克力', children: ['亚克力立牌', '亚克力摆件'] },
+  { label: '工卡', parent: null, children: ['工卡'] },
+  { label: '套组', parent: null, children: ['套组'] }
+]
 
 export function getCategoryMeta(category: MerchCategory | string): CategoryMeta {
   return (

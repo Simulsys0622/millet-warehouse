@@ -56,19 +56,22 @@
 
         <ElFormItem label="品类" prop="category">
           <ElSelect v-model="form.category" placeholder="选择品类" style="width: 100%">
-            <ElOption
-              v-for="item in INVENTORY_CATEGORIES"
-              :key="item.label"
-              :label="item.label"
-              :value="item.label"
+            <ElOptionGroup
+              v-for="group in INVENTORY_CATEGORY_GROUPS"
+              :key="group.label"
+              :label="group.label"
             >
-              <span class="category-option">
-                <span class="category-emoji" :style="{ background: item.gradient }">{{
-                  item.emoji
-                }}</span>
-                {{ item.label }}
-              </span>
-            </ElOption>
+              <ElOption v-for="item in group.children" :key="item" :label="item" :value="item">
+                <span class="category-option">
+                  <span
+                    class="category-emoji"
+                    :style="{ background: getCategoryMeta(item).gradient }"
+                    >{{ getCategoryMeta(item).emoji }}</span
+                  >
+                  {{ item }}
+                </span>
+              </ElOption>
+            </ElOptionGroup>
           </ElSelect>
         </ElFormItem>
 
@@ -140,7 +143,11 @@
 <script setup lang="ts">
   import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
   import type { InventoryForm, InventoryItem } from '@/types/inventory'
-  import { INVENTORY_CATEGORIES, INVENTORY_LOCATIONS } from '@/config/inventory'
+  import {
+    INVENTORY_CATEGORY_GROUPS,
+    INVENTORY_LOCATIONS,
+    getCategoryMeta
+  } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
 
   defineOptions({ name: 'InventoryDialog' })

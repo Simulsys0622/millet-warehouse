@@ -81,7 +81,7 @@ pnpm dev
 ## 数据说明
 
 - 业务数据全部保存在后端 SQLite 数据库（`millet-warehouse-server/data/millet-warehouse.db`）。
-- 首次启动后端会写入 23 条《鸣潮》示例周边，品类包括头像吧唧、特殊吧唧、工卡、亚克力立牌、套组、亚克力摆件。
+- 首次启动后端会写入 23 条《鸣潮》示例周边，品类树为：吧唧 → 头像吧唧 / 特殊吧唧，亚克力 → 亚克力立牌 / 亚克力摆件，另有工卡、套组。
 - IP 字典 `ips` 默认包含「鸣潮」「明日方舟」；在商品表单的「所属 IP」中输入新名称保存后，后端会自动新增 IP 记录。
 - `characters` 角色字典已补齐《鸣潮》1.0–4.0 共 63 个实装角色（含漂泊者四种属性形态，`version` 记录实装版本）。
 - 前端的登录态 / 主题设置仍由模板的 Pinia 持久化插件存在浏览器 `localStorage`，业务数据不存浏览器。
@@ -95,7 +95,7 @@ pnpm dev
 | POST   | `/api/auth/login`           | 登录，返回 `token`、`refreshToken` |
 | GET    | `/api/user/info`            | 当前用户信息（含 `roles`）         |
 | GET    | `/api/ips`                  | IP / 作品字典（筛选、表单下拉）    |
-| GET    | `/api/categories`           | 品类列表（当前 6 个品类）          |
+| GET    | `/api/categories`           | 品类树（含 吧唧、亚克力 两个父类） |
 | GET    | `/api/series`               | 系列 / 联动列表                    |
 | GET    | `/api/characters`           | 角色字典（含 version、sortOrder）  |
 | GET    | `/api/inventory`            | 库存列表                           |
