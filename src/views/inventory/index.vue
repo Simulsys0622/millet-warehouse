@@ -290,6 +290,17 @@
     filters.level = ''
   }
 
+  const reloadInventory = async () => {
+    try {
+      await store.fetchItems()
+    } catch (error) {
+      const code = (error as { code?: number })?.code
+      if (code !== 401) {
+        ElMessage.error(error instanceof Error ? error.message : '加载库存失败，请稍后重试')
+      }
+    }
+  }
+
   /** 外链图片失效时隐藏它，保留品类 emoji 作为兜底封面 */
   const handleImageError = (event: Event) => {
     ;(event.target as HTMLImageElement).style.display = 'none'
@@ -305,13 +316,22 @@
     return filteredItems.value.slice(start, start + pageSize.value)
   })
 
+  let filterReloadTimer: ReturnType<typeof setTimeout> | undefined
+
   watch(
     filters,
     () => {
       currentPage.value = 1
+      // 筛选条件变化后重新拉取列表；输入关键词用短暂防抖，避免每个字符都请求一次
+      if (filterReloadTimer) clearTimeout(filterReloadTimer)
+      filterReloadTimer = setTimeout(() => void reloadInventory(), 300)
     },
     { deep: true }
   )
+
+  onBeforeUnmount(() => {
+    if (filterReloadTimer) clearTimeout(filterReloadTimer)
+  })
 
   watch(pageSize, () => {
     currentPage.value = 1
@@ -370,16 +390,7 @@
 
   /* --------------------------------- 加载数据 -------------------------------- */
 
-  onMounted(async () => {
-    try {
-      await store.fetchItems()
-    } catch (error) {
-      const code = (error as { code?: number })?.code
-      if (code !== 401) {
-        ElMessage.error(error instanceof Error ? error.message : '加载库存失败，请稍后重试')
-      }
-    }
-  })
+  onMounted(reloadInventory)
 </script>
 
 <style scoped>

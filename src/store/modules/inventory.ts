@@ -63,8 +63,8 @@ export const useInventoryStore = defineStore('milletInventory', {
 
     async addItem(payload: InventoryForm): Promise<InventoryItem> {
       const saved = await createInventoryItem(payload)
-      this.items.unshift(saved)
-      this.syncIpOption(saved)
+      // 添加完成后重新拉取列表，顺序和内容以后端返回为准
+      await this.fetchItems()
       return saved
     },
 
