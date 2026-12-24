@@ -93,14 +93,14 @@ export interface LocationMeta {
  * 第一版先内置库位，后续做「库位管理」时替换为独立的库位数据。
  */
 export const INVENTORY_LOCATIONS: LocationMeta[] = [
-  { code: 'A-01', name: '吧唧专区' },
-  { code: 'B-02', name: '立牌专区' },
-  { code: 'C-03', name: '挂件专区' },
-  { code: 'D-01', name: '色纸专区' },
-  { code: 'E-01', name: '毛绒专区' },
-  { code: 'F-01', name: '手办柜' },
-  { code: 'G-01', name: '卡牌册' },
-  { code: 'H-01', name: '文具区' }
+  { code: 'A-01', name: '吧唧区' },
+  { code: 'B-02', name: '立牌区' },
+  { code: 'C-03', name: '摆件区' },
+  { code: 'D-01', name: '工卡区' },
+  { code: 'E-01', name: '套组区' },
+  { code: 'F-01', name: '备用区 F' },
+  { code: 'G-01', name: '备用区 G' },
+  { code: 'H-01', name: '备用区 H' }
 ]
 
 export function getLocationName(code: string): string {

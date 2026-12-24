@@ -29,10 +29,6 @@
           />
         </ElFormItem>
 
-        <ElFormItem label="SKU 编码" prop="sku">
-          <ElInput v-model="form.sku" maxlength="24" placeholder="例如：WW-BJ-005" />
-        </ElFormItem>
-
         <ElFormItem label="所属 IP / 作品" prop="ip">
           <ElSelect
             v-model="form.ip"
@@ -98,17 +94,6 @@
           <p class="field-hint">当前先直接维护库存，后续接入出入库后由流水自动变更</p>
         </ElFormItem>
 
-        <ElFormItem label="存放库位" prop="location">
-          <ElSelect v-model="form.location" placeholder="选择库位" style="width: 100%">
-            <ElOption
-              v-for="loc in INVENTORY_LOCATIONS"
-              :key="loc.code"
-              :label="`${loc.code} · ${loc.name}`"
-              :value="loc.code"
-            />
-          </ElSelect>
-        </ElFormItem>
-
         <ElFormItem label="销售状态" prop="status">
           <ElRadioGroup v-model="form.status">
             <ElRadio value="on_sale">在售</ElRadio>
@@ -143,11 +128,7 @@
 <script setup lang="ts">
   import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
   import type { InventoryForm, InventoryItem } from '@/types/inventory'
-  import {
-    INVENTORY_CATEGORY_GROUPS,
-    INVENTORY_LOCATIONS,
-    getCategoryMeta
-  } from '@/config/inventory'
+  import { INVENTORY_CATEGORY_GROUPS, getCategoryMeta } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
 
   defineOptions({ name: 'InventoryDialog' })
@@ -177,7 +158,6 @@
   const submitting = ref(false)
 
   const createDefaultForm = (): InventoryForm => ({
-    sku: '',
     name: '',
     imageUrl: '',
     ip: '',
@@ -185,7 +165,6 @@
     category: '头像吧唧',
     price: 0,
     stock: 0,
-    location: INVENTORY_LOCATIONS[0]?.code || 'A-01',
     status: 'on_sale',
     note: ''
   })
@@ -197,14 +176,6 @@
       { required: true, message: '请输入商品名称', trigger: 'blur' },
       { min: 2, max: 40, message: '商品名称长度需在 2–40 个字符之间', trigger: 'blur' }
     ],
-    sku: [
-      { required: true, message: '请输入 SKU 编码', trigger: 'blur' },
-      {
-        pattern: /^[A-Za-z0-9-]{3,24}$/,
-        message: '仅支持 3–24 位字母、数字和短横线',
-        trigger: 'blur'
-      }
-    ],
     ip: [{ required: true, message: '请选择或输入所属 IP', trigger: 'change' }],
     imageUrl: [
       {
@@ -214,14 +185,12 @@
       }
     ],
     category: [{ required: true, message: '请选择品类', trigger: 'change' }],
-    location: [{ required: true, message: '请选择存放库位', trigger: 'change' }],
     status: [{ required: true, message: '请选择销售状态', trigger: 'change' }]
   }
 
   const initForm = () => {
     if (props.mode === 'edit' && props.item) {
       Object.assign(form, {
-        sku: props.item.sku,
         name: props.item.name,
         imageUrl: props.item.imageUrl || '',
         ip: props.item.ip,
@@ -229,7 +198,6 @@
         category: props.item.category,
         price: props.item.price,
         stock: props.item.stock,
-        location: props.item.location,
         status: props.item.status,
         note: props.item.note
       })
@@ -254,7 +222,6 @@
     submitting.value = true
     try {
       const payload: InventoryForm = {
-        sku: form.sku.trim(),
         name: form.name.trim(),
         imageUrl: form.imageUrl.trim(),
         ip: form.ip.trim(),
@@ -262,7 +229,6 @@
         category: form.category,
         price: Number(form.price),
         stock: Number(form.stock),
-        location: form.location,
         status: form.status,
         note: form.note.trim()
       }

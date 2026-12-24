@@ -39,7 +39,10 @@ export interface InventoryItem {
 }
 
 /** 新增 / 编辑表单提交的数据 */
-export type InventoryForm = Omit<InventoryItem, 'id' | 'ipId' | 'createdAt' | 'updatedAt'>
+export type InventoryForm = Omit<
+  InventoryItem,
+  'id' | 'ipId' | 'sku' | 'location' | 'createdAt' | 'updatedAt'
+>
 
 /** IP / 作品字典项（来自后端 ips 表） */
 export interface InventoryIp {
