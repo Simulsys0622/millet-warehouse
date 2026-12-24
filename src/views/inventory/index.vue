@@ -121,8 +121,8 @@
         <span class="table-hint">数据保存在服务器 SQLite 中，多人访问看到的是同一份库存</span>
       </div>
 
-      <ElTable ref="tableRef" :data="pagedItems" row-key="id" border class="inventory-table">
-        <ElTableColumn resizable label="商品" :width="columnWidths.goods">
+      <ElTable :data="pagedItems" row-key="id" class="inventory-table">
+        <ElTableColumn label="商品" min-width="250">
           <template #default="{ row }">
             <div class="goods-cell">
               <div
@@ -147,7 +147,7 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn resizable label="IP / 角色" :width="columnWidths.roles">
+        <ElTableColumn label="IP / 角色" min-width="130">
           <template #default="{ row }">
             <div class="ip-cell">
               <span class="ip-name">{{ row.ip }}</span>
@@ -156,7 +156,7 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn resizable label="品类" width="114">
+        <ElTableColumn label="品类" width="114">
           <template #default="{ row }">
             <span
               class="category-pill"
@@ -170,20 +170,20 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn resizable label="售价" width="76" align="right">
+        <ElTableColumn label="售价" width="76" align="right">
           <template #default="{ row }">
             <span class="price-text">{{ formatMoney(row.price) }}</span>
           </template>
         </ElTableColumn>
 
-        <ElTableColumn resizable label="库存" width="84">
+        <ElTableColumn label="库存" width="84">
           <template #default="{ row }">
             <span class="stock-num">{{ row.stock }}</span>
             <span class="stock-unit">件</span>
           </template>
         </ElTableColumn>
 
-        <ElTableColumn resizable label="库位" width="82">
+        <ElTableColumn label="库位" width="82">
           <template #default="{ row }">
             <span class="location-pill" :title="getLocationName(row.location)">
               {{ row.location }}
@@ -191,7 +191,7 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn resizable label="状态" width="82">
+        <ElTableColumn label="状态" width="82">
           <template #default="{ row }">
             <span class="status-badge" :class="{ 'is-off': row.status === 'off_shelf' }">
               <i></i>{{ getStatusText(row.status) }}
@@ -199,7 +199,7 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn resizable label="操作" min-width="106" fixed="right">
+        <ElTableColumn label="操作" width="106" fixed="right">
           <template #default="{ row }">
             <ElButton link type="primary" size="small" @click="openEdit(row)">编辑</ElButton>
             <ElButton link type="danger" size="small" @click="handleDelete(row)">删除</ElButton>
@@ -319,36 +319,6 @@
     return filteredItems.value.slice(start, start + pageSize.value)
   })
 
-  const tableRef = ref<{ $el?: HTMLElement }>()
-  const columnWidths = reactive({ goods: 370, roles: 191 })
-  const FIXED_COLUMN_WIDTH = 544
-  let tableResizeObserver: ResizeObserver | undefined
-
-  /** 把剩余宽度固定分给「商品 / IP 角色」；操作列用 min-width 吸收缩小后的空隙，避免右侧留白 */
-  const fitColumnWidths = () => {
-    const width = tableRef.value?.$el?.clientWidth
-    if (!width) return
-    const flexibleWidth = width - FIXED_COLUMN_WIDTH
-    if (flexibleWidth < 380) {
-      columnWidths.goods = 250
-      columnWidths.roles = 130
-      return
-    }
-    columnWidths.roles = Math.max(130, Math.round(flexibleWidth * 0.34))
-    columnWidths.goods = Math.max(250, flexibleWidth - columnWidths.roles)
-  }
-
-  onMounted(() => {
-    nextTick(() => {
-      fitColumnWidths()
-      const el = tableRef.value?.$el
-      if (el) {
-        tableResizeObserver = new ResizeObserver(fitColumnWidths)
-        tableResizeObserver.observe(el)
-      }
-    })
-  })
-
   let filterReloadTimer: ReturnType<typeof setTimeout> | undefined
 
   watch(
@@ -364,7 +334,6 @@
 
   onBeforeUnmount(() => {
     if (filterReloadTimer) clearTimeout(filterReloadTimer)
-    tableResizeObserver?.disconnect()
   })
 
   watch(pageSize, () => {
