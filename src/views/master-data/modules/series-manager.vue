@@ -29,12 +29,6 @@
             {{ row.partnerName || '-' }}
           </template>
         </ElTableColumn>
-        <ElTableColumn label="发售日期" width="120">
-          <template #default="{ row }">
-            {{ row.releaseDate || '-' }}
-          </template>
-        </ElTableColumn>
-        <ElTableColumn prop="sortOrder" label="排序" width="80" />
         <ElTableColumn label="商品数" width="90">
           <template #default="{ row }">
             {{ itemCount(row.id) }}
@@ -75,28 +69,8 @@
               />
             </ElSelect>
           </ElFormItem>
-          <ElFormItem label="发售日期" prop="releaseDate">
-            <ElDatePicker
-              v-model="form.releaseDate"
-              type="date"
-              value-format="YYYY-MM-DD"
-              format="YYYY-MM-DD"
-              placeholder="选择发售日期（选填）"
-              style="width: 100%"
-            />
-          </ElFormItem>
           <ElFormItem label="合作方" prop="partnerName">
             <ElInput v-model="form.partnerName" maxlength="60" placeholder="联动合作方（选填）" />
-          </ElFormItem>
-          <ElFormItem label="排序" prop="sortOrder">
-            <ElInputNumber
-              v-model="form.sortOrder"
-              :min="0"
-              :max="9999"
-              :precision="0"
-              controls-position="right"
-              style="width: 100%"
-            />
           </ElFormItem>
         </div>
       </ElForm>
