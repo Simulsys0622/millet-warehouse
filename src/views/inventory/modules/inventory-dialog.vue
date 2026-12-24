@@ -12,36 +12,46 @@
     <ElForm ref="formRef" :model="form" :rules="rules" label-position="top" class="inventory-form">
       <div class="form-grid">
         <ElFormItem label="商品图片" prop="imageUrl" class="span-2">
-          <ElUpload
-            class="image-uploader"
-            :show-file-list="false"
-            :disabled="uploadingImage"
-            :before-upload="beforeImageUpload"
-            :http-request="handleUploadRequest"
-            :on-success="handleImageSuccess"
-            :on-error="handleImageError"
-            accept="image/jpeg,image/png,image/webp,image/gif"
-          >
-            <div v-if="form.imageUrl" class="image-preview-card">
-              <div class="image-preview">
-                <img :src="form.imageUrl" alt="商品图片" />
-              </div>
-              <div class="image-preview-info">
-                <span class="image-uploaded">图片已上传</span>
-                <div class="image-preview-actions">
-                  <ElButton type="primary" link :loading="uploadingImage"> 更换图片 </ElButton>
-                  <ElButton type="danger" link :disabled="uploadingImage" @click.stop="removeImage">
-                    移除
-                  </ElButton>
+          <div class="image-uploader">
+            <ElUpload
+              :show-file-list="false"
+              :disabled="uploadingImage"
+              :before-upload="beforeImageUpload"
+              :http-request="handleUploadRequest"
+              :on-success="handleImageSuccess"
+              :on-error="handleImageError"
+              accept="image/jpeg,image/png,image/webp,image/gif"
+            >
+              <div v-if="form.imageUrl" class="image-preview-card">
+                <div class="image-preview">
+                  <img :src="form.imageUrl" alt="商品图片" />
+                </div>
+                <div class="image-preview-info">
+                  <span class="image-uploaded">图片已上传</span>
+                  <div class="image-preview-actions">
+                    <ElButton type="primary" link :loading="uploadingImage"> 更换图片 </ElButton>
+                    <ElButton
+                      type="danger"
+                      link
+                      :disabled="uploadingImage"
+                      @click.stop="removeImage"
+                    >
+                      移除
+                    </ElButton>
+                  </div>
                 </div>
               </div>
-            </div>
-            <button v-else type="button" class="image-upload-trigger" :disabled="uploadingImage">
-              <span class="upload-plus">＋</span>
-              <span>{{ uploadingImage ? '图片上传中…' : '选择本地图片' }}</span>
-              <small>支持 JPG、PNG、WebP、GIF，最大 5MB</small>
-            </button>
-          </ElUpload>
+              <button v-else type="button" class="image-upload-trigger" :disabled="uploadingImage">
+                <span class="upload-plus">＋</span>
+                <span class="upload-copy">
+                  <span class="upload-title">{{
+                    uploadingImage ? '图片上传中…' : '选择本地图片'
+                  }}</span>
+                  <small>支持 JPG、PNG、WebP、GIF，最大 5MB</small>
+                </span>
+              </button>
+            </ElUpload>
+          </div>
         </ElFormItem>
 
         <ElFormItem label="所属 IP / 作品" prop="ip">
@@ -323,31 +333,38 @@
   }
 
   .image-uploader {
+    display: block;
+    width: 100%;
+  }
+
+  .image-uploader :deep(.el-upload) {
+    display: block;
     width: 100%;
   }
 
   .image-upload-trigger {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    flex-direction: row;
+    gap: 14px;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     width: 100%;
     height: 96px;
-    padding: 0;
+    padding: 0 24px;
     font: inherit;
     color: var(--art-gray-500);
+    text-align: left;
     cursor: pointer;
     background: var(--art-gray-100);
     border: 1px dashed var(--art-gray-200);
-    border-radius: 10px;
+    border-radius: 12px;
     transition:
       border-color 0.18s ease,
-      color 0.18s ease;
+      background-color 0.18s ease;
   }
 
   .image-upload-trigger:hover:not(:disabled) {
-    color: var(--el-color-primary);
+    background: color-mix(in srgb, var(--el-color-primary) 4%, var(--art-gray-100));
     border-color: var(--el-color-primary);
   }
 
@@ -357,8 +374,33 @@
   }
 
   .upload-plus {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
     font-size: 24px;
     line-height: 1;
+    color: var(--el-color-primary);
+    background: color-mix(in srgb, var(--el-color-primary) 12%, transparent);
+    border-radius: 50%;
+  }
+
+  .upload-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .upload-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--art-gray-800);
+  }
+
+  .image-upload-trigger:hover .upload-title {
+    color: var(--el-color-primary);
   }
 
   .image-upload-trigger small {
@@ -370,6 +412,7 @@
     display: flex;
     gap: 14px;
     align-items: center;
+    width: 100%;
     padding: 10px;
     border: 1px solid var(--art-gray-200);
     border-radius: 10px;
