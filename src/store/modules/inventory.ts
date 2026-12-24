@@ -1,9 +1,16 @@
 import { defineStore } from 'pinia'
-import type { InventoryForm, InventoryIp, InventoryItem, InventorySeries } from '@/types/inventory'
+import type {
+  InventoryCategory,
+  InventoryForm,
+  InventoryIp,
+  InventoryItem,
+  InventorySeries
+} from '@/types/inventory'
 import { getStockLevel } from '@/config/inventory'
 import {
   createInventoryItem,
   deleteInventoryItem,
+  fetchInventoryCategories,
   fetchInventoryIps,
   fetchInventoryList,
   fetchInventorySeries,
@@ -23,6 +30,8 @@ export const useInventoryStore = defineStore('milletInventory', {
     ips: [] as InventoryIp[],
     /** 系列字典：筛选和新增/编辑商品下拉共用 */
     series: [] as InventorySeries[],
+    /** 品类字典：库存表单 / 筛选与资料管理共用 */
+    categories: [] as InventoryCategory[],
     loading: false,
     loaded: false
   }),
@@ -54,11 +63,16 @@ export const useInventoryStore = defineStore('milletInventory', {
       }
     },
 
-    /** 加载 IP / 系列字典；页面初始化时调用一次 */
+    /** 加载 品类 / IP / 系列 字典；页面初始化或资料管理改动后调用 */
     async fetchDictionaries() {
-      const [ipList, seriesList] = await Promise.all([fetchInventoryIps(), fetchInventorySeries()])
+      const [ipList, seriesList, categoryList] = await Promise.all([
+        fetchInventoryIps(),
+        fetchInventorySeries(),
+        fetchInventoryCategories()
+      ])
       this.ips = ipList
       this.series = seriesList
+      this.categories = categoryList
     },
 
     async addItem(payload: InventoryForm): Promise<InventoryItem> {

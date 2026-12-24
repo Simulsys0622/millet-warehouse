@@ -1,5 +1,15 @@
 import request from '@/utils/http'
-import type { InventoryForm, InventoryIp, InventoryItem, InventorySeries } from '@/types/inventory'
+import type {
+  CategoryForm,
+  CharacterForm,
+  InventoryCategory,
+  InventoryCharacter,
+  InventoryForm,
+  InventoryIp,
+  InventoryItem,
+  InventorySeries,
+  SeriesForm
+} from '@/types/inventory'
 
 /**
  * 库存管理接口
@@ -26,6 +36,91 @@ export function fetchInventoryIps() {
 export function fetchInventorySeries() {
   return request.get<InventorySeries[]>({
     url: '/api/series',
+    showErrorMessage: false
+  })
+}
+
+/** 品类字典（动态；品类管理新增后会同步变化） */
+export function fetchInventoryCategories() {
+  return request.get<InventoryCategory[]>({
+    url: '/api/categories',
+    showErrorMessage: false
+  })
+}
+
+/** 角色字典 */
+export function fetchInventoryCharacters() {
+  return request.get<InventoryCharacter[]>({
+    url: '/api/characters',
+    showErrorMessage: false
+  })
+}
+
+export function createInventoryCategory(data: CategoryForm) {
+  return request.post<InventoryCategory>({
+    url: '/api/categories',
+    data,
+    showErrorMessage: false
+  })
+}
+
+export function updateInventoryCategory(id: number, data: CategoryForm) {
+  return request.put<InventoryCategory>({
+    url: `/api/categories/${id}`,
+    data,
+    showErrorMessage: false
+  })
+}
+
+export function deleteInventoryCategory(id: number) {
+  return request.del<null>({
+    url: `/api/categories/${id}`,
+    showErrorMessage: false
+  })
+}
+
+export function createInventorySeries(data: SeriesForm) {
+  return request.post<InventorySeries>({
+    url: '/api/series',
+    data,
+    showErrorMessage: false
+  })
+}
+
+export function updateInventorySeries(id: number, data: SeriesForm) {
+  return request.put<InventorySeries>({
+    url: `/api/series/${id}`,
+    data,
+    showErrorMessage: false
+  })
+}
+
+export function deleteInventorySeries(id: number) {
+  return request.del<null>({
+    url: `/api/series/${id}`,
+    showErrorMessage: false
+  })
+}
+
+export function createInventoryCharacter(data: CharacterForm) {
+  return request.post<InventoryCharacter>({
+    url: '/api/characters',
+    data,
+    showErrorMessage: false
+  })
+}
+
+export function updateInventoryCharacter(id: number, data: CharacterForm) {
+  return request.put<InventoryCharacter>({
+    url: `/api/characters/${id}`,
+    data,
+    showErrorMessage: false
+  })
+}
+
+export function deleteInventoryCharacter(id: number) {
+  return request.del<null>({
+    url: `/api/characters/${id}`,
     showErrorMessage: false
   })
 }

@@ -1,5 +1,5 @@
-/** 二次元周边品类 */
-export type MerchCategory = '吧唧' | '亚克力立牌' | '亚克力摆件' | '工卡' | '套组'
+/** 二次元周边品类名称（来自 categories 表，可动态新增） */
+export type MerchCategory = string
 
 /** 销售状态：在售 / 已停售 */
 export type InventoryStatus = 'on_sale' | 'off_shelf'
@@ -51,9 +51,56 @@ export interface InventoryIp {
   name: string
 }
 
+/** 品类字典项（来自后端 categories 表） */
+export interface InventoryCategory {
+  id: number
+  parentId: number | null
+  name: string
+  code: string
+  sortOrder: number
+  isActive: number
+}
+
 /** 系列字典项（来自后端 series 表） */
 export interface InventorySeries {
   id: number
   ipId: number
   name: string
+  code: string
+  kind: 'normal' | 'collab' | 'limited' | 'event'
+  partnerName: string | null
+  releaseDate: string | null
+  sortOrder: number
+  isActive: number
+  createdAt: string
+}
+
+/** 角色字典项（来自后端 characters 表） */
+export interface InventoryCharacter {
+  id: number
+  ipId: number
+  name: string
+  version: string
+  sortOrder: number
+}
+
+export interface CategoryForm {
+  name: string
+  sortOrder: number
+}
+
+export interface SeriesForm {
+  ipId: number | null
+  name: string
+  kind: InventorySeries['kind']
+  partnerName: string | null
+  releaseDate: string | null
+  sortOrder: number
+}
+
+export interface CharacterForm {
+  ipId: number | null
+  name: string
+  version: string
+  sortOrder: number
 }

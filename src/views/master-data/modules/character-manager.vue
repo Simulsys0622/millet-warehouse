@@ -1,0 +1,226 @@
+<!-- 资料管理：角色字典 -->
+<template>
+  <div>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h3 class="text-base font-semibold text-g-800">角色字典</h3>
+        <p class="mt-1 text-xs leading-5 text-g-500">
+          角色按所属 IP 维护；改名后关联商品的名称和角色列会自动更新，正在被商品使用的角色不能删除。
+        </p>
+      </div>
+      <ElButton type="primary" :icon="Plus" @click="openCreate">新增角色</ElButton>
+    </div>
+
+    <div class="mt-3 flex flex-wrap items-center gap-2">
+      <ElInput
+        v-model="keyword"
+        clearable
+        :prefix-icon="Search"
+        placeholder="搜索角色名"
+        style="width: 224px"
+      />
+      <ElSelect v-model="ipFilter" clearable placeholder="全部 IP" style="width: 160px">
+        <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.id" />
+      </ElSelect>
+      <span class="text-xs text-g-500">共 {{ filteredCharacters.length }} 个角色</span>
+    </div>
+
+    <ElTable
+      v-loading="loading"
+      :data="filteredCharacters"
+      row-key="id"
+      max-height="520"
+      class="mt-2 w-full"
+      empty-text="没有匹配的角色"
+    >
+      <ElTableColumn prop="name" label="角色名称" min-width="180" />
+      <ElTableColumn label="所属 IP" width="120">
+        <template #default="{ row }">
+          {{ ipName(row.ipId) }}
+        </template>
+      </ElTableColumn>
+      <ElTableColumn label="版本" width="100">
+        <template #default="{ row }">
+          {{ row.version || '-' }}
+        </template>
+      </ElTableColumn>
+      <ElTableColumn prop="sortOrder" label="排序" width="90" />
+      <ElTableColumn label="操作" width="140">
+        <template #default="{ row }">
+          <ElButton type="primary" link @click="openEdit(row)">编辑</ElButton>
+          <ElButton type="danger" link @click="remove(row)">删除</ElButton>
+        </template>
+      </ElTableColumn>
+    </ElTable>
+
+    <ElDialog
+      v-model="dialogVisible"
+      :title="editingId == null ? '新增角色' : '编辑角色'"
+      width="480px"
+      destroy-on-close
+    >
+      <ElForm ref="formRef" :model="form" :rules="rules" label-position="top">
+        <ElFormItem label="角色名称" prop="name">
+          <ElInput
+            v-model="form.name"
+            maxlength="40"
+            placeholder="例如：千咲"
+            @keyup.enter="save"
+          />
+        </ElFormItem>
+        <ElFormItem label="所属 IP" prop="ipId">
+          <ElSelect v-model="form.ipId" placeholder="选择所属 IP" style="width: 100%">
+            <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.id" />
+          </ElSelect>
+        </ElFormItem>
+        <div class="grid grid-cols-2 gap-x-4 max-sm:grid-cols-1">
+          <ElFormItem label="版本（选填）" prop="version">
+            <ElInput v-model="form.version" maxlength="20" placeholder="例如：2.0" />
+          </ElFormItem>
+          <ElFormItem label="排序" prop="sortOrder">
+            <ElInputNumber
+              v-model="form.sortOrder"
+              :min="0"
+              :max="9999"
+              :precision="0"
+              controls-position="right"
+              style="width: 100%"
+            />
+          </ElFormItem>
+        </div>
+      </ElForm>
+      <template #footer>
+        <ElButton @click="dialogVisible = false">取消</ElButton>
+        <ElButton type="primary" :loading="saving" @click="save">保存</ElButton>
+      </template>
+    </ElDialog>
+  </div>
+</template>
+
+<script setup lang="ts">
+  import { Plus, Search } from '@element-plus/icons-vue'
+  import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
+  import {
+    createInventoryCharacter,
+    deleteInventoryCharacter,
+    fetchInventoryCharacters,
+    updateInventoryCharacter
+  } from '@/api/inventory'
+  import { useInventoryStore } from '@/store/modules/inventory'
+  import type { CharacterForm, InventoryCharacter } from '@/types/inventory'
+
+  defineOptions({ name: 'CharacterManager' })
+
+  const store = useInventoryStore()
+  const formRef = ref<FormInstance>()
+  const characters = ref<InventoryCharacter[]>([])
+  const loading = ref(false)
+  const keyword = ref('')
+  const ipFilter = ref<number | undefined>()
+  const dialogVisible = ref(false)
+  const saving = ref(false)
+  const editingId = ref<number | null>(null)
+
+  const form = reactive<CharacterForm>({
+    ipId: null,
+    name: '',
+    version: '',
+    sortOrder: 0
+  })
+
+  const rules: FormRules = {
+    name: [{ required: true, message: '请输入角色名称', trigger: 'blur' }],
+    ipId: [{ required: true, message: '请选择所属 IP', trigger: 'change' }]
+  }
+
+  const ipName = (ipId: number) => store.ips.find((ip) => ip.id === ipId)?.name ?? '-'
+
+  const filteredCharacters = computed(() => {
+    const text = keyword.value.trim().toLowerCase()
+    return characters.value.filter((item) => {
+      if (ipFilter.value && item.ipId !== ipFilter.value) return false
+      if (text && !item.name.toLowerCase().includes(text)) return false
+      return true
+    })
+  })
+
+  const loadCharacters = async () => {
+    loading.value = true
+    try {
+      characters.value = await fetchInventoryCharacters()
+    } catch (error) {
+      ElMessage.error(error instanceof Error ? error.message : '加载角色失败，请稍后重试')
+    } finally {
+      loading.value = false
+    }
+  }
+
+  const openCreate = () => {
+    editingId.value = null
+    form.name = ''
+    form.ipId = store.ips.find((ip) => ip.name === '鸣潮')?.id ?? store.ips[0]?.id ?? null
+    form.version = ''
+    form.sortOrder = Math.max(0, ...characters.value.map((item) => item.sortOrder)) + 1
+    dialogVisible.value = true
+    nextTick(() => formRef.value?.clearValidate())
+  }
+
+  const openEdit = (row: InventoryCharacter) => {
+    editingId.value = row.id
+    form.name = row.name
+    form.ipId = row.ipId
+    form.version = row.version
+    form.sortOrder = row.sortOrder
+    dialogVisible.value = true
+    nextTick(() => formRef.value?.clearValidate())
+  }
+
+  const save = async () => {
+    if (!formRef.value || saving.value) return
+    const valid = await formRef.value.validate().catch(() => false)
+    if (!valid) return
+
+    saving.value = true
+    try {
+      const payload: CharacterForm = {
+        ipId: form.ipId,
+        name: form.name.trim(),
+        version: form.version.trim(),
+        sortOrder: form.sortOrder
+      }
+      if (editingId.value == null) {
+        await createInventoryCharacter(payload)
+        ElMessage.success('角色已新增')
+      } else {
+        await updateInventoryCharacter(editingId.value, payload)
+        ElMessage.success('角色已保存')
+      }
+      await Promise.all([loadCharacters(), store.fetchItems()])
+      dialogVisible.value = false
+    } catch (error) {
+      ElMessage.error(error instanceof Error ? error.message : '保存失败，请稍后重试')
+    } finally {
+      saving.value = false
+    }
+  }
+
+  const remove = (row: InventoryCharacter) => {
+    ElMessageBox.confirm(`确定删除角色「${row.name}」吗？`, '删除角色', {
+      confirmButtonText: '确认删除',
+      cancelButtonText: '取消',
+      type: 'warning'
+    })
+      .then(async () => {
+        try {
+          await deleteInventoryCharacter(row.id)
+          await Promise.all([loadCharacters(), store.fetchItems()])
+          ElMessage.success(`角色「${row.name}」已删除`)
+        } catch (error) {
+          ElMessage.error(error instanceof Error ? error.message : '删除失败，请稍后重试')
+        }
+      })
+      .catch(() => {})
+  }
+
+  onMounted(loadCharacters)
+</script>

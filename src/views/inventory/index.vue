@@ -81,10 +81,10 @@
         </ElSelect>
         <ElSelect v-model="filters.category" class="filter-select" clearable placeholder="全部品类">
           <ElOption
-            v-for="item in INVENTORY_CATEGORIES"
-            :key="item.label"
-            :label="item.label"
-            :value="item.label"
+            v-for="item in store.categories"
+            :key="item.id"
+            :label="item.name"
+            :value="item.name"
           />
         </ElSelect>
         <ElSelect
@@ -233,7 +233,6 @@
   import { ElMessage, ElMessageBox } from 'element-plus'
   import type { InventoryItem, MerchCategory, StockLevel } from '@/types/inventory'
   import {
-    INVENTORY_CATEGORIES,
     INVENTORY_LOCATIONS,
     getCategoryMeta,
     getLocationName,

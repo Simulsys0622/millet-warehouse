@@ -77,19 +77,19 @@
         <ElFormItem label="品类" prop="category">
           <ElSelect v-model="form.category" placeholder="选择品类" style="width: 100%">
             <ElOption
-              v-for="item in INVENTORY_CATEGORIES"
-              :key="item.label"
-              :label="item.label"
-              :value="item.label"
+              v-for="item in store.categories"
+              :key="item.id"
+              :label="item.name"
+              :value="item.name"
             >
               <span class="category-option">
                 <span
                   class="category-emoji"
-                  :style="{ background: getCategoryMeta(item.label).gradient }"
+                  :style="{ background: getCategoryMeta(item.name).gradient }"
                 >
-                  {{ getCategoryMeta(item.label).emoji }}
+                  {{ getCategoryMeta(item.name).emoji }}
                 </span>
-                {{ item.label }}
+                {{ item.name }}
               </span>
             </ElOption>
           </ElSelect>
@@ -174,7 +174,7 @@
   import { ElMessage, type FormInstance, type FormRules, type UploadProps } from 'element-plus'
   import { uploadInventoryImage } from '@/api/inventory'
   import type { InventoryForm, InventoryItem } from '@/types/inventory'
-  import { INVENTORY_CATEGORIES, getCategoryMeta } from '@/config/inventory'
+  import { getCategoryMeta } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
 
   defineOptions({ name: 'InventoryDialog' })
@@ -208,7 +208,10 @@
     imageUrl: '',
     ip: '',
     role: '',
-    category: '吧唧',
+    category:
+      store.categories.find((item) => item.name === '吧唧')?.name ??
+      store.categories[0]?.name ??
+      '吧唧',
     seriesId: null,
     price: 0,
     stock: 0,

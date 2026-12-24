@@ -10,7 +10,7 @@ Millet Warehouse 是一个面向**二次元周边小仓库**的轻量库存管�
 
 项目采用前后端分离架构：
 
-- **前端**：本仓库，基于 [Art Design Pro](https://github.com/Daymychen/art-design-pro) 3.0.2 模板改造，当前菜单只注册了「库存管理」一个页面
+- **前端**：本仓库，基于 [Art Design Pro](https://github.com/Daymychen/art-design-pro) 3.0.2 模板改造，当前菜单有「库存管理」「资料管理」两个页面
 - **后端**：独立仓库 `millet-warehouse-server`（Fastify + TypeScript + SQLite），通过 `/api/*` 提供 JSON 接口
 
 ## 当前功能
@@ -21,6 +21,7 @@ Millet Warehouse 是一个面向**二次元周边小仓库**的轻量库存管�
 - **商品管理**：新增、编辑、删除；新增时不用填 SKU 和存放库位，由后端自动生成 SKU、按品类自动分配库位；删除二次确认
 - **名称自动生成**：新增/编辑表单不再填写商品名称；有系列时按「系列 · 品类 · 角色」生成（如 `深空映像 · 吧唧 · 千咲`），没有系列时按「品类 · 角色」生成（如 `工卡 · 千咲`）
 - **快速入库**：点击「快速入库」，在带图片和名称的周边卡片列表里选一款，填入数量即可累加库存；完整的「新增周边」表单只在建立或编辑周边档案时使用
+- **资料管理**：独立页面维护品类、系列、角色三本字典；支持新增、编辑、删除，改动后库存页的筛选和表单会同步更新；被商品引用的条目不能删除
 - **库存概览**：在库商品款数、库存总件数、库存货值、售罄商品数
 - **售罄提醒**：在售商品库存为 0 标为「已售罄」，停售商品不参与预警
 - **前后端分离**：登录与库存数据都来自后端 API，数据保存在服务器 SQLite 中，多人访问看到同一份库存
@@ -90,18 +91,27 @@ pnpm dev
 
 ## 接口
 
-| 方法   | 地址                 | 说明                                                     |
-| ------ | -------------------- | -------------------------------------------------------- |
-| POST   | `/api/auth/login`    | 登录，返回 `token`、`refreshToken`                       |
-| GET    | `/api/user/info`     | 当前用户信息（含 `roles`）                               |
-| GET    | `/api/ips`           | IP / 作品字典（筛选、表单下拉）                          |
-| GET    | `/api/categories`    | 品类列表（吧唧 / 亚克力立牌 / 亚克力摆件 / 工卡 / 套组） |
-| GET    | `/api/series`        | 系列 / 联动列表                                          |
-| GET    | `/api/characters`    | 角色字典（含 version、sortOrder）                        |
-| GET    | `/api/inventory`     | 库存列表                                                 |
-| POST   | `/api/inventory`     | 新增商品                                                 |
-| PUT    | `/api/inventory/:id` | 修改商品                                                 |
-| DELETE | `/api/inventory/:id` | 删除商品                                                 |
+| 方法   | 地址                  | 说明                                                     |
+| ------ | --------------------- | -------------------------------------------------------- |
+| POST   | `/api/auth/login`     | 登录，返回 `token`、`refreshToken`                       |
+| GET    | `/api/user/info`      | 当前用户信息（含 `roles`）                               |
+| GET    | `/api/ips`            | IP / 作品字典（筛选、表单下拉）                          |
+| GET    | `/api/categories`     | 品类列表（吧唧 / 亚克力立牌 / 亚克力摆件 / 工卡 / 套组） |
+| GET    | `/api/series`         | 系列 / 联动列表                                          |
+| GET    | `/api/characters`     | 角色字典（含 version、sortOrder）                        |
+| POST   | `/api/categories`     | 新增品类                                                 |
+| PUT    | `/api/categories/:id` | 编辑品类                                                 |
+| DELETE | `/api/categories/:id` | 删除品类（被商品引用时拒绝）                             |
+| POST   | `/api/series`         | 新增系列                                                 |
+| PUT    | `/api/series/:id`     | 编辑系列                                                 |
+| DELETE | `/api/series/:id`     | 删除系列（被商品引用时拒绝）                             |
+| POST   | `/api/characters`     | 新增角色                                                 |
+| PUT    | `/api/characters/:id` | 编辑角色                                                 |
+| DELETE | `/api/characters/:id` | 删除角色（被商品引用时拒绝）                             |
+| GET    | `/api/inventory`      | 库存列表                                                 |
+| POST   | `/api/inventory`      | 新增商品                                                 |
+| PUT    | `/api/inventory/:id`  | 修改商品                                                 |
+| DELETE | `/api/inventory/:id`  | 删除商品                                                 |
 
 ## 目录结构
 
