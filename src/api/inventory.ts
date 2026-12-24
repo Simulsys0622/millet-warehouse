@@ -1,5 +1,5 @@
 import request from '@/utils/http'
-import type { InventoryForm, InventoryItem } from '@/types/inventory'
+import type { InventoryForm, InventoryIp, InventoryItem } from '@/types/inventory'
 
 /**
  * 库存管理接口
@@ -10,6 +10,14 @@ import type { InventoryForm, InventoryItem } from '@/types/inventory'
 export function fetchInventoryList() {
   return request.get<InventoryItem[]>({
     url: '/api/inventory',
+    showErrorMessage: false
+  })
+}
+
+/** IP / 作品字典（鸣潮、明日方舟…；新 IP 保存商品时会自动建档） */
+export function fetchInventoryIps() {
+  return request.get<InventoryIp[]>({
+    url: '/api/ips',
     showErrorMessage: false
   })
 }

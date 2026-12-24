@@ -106,19 +106,6 @@ export const INVENTORY_STATUS_OPTIONS: Array<{ label: string; value: InventorySt
   { label: '已停售', value: 'off_shelf' }
 ]
 
-/** IP 作品输入建议（仍支持手动输入新的 IP） */
-export const INVENTORY_IP_SUGGESTIONS = [
-  '崩坏：星穹铁道',
-  '原神',
-  '蔚蓝档案',
-  '初音未来',
-  '孤独摇滚！',
-  '咒术回战',
-  '排球少年!!',
-  '吉伊卡哇',
-  '我推的孩子'
-]
-
 export const STOCK_LEVEL_TEXT: Record<StockLevel, string> = {
   ok: '库存正常',
   low: '库存偏低',

@@ -1,9 +1,10 @@
 import { defineStore } from 'pinia'
-import type { InventoryForm, InventoryItem } from '@/types/inventory'
+import type { InventoryForm, InventoryIp, InventoryItem } from '@/types/inventory'
 import { getStockLevel } from '@/config/inventory'
 import {
   createInventoryItem,
   deleteInventoryItem,
+  fetchInventoryIps,
   fetchInventoryList,
   resetInventoryDemo,
   updateInventoryItem
@@ -17,6 +18,8 @@ import {
 export const useInventoryStore = defineStore('milletInventory', {
   state: () => ({
     items: [] as InventoryItem[],
+    /** IP 字典：筛选和新增商品下拉共用；新增 IP 时后端自动建档并回写 */
+    ips: [] as InventoryIp[],
     loading: false,
     loaded: false
   }),
@@ -58,7 +61,9 @@ export const useInventoryStore = defineStore('milletInventory', {
     async fetchItems() {
       this.loading = true
       try {
-        this.items = await fetchInventoryList()
+        const [items, ipList] = await Promise.all([fetchInventoryList(), fetchInventoryIps()])
+        this.items = items
+        this.ips = ipList
         this.loaded = true
       } finally {
         this.loading = false
@@ -68,6 +73,7 @@ export const useInventoryStore = defineStore('milletInventory', {
     async addItem(payload: InventoryForm): Promise<InventoryItem> {
       const saved = await createInventoryItem(payload)
       this.items.unshift(saved)
+      this.syncIpOption(saved)
       return saved
     },
 
@@ -75,6 +81,7 @@ export const useInventoryStore = defineStore('milletInventory', {
       const saved = await updateInventoryItem(id, payload)
       const index = this.items.findIndex((item) => item.id === id)
       if (index !== -1) this.items.splice(index, 1, saved)
+      this.syncIpOption(saved)
       return saved
     },
 
@@ -86,8 +93,18 @@ export const useInventoryStore = defineStore('milletInventory', {
 
     /** 让后端恢复为初始的 23 条示例库存，并把最新列表写回本地 store */
     async resetDemoData(): Promise<void> {
-      this.items = await resetInventoryDemo()
+      const [items, ipList] = await Promise.all([resetInventoryDemo(), fetchInventoryIps()])
+      this.items = items
+      this.ips = ipList
       this.loaded = true
+    },
+
+    /** 用户在「所属 IP」里输入了新 IP 时，把它补进下拉字典，避免筛选 / 编辑时看不到 */
+    syncIpOption(item: InventoryItem) {
+      if (!this.ips.some((ip) => ip.name === item.ip)) {
+        this.ips.push({ id: item.ipId, name: item.ip })
+        this.ips.sort((a, b) => a.id - b.id)
+      }
     }
   }
 })

@@ -76,6 +76,9 @@
           placeholder="搜索商品名称 / SKU / IP / 角色"
           :prefix-icon="Search"
         />
+        <ElSelect v-model="filters.ip" class="filter-select" clearable placeholder="全部 IP">
+          <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.name" />
+        </ElSelect>
         <ElSelect v-model="filters.category" class="filter-select" clearable placeholder="全部品类">
           <ElOption
             v-for="item in INVENTORY_CATEGORIES"
@@ -239,10 +242,12 @@
 
   const filters = reactive<{
     keyword: string
+    ip: string
     category: MerchCategory | ''
     level: StockLevel | ''
   }>({
     keyword: '',
+    ip: '',
     category: '',
     level: ''
   })
@@ -255,6 +260,7 @@
           `${item.name} ${item.sku} ${item.ip} ${item.role} ${item.note}`.toLowerCase()
         if (!haystack.includes(keyword)) return false
       }
+      if (filters.ip && item.ip !== filters.ip) return false
       if (filters.category && item.category !== filters.category) return false
       if (filters.level && getStockLevel(item) !== filters.level) return false
       return true
@@ -263,6 +269,7 @@
 
   const resetFilters = () => {
     filters.keyword = ''
+    filters.ip = ''
     filters.category = ''
     filters.level = ''
   }

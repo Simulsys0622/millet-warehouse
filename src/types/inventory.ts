@@ -19,6 +19,8 @@ export type StockLevel = 'ok' | 'low' | 'out' | 'off'
 export interface InventoryItem {
   /** 数据库自增主键（INTEGER PRIMARY KEY AUTOINCREMENT） */
   id: number
+  /** 所属 IP 在 ips 表中的 id */
+  ipId: number
   /** 商品唯一编码，如 CY-BJ-001 */
   sku: string
   name: string
@@ -44,4 +46,10 @@ export interface InventoryItem {
 }
 
 /** 新增 / 编辑表单提交的数据 */
-export type InventoryForm = Omit<InventoryItem, 'id' | 'createdAt' | 'updatedAt'>
+export type InventoryForm = Omit<InventoryItem, 'id' | 'ipId' | 'createdAt' | 'updatedAt'>
+
+/** IP / 作品字典项（来自后端 ips 表） */
+export interface InventoryIp {
+  id: number
+  name: string
+}

@@ -33,7 +33,7 @@
             placeholder="选择或输入 IP 作品"
             style="width: 100%"
           >
-            <ElOption v-for="ip in INVENTORY_IP_SUGGESTIONS" :key="ip" :label="ip" :value="ip" />
+            <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.name" />
           </ElSelect>
         </ElFormItem>
 
@@ -147,11 +147,7 @@
 <script setup lang="ts">
   import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
   import type { InventoryForm, InventoryItem } from '@/types/inventory'
-  import {
-    INVENTORY_CATEGORIES,
-    INVENTORY_IP_SUGGESTIONS,
-    INVENTORY_LOCATIONS
-  } from '@/config/inventory'
+  import { INVENTORY_CATEGORIES, INVENTORY_LOCATIONS } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
 
   defineOptions({ name: 'InventoryDialog' })
