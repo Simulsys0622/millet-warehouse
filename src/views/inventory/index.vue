@@ -165,17 +165,10 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="库存" width="112">
+        <ElTableColumn label="库存" width="84">
           <template #default="{ row }">
-            <div class="stock-cell">
-              <div class="stock-line">
-                <span class="stock-num" :class="`is-${getStockLevel(row)}`">{{ row.stock }}</span>
-                <span class="stock-unit">件</span>
-                <span class="stock-tag" :class="`is-${getStockLevel(row)}`">
-                  {{ STOCK_LEVEL_TEXT[getStockLevel(row)] }}
-                </span>
-              </div>
-            </div>
+            <span class="stock-num">{{ row.stock }}</span>
+            <span class="stock-unit">件</span>
           </template>
         </ElTableColumn>
 
@@ -240,7 +233,6 @@
   import {
     INVENTORY_CATEGORY_GROUPS,
     INVENTORY_LOCATIONS,
-    STOCK_LEVEL_TEXT,
     getCategoryMeta,
     getLocationName,
     getStatusText,
@@ -722,48 +714,15 @@
     color: var(--art-gray-800);
   }
 
-  .stock-cell {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-  }
-
-  .stock-line {
-    display: flex;
-    gap: 4px;
-    align-items: baseline;
-  }
-
   .stock-num {
     font-size: 16px;
     font-weight: 700;
     color: var(--art-gray-900);
   }
 
-  .stock-num.is-out {
-    color: #f0506e;
-  }
-
   .stock-unit {
-    font-size: 12px;
-    color: var(--art-gray-400);
-  }
-
-  .stock-tag {
     margin-left: 4px;
-    font-size: 11px;
-    line-height: 1;
-  }
-
-  .stock-tag.is-ok {
-    color: #20a779;
-  }
-
-  .stock-tag.is-out {
-    color: #f0506e;
-  }
-
-  .stock-tag.is-off {
+    font-size: 12px;
     color: var(--art-gray-400);
   }
 
