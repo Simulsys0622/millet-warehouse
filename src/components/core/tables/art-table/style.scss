@@ -2,6 +2,17 @@
   position: relative;
   height: 100%;
 
+  // 空状态使用带插图的 ElEmpty，默认 60px 高度会把插图和文字裁掉
+  :deep(.el-table__empty-block) {
+    height: auto !important;
+    min-height: 240px;
+    padding: 24px 0;
+  }
+
+  :deep(.el-table__empty-text) {
+    line-height: normal;
+  }
+
   .el-table {
     height: 100%;
     margin-top: 10px;
