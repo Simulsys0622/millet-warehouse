@@ -132,7 +132,7 @@
         :border="false"
         :stripe="false"
         :pagination="{ current: currentPage, size: pageSize, total: filteredItems.length }"
-        empty-text="没有找到匹配的库存商品"
+        :empty-text="tableEmptyText"
         @pagination:current-change="currentPage = $event"
         @pagination:size-change="pageSize = $event"
       >
@@ -265,6 +265,11 @@
       return true
     })
   })
+  const tableEmptyText = computed(() =>
+    store.items.length === 0
+      ? '当前账号还没有库存商品，点击「新增周边」开始记录'
+      : '没有找到匹配的库存商品'
+  )
 
   const resetFilters = () => {
     filters.keyword = ''
