@@ -121,6 +121,7 @@
   const emit = defineEmits<{
     (e: 'update:modelValue', value: boolean): void
     (e: 'create'): void
+    (e: 'saved', item: InventoryItem): void
   }>()
 
   const store = useInventoryStore()
@@ -183,6 +184,7 @@
     submitting.value = true
     try {
       const saved = await store.addStock(selectedItem.value.id, qty)
+      emit('saved', saved)
       ElMessage.success(`「${saved.name}」已入库 ${qty} 件，当前库存 ${saved.stock} 件`)
       visible.value = false
     } catch (error) {

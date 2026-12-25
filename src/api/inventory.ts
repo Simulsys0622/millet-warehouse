@@ -9,6 +9,7 @@ import type {
   InventoryItem,
   InventoryReferenceData,
   InventorySeries,
+  InventoryStatus,
   SeriesForm
 } from '@/types/inventory'
 
@@ -25,10 +26,36 @@ export function fetchInventoryList() {
   })
 }
 
-/** 周边管理列表：全账号共享的周边档案；stock 为当前账号库存 */
+/** 全量周边档案：库存管理快速入库 / 售罄统计使用；stock 为当前账号库存 */
 export function fetchMerchList() {
   return request.get<InventoryItem[]>({
+    url: '/api/merch/all',
+    showErrorMessage: false
+  })
+}
+
+export interface MerchPageQuery {
+  current: number
+  size: number
+  keyword?: string
+  ip?: string
+  category?: string
+  series?: string
+  status?: InventoryStatus
+}
+
+export interface MerchPageResult {
+  items: InventoryItem[]
+  total: number
+  current: number
+  size: number
+}
+
+/** 周边管理分页列表：筛选和分页都由后端处理 */
+export function fetchMerchPage(params: MerchPageQuery) {
+  return request.get<MerchPageResult>({
     url: '/api/merch',
+    params,
     showErrorMessage: false
   })
 }

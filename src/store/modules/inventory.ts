@@ -98,15 +98,12 @@ export const useInventoryStore = defineStore('milletInventory', {
 
     async addItem(payload: InventoryForm): Promise<InventoryItem> {
       const saved = await createInventoryItem(payload)
-      // 两个列表都刷新：周边档案多了新商品，当前账号也可能有初始库存
-      await Promise.all([this.fetchItems(), this.fetchMerchItems()])
       this.syncIpOption(saved)
       return saved
     },
 
     async updateItem(id: number, payload: InventoryForm): Promise<InventoryItem> {
       const saved = await updateInventoryItem(id, payload)
-      await Promise.all([this.fetchItems(), this.fetchMerchItems()])
       this.syncIpOption(saved)
       return saved
     },
@@ -114,20 +111,16 @@ export const useInventoryStore = defineStore('milletInventory', {
     /** 从当前账号库存移除；周边档案仍保留，只是当前账号库存归 0 */
     async removeItem(id: number): Promise<void> {
       await removeInventoryStock(id)
-      await Promise.all([this.fetchItems(), this.fetchMerchItems()])
     },
 
     /** 删除全账号共享的周边档案 */
     async removeArchive(id: number): Promise<void> {
       await deleteInventoryArchive(id)
-      await Promise.all([this.fetchItems(), this.fetchMerchItems()])
     },
 
     /** 快捷入库：把商品库存直接增加 quantity，后端返回更新后的商品 */
     async addStock(id: number, quantity: number): Promise<InventoryItem> {
-      const saved = await stockInInventoryItem(id, quantity)
-      await Promise.all([this.fetchItems(), this.fetchMerchItems()])
-      return saved
+      return stockInInventoryItem(id, quantity)
     },
 
     /** 用户在「所属 IP」里输入了新 IP 时，把它补进下拉字典，避免筛选 / 编辑时看不到 */

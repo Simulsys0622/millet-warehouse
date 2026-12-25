@@ -222,8 +222,13 @@
       </ArtTable>
     </div>
 
-    <InventoryDialog v-model="dialogVisible" :mode="dialogMode" :item="editingItem" />
-    <InventoryQuickAdd v-model="quickVisible" @create="openAdd" />
+    <InventoryDialog
+      v-model="dialogVisible"
+      :mode="dialogMode"
+      :item="editingItem"
+      @saved="reloadInventoryData"
+    />
+    <InventoryQuickAdd v-model="quickVisible" @create="openAdd" @saved="reloadInventoryData" />
   </div>
 </template>
 
@@ -311,6 +316,14 @@
     }
   }
 
+  const reloadInventoryData = async () => {
+    try {
+      await Promise.all([store.fetchItems(), store.fetchMerchItems()])
+    } catch (error) {
+      handleLoadError(error)
+    }
+  }
+
   /** 外链图片失效时隐藏它，保留品类 emoji 作为兜底封面 */
   const handleImageError = (event: Event) => {
     ;(event.target as HTMLImageElement).style.display = 'none'
@@ -390,6 +403,7 @@
       .then(async () => {
         try {
           await store.removeItem(row.id)
+          await reloadInventoryData()
           ElMessage.success(`已从当前账号库存移除「${row.name}」`)
         } catch (error) {
           ElMessage.error(error instanceof Error ? error.message : '移除失败，请稍后重试')

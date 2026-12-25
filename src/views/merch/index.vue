@@ -60,18 +60,18 @@
       <span class="filter-tip">周边档案全账号共享；每个账号看到的库存数量独立计算</span>
     </div>
 
-    <div v-loading="store.merchLoading" class="art-card merch-list-card">
+    <div v-loading="loading" class="art-card merch-list-card">
       <div class="list-toolbar">
         <div class="list-caption">
           <span>周边档案</span>
-          <span class="count-badge">{{ filteredItems.length }}</span>
+          <span class="count-badge">{{ total }}</span>
         </div>
         <span class="list-hint">删除档案后，所有账号的库存列表里也会一起移除</span>
       </div>
 
-      <template v-if="filteredItems.length">
+      <template v-if="total">
         <div class="merch-grid">
-          <article v-for="item in pagedItems" :key="item.id" class="merch-card">
+          <article v-for="item in pageItems" :key="item.id" class="merch-card">
             <div
               class="merch-cover"
               :style="{ background: getCategoryMeta(item.category).gradient }"
@@ -144,7 +144,7 @@
           <ElPagination
             v-model:current-page="currentPage"
             v-model:page-size="pageSize"
-            :total="filteredItems.length"
+            :total="total"
             :page-sizes="[10, 20, 30, 50, 100]"
             layout="total, sizes, prev, pager, next, jumper"
           />
@@ -153,7 +153,7 @@
 
       <ElEmpty v-else :description="emptyDescription" :image-size="96">
         <ElButton
-          v-if="store.merchItems.length === 0 && hasAuth('merch:add')"
+          v-if="!hasActiveFilters && total === 0 && hasAuth('merch:add')"
           type="primary"
           :icon="Plus"
           @click="openAdd"
@@ -163,7 +163,12 @@
       </ElEmpty>
     </div>
 
-    <InventoryDialog v-model="dialogVisible" :mode="dialogMode" :item="editingItem" />
+    <InventoryDialog
+      v-model="dialogVisible"
+      :mode="dialogMode"
+      :item="editingItem"
+      @saved="loadMerchPage"
+    />
   </div>
 </template>
 
@@ -175,6 +180,7 @@
   import { useInventoryStore } from '@/store/modules/inventory'
   import { useAuth } from '@/hooks/core/useAuth'
   import { formatMoney } from '@/utils/inventory'
+  import { fetchMerchPage, type MerchPageQuery } from '@/api/inventory'
   import InventoryDialog from '../inventory/modules/inventory-dialog.vue'
 
   defineOptions({ name: 'Merch' })
@@ -196,28 +202,14 @@
     status: ''
   })
 
-  const filteredItems = computed(() => {
-    const keyword = filters.keyword.trim().toLowerCase()
-    return store.merchItems.filter((item) => {
-      if (keyword) {
-        const haystack =
-          `${item.name} ${item.sku} ${item.ip} ${item.role} ${item.note}`.toLowerCase()
-        if (!haystack.includes(keyword)) return false
-      }
-      if (filters.ip && item.ip !== filters.ip) return false
-      if (filters.category && item.category !== filters.category) return false
-      if (filters.series && item.series !== filters.series) return false
-      if (filters.status && item.status !== filters.status) return false
-      return true
-    })
-  })
-
-  const emptyDescription = computed(() => {
-    if (store.merchItems.length > 0) return '没有找到匹配的周边'
-    return hasAuth('merch:add')
-      ? '当前账号还没有周边档案，点击「新增周边」开始记录'
-      : '还没有周边档案，请联系管理员新增'
-  })
+  const hasActiveFilters = computed(
+    () =>
+      !!filters.keyword.trim() ||
+      !!filters.ip ||
+      !!filters.category ||
+      !!filters.series ||
+      !!filters.status
+  )
 
   const resetFilters = () => {
     filters.keyword = ''
@@ -238,35 +230,75 @@
     ;(event.target as HTMLImageElement).style.display = 'none'
   }
 
-  /* --------------------------------- 分页 ---------------------------------- */
-
   const currentPage = ref(1)
   const pageSize = ref(10)
+  const pageItems = ref<InventoryItem[]>([])
+  const total = ref(0)
+  const loading = ref(false)
 
-  const pagedItems = computed(() => {
-    const start = (currentPage.value - 1) * pageSize.value
-    return filteredItems.value.slice(start, start + pageSize.value)
+  const emptyDescription = computed(() => {
+    if (hasActiveFilters.value) return '没有找到匹配的周边'
+    return hasAuth('merch:add')
+      ? '当前账号还没有周边档案，点击「新增周边」开始记录'
+      : '还没有周边档案，请联系管理员新增'
   })
+
+  let loadTimer: ReturnType<typeof setTimeout> | undefined
+  let loadSeq = 0
+
+  const loadMerchPage = async () => {
+    const seq = ++loadSeq
+    loading.value = true
+    try {
+      const query: MerchPageQuery = { current: currentPage.value, size: pageSize.value }
+      if (filters.keyword.trim()) query.keyword = filters.keyword.trim()
+      if (filters.ip) query.ip = filters.ip
+      if (filters.category) query.category = filters.category
+      if (filters.series) query.series = filters.series
+      if (filters.status) query.status = filters.status
+
+      const result = await fetchMerchPage(query)
+      if (seq !== loadSeq) return
+      pageItems.value = result.items
+      total.value = result.total
+      if (currentPage.value > 1 && result.items.length === 0 && result.total > 0) {
+        currentPage.value = Math.max(1, Math.ceil(result.total / pageSize.value))
+      }
+    } catch (error) {
+      if (seq === loadSeq) handleLoadError(error)
+    } finally {
+      if (seq === loadSeq) loading.value = false
+    }
+  }
+
+  const scheduleLoad = (delay = 0) => {
+    if (loadTimer) clearTimeout(loadTimer)
+    loadTimer = setTimeout(() => {
+      loadTimer = undefined
+      void loadMerchPage()
+    }, delay)
+  }
 
   watch(
     filters,
     () => {
-      currentPage.value = 1
+      if (currentPage.value !== 1) currentPage.value = 1
+      scheduleLoad(300)
     },
     { deep: true }
   )
 
   watch(pageSize, () => {
-    currentPage.value = 1
+    if (currentPage.value !== 1) currentPage.value = 1
+    scheduleLoad()
   })
 
-  watch(
-    () => filteredItems.value.length,
-    () => {
-      const maxPage = Math.max(1, Math.ceil(filteredItems.value.length / pageSize.value))
-      if (currentPage.value > maxPage) currentPage.value = maxPage
-    }
-  )
+  watch(currentPage, () => scheduleLoad())
+
+  onBeforeUnmount(() => {
+    if (loadTimer) clearTimeout(loadTimer)
+    loadSeq++
+  })
 
   /* -------------------------------- 新增 / 编辑 ------------------------------- */
 
@@ -302,6 +334,7 @@
       .then(async () => {
         try {
           await store.removeArchive(row.id)
+          await loadMerchPage()
           ElMessage.success(`周边档案「${row.name}」已删除`)
         } catch (error) {
           ElMessage.error(error instanceof Error ? error.message : '删除失败，请稍后重试')
@@ -314,7 +347,7 @@
 
   onMounted(async () => {
     try {
-      await Promise.all([store.fetchMerchItems(), store.fetchDictionaries()])
+      await Promise.all([store.fetchDictionaries(), loadMerchPage()])
     } catch (error) {
       handleLoadError(error)
     }
