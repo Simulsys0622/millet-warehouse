@@ -1,0 +1,599 @@
+<!-- 周边管理：当前账号的周边档案 -->
+<template>
+  <div class="merch-page">
+    <header class="page-heading">
+      <div>
+        <h2 class="page-title">周边管理</h2>
+        <p class="page-subtitle">
+          维护周边的图片、系列、角色、售价与售卖状态；保存后会同步到库存管理
+        </p>
+      </div>
+      <ElButton type="primary" :icon="Plus" @click="openAdd">新增周边</ElButton>
+    </header>
+
+    <div class="art-card filter-card">
+      <div class="filter-main">
+        <ElInput
+          v-model="filters.keyword"
+          class="keyword-input"
+          clearable
+          placeholder="搜索周边名称 / SKU / IP / 角色"
+          :prefix-icon="Search"
+        />
+        <ElSelect v-model="filters.ip" class="filter-select" clearable placeholder="全部 IP">
+          <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.name" />
+        </ElSelect>
+        <ElSelect v-model="filters.category" class="filter-select" clearable placeholder="全部品类">
+          <ElOption
+            v-for="item in store.categories"
+            :key="item.id"
+            :label="item.name"
+            :value="item.name"
+          />
+        </ElSelect>
+        <ElSelect
+          v-model="filters.series"
+          class="filter-select"
+          clearable
+          filterable
+          placeholder="全部系列"
+        >
+          <ElOption
+            v-for="item in store.series"
+            :key="item.id"
+            :label="item.name"
+            :value="item.name"
+          />
+        </ElSelect>
+        <ElSelect v-model="filters.status" class="filter-select" clearable placeholder="销售状态">
+          <ElOption
+            v-for="item in INVENTORY_STATUS_OPTIONS"
+            :key="item.value"
+            :label="item.label"
+            :value="item.value"
+          />
+        </ElSelect>
+        <ElButton @click="resetFilters">重置筛选</ElButton>
+      </div>
+      <span class="filter-tip">周边档案按当前登录账号保存，只会出现在自己的库存里</span>
+    </div>
+
+    <div v-loading="store.loading" class="art-card merch-list-card">
+      <div class="list-toolbar">
+        <div class="list-caption">
+          <span>周边档案</span>
+          <span class="count-badge">{{ filteredItems.length }}</span>
+        </div>
+        <span class="list-hint">删除周边后，库存列表里也无法找回</span>
+      </div>
+
+      <template v-if="filteredItems.length">
+        <div class="merch-grid">
+          <article v-for="item in pagedItems" :key="item.id" class="merch-card">
+            <div
+              class="merch-cover"
+              :style="{ background: getCategoryMeta(item.category).gradient }"
+            >
+              <span class="merch-emoji">{{ getCategoryMeta(item.category).emoji }}</span>
+              <img
+                v-if="item.imageUrl"
+                :key="item.imageUrl"
+                :src="item.imageUrl"
+                :alt="item.name"
+                loading="lazy"
+                @error="handleImageError"
+              />
+              <span class="merch-status" :class="{ 'is-off': item.status === 'off_shelf' }">
+                <i></i>{{ getStatusText(item.status) }}
+              </span>
+            </div>
+
+            <div class="merch-body">
+              <h3 class="merch-name" :title="item.name">{{ item.name }}</h3>
+              <p class="merch-sku">{{ item.sku }}</p>
+
+              <div class="merch-tags">
+                <span
+                  class="category-pill"
+                  :style="{
+                    color: getCategoryMeta(item.category).color,
+                    backgroundColor: getCategoryMeta(item.category).color + '1a'
+                  }"
+                >
+                  {{ item.category }}
+                </span>
+                <span v-if="item.series" class="series-tag">{{ item.series }}</span>
+              </div>
+
+              <div class="merch-meta">
+                <span class="merch-ip">{{ item.ip }}</span>
+                <span class="merch-role" :title="item.role">{{ item.role || '—' }}</span>
+              </div>
+
+              <div class="merch-footer">
+                <div class="merch-price-block">
+                  <span class="merch-price">{{ formatMoney(item.price) }}</span>
+                  <span class="merch-stock">库存 {{ item.stock }} 件</span>
+                </div>
+                <div class="merch-actions">
+                  <ElButton link type="primary" size="small" @click="openEdit(item)">编辑</ElButton>
+                  <ElButton link type="danger" size="small" @click="handleDelete(item)"
+                    >删除</ElButton
+                  >
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="pagination-row">
+          <ElPagination
+            v-model:current-page="currentPage"
+            v-model:page-size="pageSize"
+            :total="filteredItems.length"
+            :page-sizes="[10, 20, 30, 50, 100]"
+            layout="total, sizes, prev, pager, next, jumper"
+          />
+        </div>
+      </template>
+
+      <ElEmpty v-else :description="emptyDescription" :image-size="96">
+        <ElButton v-if="store.items.length === 0" type="primary" :icon="Plus" @click="openAdd">
+          新增周边
+        </ElButton>
+      </ElEmpty>
+    </div>
+
+    <InventoryDialog v-model="dialogVisible" :mode="dialogMode" :item="editingItem" />
+  </div>
+</template>
+
+<script setup lang="ts">
+  import { Plus, Search } from '@element-plus/icons-vue'
+  import { ElMessage, ElMessageBox } from 'element-plus'
+  import type { InventoryItem, InventoryStatus, MerchCategory } from '@/types/inventory'
+  import { getCategoryMeta, getStatusText, INVENTORY_STATUS_OPTIONS } from '@/config/inventory'
+  import { useInventoryStore } from '@/store/modules/inventory'
+  import { formatMoney } from '@/utils/inventory'
+  import InventoryDialog from '../inventory/modules/inventory-dialog.vue'
+
+  defineOptions({ name: 'Merch' })
+
+  const store = useInventoryStore()
+
+  const filters = reactive<{
+    keyword: string
+    ip: string
+    category: MerchCategory | ''
+    series: string
+    status: InventoryStatus | ''
+  }>({
+    keyword: '',
+    ip: '',
+    category: '',
+    series: '',
+    status: ''
+  })
+
+  const filteredItems = computed(() => {
+    const keyword = filters.keyword.trim().toLowerCase()
+    return store.items.filter((item) => {
+      if (keyword) {
+        const haystack =
+          `${item.name} ${item.sku} ${item.ip} ${item.role} ${item.note}`.toLowerCase()
+        if (!haystack.includes(keyword)) return false
+      }
+      if (filters.ip && item.ip !== filters.ip) return false
+      if (filters.category && item.category !== filters.category) return false
+      if (filters.series && item.series !== filters.series) return false
+      if (filters.status && item.status !== filters.status) return false
+      return true
+    })
+  })
+
+  const emptyDescription = computed(() =>
+    store.items.length === 0
+      ? '当前账号还没有周边档案，点击「新增周边」开始记录'
+      : '没有找到匹配的周边'
+  )
+
+  const resetFilters = () => {
+    filters.keyword = ''
+    filters.ip = ''
+    filters.category = ''
+    filters.series = ''
+    filters.status = ''
+  }
+
+  const handleLoadError = (error: unknown) => {
+    const code = (error as { code?: number })?.code
+    if (code !== 401) {
+      ElMessage.error(error instanceof Error ? error.message : '加载周边失败，请稍后重试')
+    }
+  }
+
+  const handleImageError = (event: Event) => {
+    ;(event.target as HTMLImageElement).style.display = 'none'
+  }
+
+  /* --------------------------------- 分页 ---------------------------------- */
+
+  const currentPage = ref(1)
+  const pageSize = ref(10)
+
+  const pagedItems = computed(() => {
+    const start = (currentPage.value - 1) * pageSize.value
+    return filteredItems.value.slice(start, start + pageSize.value)
+  })
+
+  watch(
+    filters,
+    () => {
+      currentPage.value = 1
+    },
+    { deep: true }
+  )
+
+  watch(pageSize, () => {
+    currentPage.value = 1
+  })
+
+  watch(
+    () => filteredItems.value.length,
+    () => {
+      const maxPage = Math.max(1, Math.ceil(filteredItems.value.length / pageSize.value))
+      if (currentPage.value > maxPage) currentPage.value = maxPage
+    }
+  )
+
+  /* -------------------------------- 新增 / 编辑 ------------------------------- */
+
+  const dialogVisible = ref(false)
+  const dialogMode = ref<'add' | 'edit'>('add')
+  const editingItem = ref<InventoryItem | null>(null)
+
+  const openAdd = () => {
+    dialogMode.value = 'add'
+    editingItem.value = null
+    dialogVisible.value = true
+  }
+
+  const openEdit = (row: InventoryItem) => {
+    dialogMode.value = 'edit'
+    editingItem.value = row
+    dialogVisible.value = true
+  }
+
+  /* --------------------------------- 删除 ---------------------------------- */
+
+  const handleDelete = (row: InventoryItem) => {
+    ElMessageBox.confirm(
+      `删除后将无法在库存列表中找回「${row.name}」（${row.sku}），确定删除吗？`,
+      '删除周边',
+      {
+        confirmButtonText: '确认删除',
+        cancelButtonText: '取消',
+        type: 'warning',
+        confirmButtonClass: 'el-button--danger'
+      }
+    )
+      .then(async () => {
+        try {
+          await store.removeItem(row.id)
+          ElMessage.success(`「${row.name}」已删除`)
+        } catch (error) {
+          ElMessage.error(error instanceof Error ? error.message : '删除失败，请稍后重试')
+        }
+      })
+      .catch(() => {})
+  }
+
+  /* --------------------------------- 加载数据 -------------------------------- */
+
+  onMounted(async () => {
+    try {
+      await Promise.all([store.fetchItems(), store.fetchDictionaries(), store.fetchCharacters()])
+    } catch (error) {
+      handleLoadError(error)
+    }
+  })
+</script>
+
+<style scoped>
+  .merch-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .page-heading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 2px 2px 4px;
+  }
+
+  .page-title {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--art-gray-900);
+  }
+
+  .page-subtitle {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--art-gray-500);
+  }
+
+  .filter-card {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+  }
+
+  .filter-main {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .keyword-input {
+    width: 260px;
+  }
+
+  .filter-select {
+    width: 146px;
+  }
+
+  .filter-tip {
+    font-size: 12px;
+    color: var(--art-gray-400);
+  }
+
+  .merch-list-card {
+    min-height: 360px;
+    padding: 18px 20px 16px;
+  }
+
+  .list-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .list-caption {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--art-gray-800);
+  }
+
+  .count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--el-color-primary);
+    background: color-mix(in srgb, var(--el-color-primary) 12%, transparent);
+    border-radius: 999px;
+  }
+
+  .list-hint {
+    font-size: 12px;
+    color: var(--art-gray-400);
+  }
+
+  .merch-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .merch-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--default-box-color);
+    border: 1px solid var(--art-gray-200);
+    border-radius: 14px;
+    transition:
+      transform 0.2s ease,
+      border-color 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .merch-card:hover {
+    border-color: color-mix(in srgb, var(--el-color-primary) 45%, var(--art-gray-200));
+    box-shadow: 0 10px 24px rgb(50 70 110 / 10%);
+    transform: translateY(-2px);
+  }
+
+  .merch-cover {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+  }
+
+  .merch-emoji {
+    font-size: 48px;
+    line-height: 1;
+    opacity: 0.9;
+  }
+
+  .merch-cover img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .merch-status {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: inline-flex;
+    gap: 5px;
+    align-items: center;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #0e9a72;
+    background: rgb(255 255 255 / 88%);
+    border-radius: 999px;
+  }
+
+  .merch-status i {
+    width: 6px;
+    height: 6px;
+    background: currentcolor;
+    border-radius: 50%;
+  }
+
+  .merch-status.is-off {
+    color: var(--art-gray-500);
+  }
+
+  .merch-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 14px;
+  }
+
+  .merch-name {
+    margin: 0;
+    overflow: hidden;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--art-gray-900);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .merch-sku {
+    margin: 4px 0 0;
+    overflow: hidden;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    color: var(--art-gray-400);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .merch-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 22px;
+    margin-top: 10px;
+  }
+
+  .category-pill,
+  .series-tag {
+    padding: 2px 8px;
+    font-size: 11px;
+    border-radius: 999px;
+  }
+
+  .category-pill {
+    font-weight: 500;
+  }
+
+  .series-tag {
+    color: var(--art-gray-500);
+    background: var(--art-gray-100);
+  }
+
+  .merch-meta {
+    display: flex;
+    gap: 8px;
+    justify-content: space-between;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--art-gray-500);
+  }
+
+  .merch-role {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .merch-footer {
+    display: flex;
+    gap: 8px;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-top: 12px;
+    margin-top: auto;
+  }
+
+  .merch-price-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .merch-price {
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--art-gray-900);
+  }
+
+  .merch-stock {
+    font-size: 11px;
+    color: var(--art-gray-400);
+  }
+
+  .merch-actions {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+
+  .pagination-row {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 16px;
+  }
+
+  @media (width <= 1280px) {
+    .merch-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
+  @media (width <= 900px) {
+    .merch-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (width <= 560px) {
+    .merch-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
