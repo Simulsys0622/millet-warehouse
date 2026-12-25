@@ -21,7 +21,6 @@
         :border="false"
         :stripe="false"
         :pagination="{ current: currentPage, size: pageSize, total: store.categories.length }"
-        :pagination-options="TABLE_PAGINATION_OPTIONS"
         empty-text="暂无品类"
         @pagination:current-change="currentPage = $event"
         @pagination:size-change="pageSize = $event"
@@ -74,7 +73,6 @@
     updateInventoryCategory
   } from '@/api/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
-  import { TABLE_PAGINATION_OPTIONS } from '@/config/table'
   import type { CategoryForm, InventoryCategory } from '@/types/inventory'
 
   defineOptions({ name: 'CategoryManager' })
@@ -86,7 +84,7 @@
   const editingId = ref<number | null>(null)
   const form = reactive<CategoryForm>({ name: '', sortOrder: 0 })
   const currentPage = ref(1)
-  const pageSize = ref(8)
+  const pageSize = ref(10)
   const pagedCategories = computed(() => {
     const start = (currentPage.value - 1) * pageSize.value
     return store.categories.slice(start, start + pageSize.value)

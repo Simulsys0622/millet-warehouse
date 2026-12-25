@@ -39,7 +39,6 @@
           size: pageSize,
           total: filteredCharacters.length
         }"
-        :pagination-options="TABLE_PAGINATION_OPTIONS"
         empty-text="没有匹配的角色"
         @pagination:current-change="currentPage = $event"
         @pagination:size-change="pageSize = $event"
@@ -105,7 +104,6 @@
     updateInventoryCharacter
   } from '@/api/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
-  import { TABLE_PAGINATION_OPTIONS } from '@/config/table'
   import type { CharacterForm, InventoryCharacter } from '@/types/inventory'
 
   defineOptions({ name: 'CharacterManager' })
@@ -142,7 +140,7 @@
     })
   })
   const currentPage = ref(1)
-  const pageSize = ref(8)
+  const pageSize = ref(10)
   const pagedCharacters = computed(() => {
     const start = (currentPage.value - 1) * pageSize.value
     return filteredCharacters.value.slice(start, start + pageSize.value)

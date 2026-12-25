@@ -20,7 +20,6 @@
         :border="false"
         :stripe="false"
         :pagination="{ current: currentPage, size: pageSize, total: store.series.length }"
-        :pagination-options="TABLE_PAGINATION_OPTIONS"
         empty-text="暂无系列"
         @pagination:current-change="currentPage = $event"
         @pagination:size-change="pageSize = $event"
@@ -103,7 +102,6 @@
     updateInventorySeries
   } from '@/api/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
-  import { TABLE_PAGINATION_OPTIONS } from '@/config/table'
   import type { InventorySeries, SeriesForm } from '@/types/inventory'
 
   defineOptions({ name: 'SeriesManager' })
@@ -130,7 +128,7 @@
     sortOrder: 0
   })
   const currentPage = ref(1)
-  const pageSize = ref(8)
+  const pageSize = ref(10)
   const pagedSeries = computed(() => {
     const start = (currentPage.value - 1) * pageSize.value
     return store.series.slice(start, start + pageSize.value)
