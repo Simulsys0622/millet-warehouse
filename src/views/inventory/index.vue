@@ -207,7 +207,9 @@
         <ElTableColumn label="操作" width="150" fixed="right">
           <template #default="{ row }">
             <ElButton link type="primary" size="small" @click="openEdit(row)">编辑</ElButton>
-            <ElButton link type="danger" size="small" @click="handleDelete(row)">删除</ElButton>
+            <ElButton link type="danger" size="small" @click="handleRemoveStock(row)"
+              >移除</ElButton
+            >
           </template>
         </ElTableColumn>
       </ArtTable>
@@ -359,14 +361,14 @@
     dialogVisible.value = true
   }
 
-  /* --------------------------------- 删除 ---------------------------------- */
+  /* ------------------------------- 移除当前库存 ------------------------------ */
 
-  const handleDelete = (row: InventoryItem) => {
+  const handleRemoveStock = (row: InventoryItem) => {
     ElMessageBox.confirm(
-      `删除后将无法在库存列表中找回「${row.name}」（${row.sku}），确定删除吗？`,
-      '删除商品',
+      `只从当前账号的库存列表移除「${row.name}」（${row.sku}）？周边档案会保留在「周边管理」，以后还能重新入库。`,
+      '移除库存',
       {
-        confirmButtonText: '确认删除',
+        confirmButtonText: '确认移除',
         cancelButtonText: '取消',
         type: 'warning',
         confirmButtonClass: 'el-button--danger'
@@ -375,9 +377,9 @@
       .then(async () => {
         try {
           await store.removeItem(row.id)
-          ElMessage.success(`「${row.name}」已删除`)
+          ElMessage.success(`已从当前账号库存移除「${row.name}」`)
         } catch (error) {
-          ElMessage.error(error instanceof Error ? error.message : '删除失败，请稍后重试')
+          ElMessage.error(error instanceof Error ? error.message : '移除失败，请稍后重试')
         }
       })
       .catch(() => {})

@@ -10,12 +10,13 @@ import type {
 import { getStockLevel } from '@/config/inventory'
 import {
   createInventoryItem,
-  deleteInventoryItem,
+  deleteInventoryArchive,
   fetchInventoryCategories,
   fetchInventoryCharacters,
   fetchInventoryIps,
   fetchInventoryList,
   fetchInventorySeries,
+  removeInventoryStock,
   stockInInventoryItem,
   updateInventoryItem
 } from '@/api/inventory'
@@ -101,8 +102,16 @@ export const useInventoryStore = defineStore('milletInventory', {
       return saved
     },
 
+    /** 从当前账号库存移除；周边档案仍保留，只是当前账号库存归 0 */
     async removeItem(id: number): Promise<void> {
-      await deleteInventoryItem(id)
+      await removeInventoryStock(id)
+      const index = this.items.findIndex((item) => item.id === id)
+      if (index !== -1) this.items.splice(index, 1, { ...this.items[index], stock: 0 })
+    },
+
+    /** 删除全账号共享的周边档案 */
+    async removeArchive(id: number): Promise<void> {
+      await deleteInventoryArchive(id)
       const index = this.items.findIndex((item) => item.id === id)
       if (index !== -1) this.items.splice(index, 1)
     },

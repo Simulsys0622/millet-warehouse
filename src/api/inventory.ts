@@ -141,9 +141,18 @@ export function updateInventoryItem(id: number, data: InventoryForm) {
   })
 }
 
-export function deleteInventoryItem(id: number) {
+/** 只移除当前账号的库存记录，不删除周边档案 */
+export function removeInventoryStock(id: number) {
   return request.del<null>({
     url: `/api/inventory/${id}`,
+    showErrorMessage: false
+  })
+}
+
+/** 删除全账号共享的周边档案 */
+export function deleteInventoryArchive(id: number) {
+  return request.del<null>({
+    url: `/api/merch/${id}`,
     showErrorMessage: false
   })
 }

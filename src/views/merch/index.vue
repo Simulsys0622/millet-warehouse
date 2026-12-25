@@ -268,8 +268,8 @@
 
   const handleDelete = (row: InventoryItem) => {
     ElMessageBox.confirm(
-      `删除后将无法在库存列表中找回「${row.name}」（${row.sku}），确定删除吗？`,
-      '删除周边',
+      `删除周边档案「${row.name}」（${row.sku}）后，所有账号的库存记录和库存列表里的该周边都会一起移除，确定删除吗？`,
+      '删除周边档案',
       {
         confirmButtonText: '确认删除',
         cancelButtonText: '取消',
@@ -279,8 +279,8 @@
     )
       .then(async () => {
         try {
-          await store.removeItem(row.id)
-          ElMessage.success(`「${row.name}」已删除`)
+          await store.removeArchive(row.id)
+          ElMessage.success(`周边档案「${row.name}」已删除`)
         } catch (error) {
           ElMessage.error(error instanceof Error ? error.message : '删除失败，请稍后重试')
         }
