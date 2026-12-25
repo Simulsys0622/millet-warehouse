@@ -261,7 +261,7 @@
       if (seq !== loadSeq) return
       pageItems.value = result.items
       total.value = result.total
-      if (currentPage.value > 1 && result.items.length === 0 && result.total > 0) {
+      if (currentPage.value > 1 && result.items.length === 0) {
         currentPage.value = Math.max(1, Math.ceil(result.total / pageSize.value))
       }
     } catch (error) {
@@ -485,7 +485,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 3 / 3;
     overflow: hidden;
   }
 

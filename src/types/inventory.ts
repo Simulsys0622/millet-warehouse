@@ -94,6 +94,33 @@ export interface InventoryReferenceData {
   characters: InventoryCharacter[]
 }
 
+export interface InventorySummary {
+  totalSku: number
+  onSaleCount: number
+  offShelfCount: number
+  totalStock: number
+  totalValue: number
+  outCount: number
+}
+
+export interface InventoryPageQuery {
+  current: number
+  size: number
+  keyword?: string
+  ip?: string
+  category?: string
+  series?: string
+  level?: StockLevel
+}
+
+export interface InventoryPageResult {
+  items: InventoryItem[]
+  total: number
+  current: number
+  size: number
+  summary: InventorySummary
+}
+
 export interface CategoryForm {
   name: string
   sortOrder: number

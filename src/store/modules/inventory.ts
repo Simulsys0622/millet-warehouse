@@ -5,13 +5,15 @@ import type {
   InventoryForm,
   InventoryIp,
   InventoryItem,
+  InventoryPageQuery,
+  InventorySummary,
   InventorySeries
 } from '@/types/inventory'
 import {
   createInventoryItem,
   deleteInventoryArchive,
   fetchInventoryCharacters,
-  fetchInventoryList,
+  fetchInventoryPage,
   fetchInventoryReferenceData,
   fetchMerchList,
   removeInventoryStock,
@@ -28,6 +30,15 @@ export const useInventoryStore = defineStore('milletInventory', {
   state: () => ({
     /** 当前账号的库存列表：只包含有库存的周边 */
     items: [] as InventoryItem[],
+    inventoryTotal: 0,
+    inventorySummary: {
+      totalSku: 0,
+      onSaleCount: 0,
+      offShelfCount: 0,
+      totalStock: 0,
+      totalValue: 0,
+      outCount: 0
+    } as InventorySummary,
     /** 全账号共享的周边档案列表 */
     merchItems: [] as InventoryItem[],
     /** IP 字典：筛选和新增商品下拉共用；新增 IP 时后端自动建档并回写 */
@@ -43,29 +54,15 @@ export const useInventoryStore = defineStore('milletInventory', {
     loaded: false
   }),
 
-  getters: {
-    summary(state) {
-      const onSale = state.items.filter((item) => item.status === 'on_sale')
-      const outCount = state.merchItems.filter(
-        (item) => item.status === 'on_sale' && item.stock <= 0
-      ).length
-      return {
-        totalSku: state.items.length,
-        onSaleCount: onSale.length,
-        offShelfCount: state.items.length - onSale.length,
-        totalStock: state.items.reduce((sum, item) => sum + item.stock, 0),
-        totalValue: state.items.reduce((sum, item) => sum + item.price * item.stock, 0),
-        outCount
-      }
-    }
-  },
-
   actions: {
-    /** 从后端拉取库存列表；筛选变化 / 新增后调用 */
-    async fetchItems() {
+    /** 从后端拉取库存分页列表和服务端汇总；筛选 / 分页变化后调用 */
+    async fetchItems(query: InventoryPageQuery) {
       this.loading = true
       try {
-        this.items = await fetchInventoryList()
+        const result = await fetchInventoryPage(query)
+        this.items = result.items
+        this.inventoryTotal = result.total
+        this.inventorySummary = result.summary
         this.loaded = true
       } finally {
         this.loading = false

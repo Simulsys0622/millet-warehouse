@@ -115,13 +115,13 @@
       <div class="table-toolbar">
         <div class="table-caption">
           <span>库存列表</span>
-          <span class="count-badge">{{ filteredItems.length }}</span>
+          <span class="count-badge">{{ store.inventoryTotal }}</span>
         </div>
         <span class="table-hint">周边档案全账号共享，库存数量按当前登录账号独立保存</span>
       </div>
 
       <ArtTable
-        :data="pagedItems"
+        :data="store.items"
         row-key="id"
         class="inventory-table"
         :loading="store.loading"
@@ -130,7 +130,7 @@
         :pagination-options="{ align: 'right' }"
         :border="false"
         :stripe="false"
-        :pagination="{ current: currentPage, size: pageSize, total: filteredItems.length }"
+        :pagination="{ current: currentPage, size: pageSize, total: store.inventoryTotal }"
         :empty-text="tableEmptyText"
         @pagination:current-change="currentPage = $event"
         @pagination:size-change="pageSize = $event"
@@ -235,8 +235,13 @@
 <script setup lang="ts">
   import { Search, Plus, Download, Goods, Box, Coin, Warning } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
-  import type { InventoryItem, MerchCategory, StockLevel } from '@/types/inventory'
-  import { getCategoryMeta, getStatusText, getStockLevel } from '@/config/inventory'
+  import type {
+    InventoryItem,
+    InventoryPageQuery,
+    MerchCategory,
+    StockLevel
+  } from '@/types/inventory'
+  import { getCategoryMeta, getStatusText } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
   import { useAuth } from '@/hooks/core/useAuth'
   import { formatMoney, formatNumber } from '@/utils/inventory'
@@ -247,7 +252,7 @@
 
   const store = useInventoryStore()
   const { hasAuth } = useAuth()
-  const summary = computed(() => store.summary)
+  const summary = computed(() => store.inventorySummary)
 
   /* -------------------------------- 搜索与筛选 ------------------------------- */
 
@@ -265,31 +270,24 @@
     level: ''
   })
 
-  /** 库存列表只展示当前账号库存大于 0 的周边；无库存档案仍可在周边管理 / 快速入库里看到 */
-  const inStockItems = computed(() => store.items.filter((item) => item.stock > 0))
+  const hasActiveFilters = computed(
+    () =>
+      !!filters.keyword.trim() ||
+      !!filters.ip ||
+      !!filters.category ||
+      !!filters.series ||
+      !!filters.level
+  )
 
-  const filteredItems = computed(() => {
-    const keyword = filters.keyword.trim().toLowerCase()
-    return inStockItems.value.filter((item) => {
-      if (keyword) {
-        const haystack =
-          `${item.name} ${item.sku} ${item.ip} ${item.role} ${item.note}`.toLowerCase()
-        if (!haystack.includes(keyword)) return false
-      }
-      if (filters.ip && item.ip !== filters.ip) return false
-      if (filters.category && item.category !== filters.category) return false
-      if (filters.series && item.series !== filters.series) return false
-      if (filters.level && getStockLevel(item) !== filters.level) return false
-      return true
-    })
-  })
   const tableEmptyText = computed(() => {
     if (store.merchItems.length === 0) {
       return hasAuth('merch:add')
         ? '还没有周边档案，点击「新增周边」开始记录'
         : '还没有周边档案，请联系管理员新增'
     }
-    if (store.items.length === 0) return '当前账号还没有库存商品，点击「快速入库」添加库存'
+    if (store.inventoryTotal === 0 && !hasActiveFilters.value) {
+      return '当前账号还没有库存商品，点击「快速入库」添加库存'
+    }
     return '没有找到匹配的库存商品'
   })
 
@@ -308,9 +306,25 @@
     }
   }
 
+  const currentPage = ref(1)
+  const pageSize = ref(10)
+
+  const buildInventoryQuery = (): InventoryPageQuery => {
+    const query: InventoryPageQuery = { current: currentPage.value, size: pageSize.value }
+    if (filters.keyword.trim()) query.keyword = filters.keyword.trim()
+    if (filters.ip) query.ip = filters.ip
+    if (filters.category) query.category = filters.category
+    if (filters.series) query.series = filters.series
+    if (filters.level) query.level = filters.level
+    return query
+  }
+
   const reloadInventory = async () => {
     try {
-      await store.fetchItems()
+      await store.fetchItems(buildInventoryQuery())
+      if (currentPage.value > 1 && store.items.length === 0) {
+        currentPage.value = Math.max(1, Math.ceil(store.inventoryTotal / pageSize.value))
+      }
     } catch (error) {
       handleLoadError(error)
     }
@@ -318,7 +332,7 @@
 
   const reloadInventoryData = async () => {
     try {
-      await Promise.all([store.fetchItems(), store.fetchMerchItems()])
+      await Promise.all([reloadInventory(), store.fetchMerchItems()])
     } catch (error) {
       handleLoadError(error)
     }
@@ -329,25 +343,21 @@
     ;(event.target as HTMLImageElement).style.display = 'none'
   }
 
-  /* --------------------------------- 分页 ---------------------------------- */
-
-  const currentPage = ref(1)
-  const pageSize = ref(10)
-
-  const pagedItems = computed(() => {
-    const start = (currentPage.value - 1) * pageSize.value
-    return filteredItems.value.slice(start, start + pageSize.value)
-  })
-
   let filterReloadTimer: ReturnType<typeof setTimeout> | undefined
+
+  const scheduleInventoryReload = (delay = 0) => {
+    if (filterReloadTimer) clearTimeout(filterReloadTimer)
+    filterReloadTimer = setTimeout(() => {
+      filterReloadTimer = undefined
+      void reloadInventory()
+    }, delay)
+  }
 
   watch(
     filters,
     () => {
-      currentPage.value = 1
-      // 筛选条件变化后重新拉取列表；输入关键词用短暂防抖，避免每个字符都请求一次
-      if (filterReloadTimer) clearTimeout(filterReloadTimer)
-      filterReloadTimer = setTimeout(() => void reloadInventory(), 300)
+      if (currentPage.value !== 1) currentPage.value = 1
+      scheduleInventoryReload(300)
     },
     { deep: true }
   )
@@ -357,16 +367,11 @@
   })
 
   watch(pageSize, () => {
-    currentPage.value = 1
+    if (currentPage.value !== 1) currentPage.value = 1
+    scheduleInventoryReload()
   })
 
-  watch(
-    () => filteredItems.value.length,
-    () => {
-      const maxPage = Math.max(1, Math.ceil(filteredItems.value.length / pageSize.value))
-      if (currentPage.value > maxPage) currentPage.value = maxPage
-    }
-  )
+  watch(currentPage, () => scheduleInventoryReload())
 
   /* -------------------------------- 新增 / 编辑 ------------------------------- */
 
@@ -417,7 +422,7 @@
   onMounted(async () => {
     try {
       // 字典只在页面初始化时加载；之后筛选 / 新增只刷新库存列表
-      await Promise.all([store.fetchItems(), store.fetchMerchItems(), store.fetchDictionaries()])
+      await Promise.all([reloadInventory(), store.fetchMerchItems(), store.fetchDictionaries()])
     } catch (error) {
       handleLoadError(error)
     }

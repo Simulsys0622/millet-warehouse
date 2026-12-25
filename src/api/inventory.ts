@@ -7,6 +7,8 @@ import type {
   InventoryForm,
   InventoryIp,
   InventoryItem,
+  InventoryPageQuery,
+  InventoryPageResult,
   InventoryReferenceData,
   InventorySeries,
   InventoryStatus,
@@ -19,9 +21,10 @@ import type {
  * 错误交由页面 / store 统一用 ElMessage 展示，所以这里关闭 axios 封装的自动错误提示。
  */
 
-export function fetchInventoryList() {
-  return request.get<InventoryItem[]>({
+export function fetchInventoryPage(params: InventoryPageQuery) {
+  return request.get<InventoryPageResult>({
     url: '/api/inventory',
+    params,
     showErrorMessage: false
   })
 }
