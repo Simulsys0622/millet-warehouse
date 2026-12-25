@@ -18,6 +18,14 @@
             label-position="top"
             :key="formKey"
           >
+            <ElFormItem prop="displayName">
+              <ElInput
+                class="custom-height"
+                v-model.trim="formData.displayName"
+                :placeholder="$t('register.placeholder.displayName')"
+              />
+            </ElFormItem>
+
             <ElFormItem prop="username">
               <ElInput
                 class="custom-height"
@@ -93,6 +101,7 @@
   defineOptions({ name: 'Register' })
 
   interface RegisterForm {
+    displayName: string
     username: string
     password: string
     confirmPassword: string
@@ -101,6 +110,8 @@
 
   const USERNAME_MIN_LENGTH = 3
   const USERNAME_MAX_LENGTH = 20
+  const DISPLAY_NAME_MIN_LENGTH = 2
+  const DISPLAY_NAME_MAX_LENGTH = 20
   const PASSWORD_MIN_LENGTH = 6
   const REDIRECT_DELAY = 1000
 
@@ -117,6 +128,7 @@
   })
 
   const formData = reactive<RegisterForm>({
+    displayName: '',
     username: '',
     password: '',
     confirmPassword: '',
@@ -175,6 +187,15 @@
   }
 
   const rules = computed<FormRules<RegisterForm>>(() => ({
+    displayName: [
+      { required: true, message: t('register.placeholder.displayName'), trigger: 'blur' },
+      {
+        min: DISPLAY_NAME_MIN_LENGTH,
+        max: DISPLAY_NAME_MAX_LENGTH,
+        message: t('register.rule.displayNameLength'),
+        trigger: 'blur'
+      }
+    ],
     username: [
       { required: true, message: t('register.placeholder.username'), trigger: 'blur' },
       {
@@ -204,6 +225,7 @@
       loading.value = true
 
       await fetchRegister({
+        displayName: formData.displayName,
         userName: formData.username,
         password: formData.password
       })

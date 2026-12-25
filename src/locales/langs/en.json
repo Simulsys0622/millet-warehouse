@@ -159,6 +159,7 @@
     "title": "Create account",
     "subTitle": "Welcome to join us, please fill in the following information to complete the registration",
     "placeholder": {
+      "displayName": "Please enter your username",
       "username": "Please enter your account",
       "password": "Please enter your password",
       "confirmPassword": "Please enter your password again"
@@ -166,6 +167,7 @@
     "rule": {
       "confirmPasswordRequired": "Please enter your password again",
       "passwordMismatch": "The two passwords are inconsistent!",
+      "displayNameLength": "The username length is 2 to 20 characters",
       "usernameLength": "The length is 3 to 20 characters",
       "passwordLength": "The password length cannot be less than 6 digits",
       "agreementRequired": "Please agree to the privacy policy"

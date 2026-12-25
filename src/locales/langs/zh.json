@@ -159,6 +159,7 @@
     "title": "创建账号",
     "subTitle": "欢迎加入我们，请填写以下信息完成注册",
     "placeholder": {
+      "displayName": "请输入用户名",
       "username": "请输入账号",
       "password": "请输入密码",
       "confirmPassword": "请再次输入密码"
@@ -166,6 +167,7 @@
     "rule": {
       "confirmPasswordRequired": "请再次输入密码",
       "passwordMismatch": "两次输入密码不一致!",
+      "displayNameLength": "用户名长度在 2 到 20 个字符",
       "usernameLength": "长度在 3 到 20 个字符",
       "passwordLength": "密码长度不能小于6位",
       "agreementRequired": "请同意隐私协议"
