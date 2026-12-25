@@ -354,6 +354,10 @@
     justify-content: flex-end;
   }
 
+  .quick-actions :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
+
   .qty-label {
     font-size: 12px;
     color: var(--art-gray-500);
