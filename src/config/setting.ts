@@ -49,8 +49,6 @@ export const SETTING_DEFAULT_CONFIG = {
   showFastEnter: true,
   /** 是否显示刷新按钮 */
   showRefreshButton: true,
-  /** 是否显示面包屑 */
-  showCrumbs: true,
   /** 是否显示工作台标签 */
   showWorkTab: true,
   /** 是否显示语言切换 */

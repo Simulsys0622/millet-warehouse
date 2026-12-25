@@ -8,7 +8,7 @@
  * - 菜单布局配置（左侧、顶部、混合、双栏）
  * - 主题管理（亮色、暗色、自动）
  * - 菜单主题样式配置
- * - 界面显示开关（面包屑、标签页、语言切换等）
+ * - 界面显示开关（标签页、语言切换等）
  * - 功能开关（手风琴模式、色弱模式、水印等）
  * - 样式配置（边框、圆角、容器宽度、页面过渡）
  * - 节日功能配置
@@ -74,8 +74,6 @@ export const useSettingStore = defineStore(
     const showFastEnter = ref(SETTING_DEFAULT_CONFIG.showFastEnter)
     /** 是否显示刷新按钮 */
     const showRefreshButton = ref(SETTING_DEFAULT_CONFIG.showRefreshButton)
-    /** 是否显示面包屑 */
-    const showCrumbs = ref(SETTING_DEFAULT_CONFIG.showCrumbs)
     /** 是否显示工作台标签 */
     const showWorkTab = ref(SETTING_DEFAULT_CONFIG.showWorkTab)
     /** 是否显示语言切换 */
@@ -254,13 +252,6 @@ export const useSettingStore = defineStore(
     }
 
     /**
-     * 切换面包屑显示
-     */
-    const setCrumbs = () => {
-      showCrumbs.value = !showCrumbs.value
-    }
-
-    /**
      * 设置工作台标签显示
      * @param show 是否显示
      */
@@ -387,7 +378,6 @@ export const useSettingStore = defineStore(
       showMenuButton,
       showFastEnter,
       showRefreshButton,
-      showCrumbs,
       autoClose,
       showWorkTab,
       showLanguage,
@@ -422,7 +412,6 @@ export const useSettingStore = defineStore(
       setFastEnter,
       setAutoClose,
       setShowRefreshButton,
-      setCrumbs,
       setWorkTab,
       setLanguage,
       setNprogress,

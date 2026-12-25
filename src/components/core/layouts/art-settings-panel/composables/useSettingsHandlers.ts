@@ -75,9 +75,6 @@ export function useSettingsHandlers() {
     // 显示刷新按钮
     refreshButton: createToggleHandler(() => settingStore.setShowRefreshButton()),
 
-    // 显示面包屑
-    crumbs: createToggleHandler(() => settingStore.setCrumbs()),
-
     // 显示语言切换
     language: createToggleHandler(() => settingStore.setLanguage()),
 
