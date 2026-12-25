@@ -34,12 +34,26 @@ export default ({ mode }: { mode: string }) => {
       },
       host: true,
       // 允许临时隧道域名访问，方便异地朋友临时使用
-      allowedHosts: ['.serveousercontent.com', '.trycloudflare.com']
+      allowedHosts: [
+        '.serveousercontent.com',
+        '.trycloudflare.com',
+        '.pinggy-free.link',
+        '.pinggy.net',
+        '.lhr.life',
+        '.serveo.net'
+      ]
     },
     // 本地预览生产构建时，同样把 /api 代理到后端（线上由 Nginx 负责反代）
     preview: {
       port: Number(VITE_PORT),
-      allowedHosts: ['.serveousercontent.com', '.trycloudflare.com'],
+      allowedHosts: [
+        '.serveousercontent.com',
+        '.trycloudflare.com',
+        '.pinggy-free.link',
+        '.pinggy.net',
+        '.lhr.life',
+        '.serveo.net'
+      ],
       proxy: {
         '/api': {
           target: VITE_API_PROXY_URL || 'http://127.0.0.1:8000',
