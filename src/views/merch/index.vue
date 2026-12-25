@@ -5,7 +5,7 @@
       <div>
         <h2 class="page-title">周边管理</h2>
         <p class="page-subtitle">
-          维护周边的图片、系列、角色、售价与售卖状态；保存后会同步到库存管理
+          维护周边的图片、系列、角色、售价与售卖状态；档案全账号共享，库存数量按账号独立
         </p>
       </div>
       <ElButton type="primary" :icon="Plus" @click="openAdd">新增周边</ElButton>
@@ -55,7 +55,7 @@
         </ElSelect>
         <ElButton @click="resetFilters">重置筛选</ElButton>
       </div>
-      <span class="filter-tip">周边档案按当前登录账号保存，只会出现在自己的库存里</span>
+      <span class="filter-tip">周边档案全账号共享；每个账号看到的库存数量独立计算</span>
     </div>
 
     <div v-loading="store.loading" class="art-card merch-list-card">
@@ -64,7 +64,7 @@
           <span>周边档案</span>
           <span class="count-badge">{{ filteredItems.length }}</span>
         </div>
-        <span class="list-hint">删除周边后，库存列表里也无法找回</span>
+        <span class="list-hint">删除档案后，所有账号的库存列表里也会一起移除</span>
       </div>
 
       <template v-if="filteredItems.length">

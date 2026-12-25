@@ -118,7 +118,7 @@
           <span>库存列表</span>
           <span class="count-badge">{{ filteredItems.length }}</span>
         </div>
-        <span class="table-hint">数据保存在服务器 SQLite 中，多人访问看到的是同一份库存</span>
+        <span class="table-hint">周边档案全账号共享，库存数量按当前登录账号独立保存</span>
       </div>
 
       <ArtTable
@@ -266,9 +266,7 @@
     })
   })
   const tableEmptyText = computed(() =>
-    store.items.length === 0
-      ? '当前账号还没有库存商品，点击「新增周边」开始记录'
-      : '没有找到匹配的库存商品'
+    store.items.length === 0 ? '还没有周边档案，点击「新增周边」开始记录' : '没有找到匹配的库存商品'
   )
 
   const resetFilters = () => {
