@@ -7,7 +7,6 @@ import type {
   InventoryItem,
   InventorySeries
 } from '@/types/inventory'
-import { getStockLevel } from '@/config/inventory'
 import {
   createInventoryItem,
   deleteInventoryArchive,
@@ -16,6 +15,7 @@ import {
   fetchInventoryIps,
   fetchInventoryList,
   fetchInventorySeries,
+  fetchMerchList,
   removeInventoryStock,
   stockInInventoryItem,
   updateInventoryItem
@@ -28,7 +28,10 @@ import {
  */
 export const useInventoryStore = defineStore('milletInventory', {
   state: () => ({
+    /** 当前账号的库存列表：只包含有库存的周边 */
     items: [] as InventoryItem[],
+    /** 全账号共享的周边档案列表 */
+    merchItems: [] as InventoryItem[],
     /** IP 字典：筛选和新增商品下拉共用；新增 IP 时后端自动建档并回写 */
     ips: [] as InventoryIp[],
     /** 系列字典：筛选和新增/编辑商品下拉共用 */
@@ -38,18 +41,20 @@ export const useInventoryStore = defineStore('milletInventory', {
     /** 角色字典：新增 / 编辑周边的角色选择器使用 */
     characters: [] as InventoryCharacter[],
     loading: false,
+    merchLoading: false,
     loaded: false
   }),
 
   getters: {
     summary(state) {
-      const inStock = state.items.filter((item) => item.stock > 0)
-      const onSaleInStock = inStock.filter((item) => item.status === 'on_sale')
-      const outCount = state.items.filter((item) => getStockLevel(item) === 'out').length
+      const onSale = state.items.filter((item) => item.status === 'on_sale')
+      const outCount = state.merchItems.filter(
+        (item) => item.status === 'on_sale' && item.stock <= 0
+      ).length
       return {
-        totalSku: inStock.length,
-        onSaleCount: onSaleInStock.length,
-        offShelfCount: inStock.length - onSaleInStock.length,
+        totalSku: state.items.length,
+        onSaleCount: onSale.length,
+        offShelfCount: state.items.length - onSale.length,
         totalStock: state.items.reduce((sum, item) => sum + item.stock, 0),
         totalValue: state.items.reduce((sum, item) => sum + item.price * item.stock, 0),
         outCount
@@ -66,6 +71,16 @@ export const useInventoryStore = defineStore('milletInventory', {
         this.loaded = true
       } finally {
         this.loading = false
+      }
+    },
+
+    /** 拉取全账号共享的周边档案 */
+    async fetchMerchItems() {
+      this.merchLoading = true
+      try {
+        this.merchItems = await fetchMerchList()
+      } finally {
+        this.merchLoading = false
       }
     },
 
@@ -88,16 +103,15 @@ export const useInventoryStore = defineStore('milletInventory', {
 
     async addItem(payload: InventoryForm): Promise<InventoryItem> {
       const saved = await createInventoryItem(payload)
-      // 添加完成后重新拉取列表，顺序和内容以后端返回为准
-      await this.fetchItems()
+      // 两个列表都刷新：周边档案多了新商品，当前账号也可能有初始库存
+      await Promise.all([this.fetchItems(), this.fetchMerchItems()])
       this.syncIpOption(saved)
       return saved
     },
 
     async updateItem(id: number, payload: InventoryForm): Promise<InventoryItem> {
       const saved = await updateInventoryItem(id, payload)
-      const index = this.items.findIndex((item) => item.id === id)
-      if (index !== -1) this.items.splice(index, 1, saved)
+      await Promise.all([this.fetchItems(), this.fetchMerchItems()])
       this.syncIpOption(saved)
       return saved
     },
@@ -105,22 +119,19 @@ export const useInventoryStore = defineStore('milletInventory', {
     /** 从当前账号库存移除；周边档案仍保留，只是当前账号库存归 0 */
     async removeItem(id: number): Promise<void> {
       await removeInventoryStock(id)
-      const index = this.items.findIndex((item) => item.id === id)
-      if (index !== -1) this.items.splice(index, 1, { ...this.items[index], stock: 0 })
+      await Promise.all([this.fetchItems(), this.fetchMerchItems()])
     },
 
     /** 删除全账号共享的周边档案 */
     async removeArchive(id: number): Promise<void> {
       await deleteInventoryArchive(id)
-      const index = this.items.findIndex((item) => item.id === id)
-      if (index !== -1) this.items.splice(index, 1)
+      await Promise.all([this.fetchItems(), this.fetchMerchItems()])
     },
 
     /** 快捷入库：把商品库存直接增加 quantity，后端返回更新后的商品 */
     async addStock(id: number, quantity: number): Promise<InventoryItem> {
       const saved = await stockInInventoryItem(id, quantity)
-      const index = this.items.findIndex((item) => item.id === id)
-      if (index !== -1) this.items.splice(index, 1, saved)
+      await Promise.all([this.fetchItems(), this.fetchMerchItems()])
       return saved
     },
 

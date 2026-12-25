@@ -40,7 +40,7 @@
 
   onMounted(async () => {
     try {
-      await Promise.all([store.fetchDictionaries(), store.fetchItems()])
+      await Promise.all([store.fetchDictionaries(), store.fetchItems(), store.fetchMerchItems()])
     } catch (error) {
       ElMessage.error(error instanceof Error ? error.message : '加载资料失败，请稍后重试')
     }

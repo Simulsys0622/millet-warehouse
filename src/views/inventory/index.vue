@@ -279,12 +279,12 @@
     })
   })
   const tableEmptyText = computed(() => {
-    if (store.items.length === 0) {
+    if (store.merchItems.length === 0) {
       return hasAuth('merch:add')
         ? '还没有周边档案，点击「新增周边」开始记录'
         : '还没有周边档案，请联系管理员新增'
     }
-    if (inStockItems.value.length === 0) return '当前账号还没有库存商品，点击「快速入库」添加库存'
+    if (store.items.length === 0) return '当前账号还没有库存商品，点击「快速入库」添加库存'
     return '没有找到匹配的库存商品'
   })
 
@@ -403,7 +403,12 @@
   onMounted(async () => {
     try {
       // 字典只在页面初始化时加载；之后筛选 / 新增只刷新库存列表
-      await Promise.all([store.fetchItems(), store.fetchDictionaries(), store.fetchCharacters()])
+      await Promise.all([
+        store.fetchItems(),
+        store.fetchMerchItems(),
+        store.fetchDictionaries(),
+        store.fetchCharacters()
+      ])
     } catch (error) {
       handleLoadError(error)
     }

@@ -170,11 +170,11 @@
     return kindOptions.find((item) => item.value === kind)?.label ?? kind
   }
   const itemCount = (seriesId: number) => {
-    return store.items.filter((item) => item.seriesId === seriesId).length
+    return store.merchItems.filter((item) => item.seriesId === seriesId).length
   }
 
   const refreshData = async () => {
-    await Promise.all([store.fetchDictionaries(), store.fetchItems()])
+    await Promise.all([store.fetchDictionaries(), store.fetchItems(), store.fetchMerchItems()])
   }
 
   const openCreate = () => {

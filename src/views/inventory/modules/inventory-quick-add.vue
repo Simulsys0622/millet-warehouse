@@ -9,7 +9,7 @@
     destroy-on-close
     :close-on-click-modal="false"
   >
-    <template v-if="store.items.length">
+    <template v-if="store.merchItems.length">
       <div class="quick-toolbar">
         <ElInput
           v-model="keyword"
@@ -137,14 +137,14 @@
 
   const filteredItems = computed(() => {
     const kw = keyword.value.trim().toLowerCase()
-    if (!kw) return store.items
-    return store.items.filter((item) =>
+    if (!kw) return store.merchItems
+    return store.merchItems.filter((item) =>
       `${item.name} ${item.sku} ${item.ip} ${item.role} ${item.category}`.toLowerCase().includes(kw)
     )
   })
 
   const selectedItem = computed<InventoryItem | undefined>(() =>
-    store.items.find((item) => item.id === selectedId.value)
+    store.merchItems.find((item) => item.id === selectedId.value)
   )
   const safeQuantity = computed(() => Math.max(1, Number(quantity.value) || 1))
 

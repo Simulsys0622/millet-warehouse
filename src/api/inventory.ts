@@ -24,6 +24,14 @@ export function fetchInventoryList() {
   })
 }
 
+/** 周边管理列表：全账号共享的周边档案；stock 为当前账号库存 */
+export function fetchMerchList() {
+  return request.get<InventoryItem[]>({
+    url: '/api/merch',
+    showErrorMessage: false
+  })
+}
+
 /** IP / 作品字典（鸣潮、明日方舟…；新 IP 保存商品时会自动建档） */
 export function fetchInventoryIps() {
   return request.get<InventoryIp[]>({

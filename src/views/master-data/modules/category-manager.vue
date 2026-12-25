@@ -121,11 +121,11 @@
   }
 
   const itemCount = (name: string) => {
-    return store.items.filter((item) => item.category === name).length
+    return store.merchItems.filter((item) => item.category === name).length
   }
 
   const refreshData = async () => {
-    await Promise.all([store.fetchDictionaries(), store.fetchItems()])
+    await Promise.all([store.fetchDictionaries(), store.fetchItems(), store.fetchMerchItems()])
   }
 
   const openCreate = () => {

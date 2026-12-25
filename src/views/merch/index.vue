@@ -60,7 +60,7 @@
       <span class="filter-tip">周边档案全账号共享；每个账号看到的库存数量独立计算</span>
     </div>
 
-    <div v-loading="store.loading" class="art-card merch-list-card">
+    <div v-loading="store.merchLoading" class="art-card merch-list-card">
       <div class="list-toolbar">
         <div class="list-caption">
           <span>周边档案</span>
@@ -153,7 +153,7 @@
 
       <ElEmpty v-else :description="emptyDescription" :image-size="96">
         <ElButton
-          v-if="store.items.length === 0 && hasAuth('merch:add')"
+          v-if="store.merchItems.length === 0 && hasAuth('merch:add')"
           type="primary"
           :icon="Plus"
           @click="openAdd"
@@ -198,7 +198,7 @@
 
   const filteredItems = computed(() => {
     const keyword = filters.keyword.trim().toLowerCase()
-    return store.items.filter((item) => {
+    return store.merchItems.filter((item) => {
       if (keyword) {
         const haystack =
           `${item.name} ${item.sku} ${item.ip} ${item.role} ${item.note}`.toLowerCase()
@@ -213,7 +213,7 @@
   })
 
   const emptyDescription = computed(() => {
-    if (store.items.length > 0) return '没有找到匹配的周边'
+    if (store.merchItems.length > 0) return '没有找到匹配的周边'
     return hasAuth('merch:add')
       ? '当前账号还没有周边档案，点击「新增周边」开始记录'
       : '还没有周边档案，请联系管理员新增'
@@ -314,7 +314,11 @@
 
   onMounted(async () => {
     try {
-      await Promise.all([store.fetchItems(), store.fetchDictionaries(), store.fetchCharacters()])
+      await Promise.all([
+        store.fetchMerchItems(),
+        store.fetchDictionaries(),
+        store.fetchCharacters()
+      ])
     } catch (error) {
       handleLoadError(error)
     }
