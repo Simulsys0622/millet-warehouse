@@ -60,29 +60,6 @@ export function getCategoryMeta(category: MerchCategory | string): CategoryMeta 
   )
 }
 
-export interface LocationMeta {
-  code: string
-  name: string
-}
-
-/**
- * 第一版先内置库位，后续做「库位管理」时替换为独立的库位数据。
- */
-export const INVENTORY_LOCATIONS: LocationMeta[] = [
-  { code: 'A-01', name: '吧唧区' },
-  { code: 'B-02', name: '立牌区' },
-  { code: 'C-03', name: '摆件区' },
-  { code: 'D-01', name: '工卡区' },
-  { code: 'E-01', name: '套组区' },
-  { code: 'F-01', name: '备用区 F' },
-  { code: 'G-01', name: '备用区 G' },
-  { code: 'H-01', name: '备用区 H' }
-]
-
-export function getLocationName(code: string): string {
-  return INVENTORY_LOCATIONS.find((loc) => loc.code === code)?.name || '未设置库位'
-}
-
 export const INVENTORY_STATUS_OPTIONS: Array<{ label: string; value: InventoryStatus }> = [
   { label: '在售', value: 'on_sale' },
   { label: '已停售', value: 'off_shelf' }

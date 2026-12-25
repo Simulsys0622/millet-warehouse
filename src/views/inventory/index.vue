@@ -4,7 +4,7 @@
     <header class="page-heading">
       <div>
         <h2 class="page-title">库存管理</h2>
-        <p class="page-subtitle">二次元周边库存台账 · 每一件谷子的库存、库位与补货预警都一眼看清</p>
+        <p class="page-subtitle">二次元周边库存台账 · 每一件谷子的库存与补货预警都一眼看清</p>
       </div>
       <div class="heading-actions">
         <ElButton :icon="Plus" @click="openAdd">新增周边</ElButton>
@@ -36,7 +36,7 @@
         <div class="summary-body">
           <p class="summary-label">库存总件数</p>
           <p class="summary-value">{{ formatNumber(summary.totalStock) }}<small> 件</small></p>
-          <p class="summary-foot">分布在 {{ INVENTORY_LOCATIONS.length }} 个库位</p>
+          <p class="summary-foot">所有商品库存合计</p>
         </div>
       </div>
 
@@ -156,7 +156,7 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="品类" width="114">
+        <ElTableColumn label="品类" width="150">
           <template #default="{ row }">
             <span
               class="category-pill"
@@ -170,28 +170,20 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="售价" width="76" align="right">
+        <ElTableColumn label="售价" width="150">
           <template #default="{ row }">
             <span class="price-text">{{ formatMoney(row.price) }}</span>
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="库存" width="84">
+        <ElTableColumn label="库存" width="150">
           <template #default="{ row }">
             <span class="stock-num">{{ row.stock }}</span>
             <span class="stock-unit">件</span>
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="库位" width="82">
-          <template #default="{ row }">
-            <span class="location-pill" :title="getLocationName(row.location)">
-              {{ row.location }}
-            </span>
-          </template>
-        </ElTableColumn>
-
-        <ElTableColumn label="状态" width="82">
+        <ElTableColumn label="状态" width="150">
           <template #default="{ row }">
             <span class="status-badge" :class="{ 'is-off': row.status === 'off_shelf' }">
               <i></i>{{ getStatusText(row.status) }}
@@ -199,7 +191,7 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="操作" width="106" fixed="right">
+        <ElTableColumn label="操作" width="150" fixed="right">
           <template #default="{ row }">
             <ElButton link type="primary" size="small" @click="openEdit(row)">编辑</ElButton>
             <ElButton link type="danger" size="small" @click="handleDelete(row)">删除</ElButton>
@@ -232,13 +224,7 @@
   import { Search, Plus, Download, Goods, Box, Coin, Warning } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import type { InventoryItem, MerchCategory, StockLevel } from '@/types/inventory'
-  import {
-    INVENTORY_LOCATIONS,
-    getCategoryMeta,
-    getLocationName,
-    getStatusText,
-    getStockLevel
-  } from '@/config/inventory'
+  import { getCategoryMeta, getStatusText, getStockLevel } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
   import { formatMoney, formatNumber } from '@/utils/inventory'
   import InventoryDialog from './modules/inventory-dialog.vue'
@@ -723,19 +709,6 @@
     margin-left: 4px;
     font-size: 12px;
     color: var(--art-gray-400);
-  }
-
-  .location-pill {
-    display: inline-flex;
-    align-items: center;
-    height: 24px;
-    padding: 0 8px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12px;
-    color: var(--art-gray-600);
-    background: var(--art-gray-100);
-    border: 1px solid var(--art-gray-200);
-    border-radius: 7px;
   }
 
   .status-badge {

@@ -31,8 +31,6 @@ export interface InventoryItem {
   price: number
   /** 当前库存件数 */
   stock: number
-  /** 库位编码，如 A-01 */
-  location: string
   status: InventoryStatus
   note: string
   createdAt: string
@@ -42,7 +40,7 @@ export interface InventoryItem {
 /** 新增 / 编辑表单提交的数据 */
 export type InventoryForm = Omit<
   InventoryItem,
-  'id' | 'ipId' | 'sku' | 'location' | 'name' | 'series' | 'createdAt' | 'updatedAt'
+  'id' | 'ipId' | 'sku' | 'name' | 'series' | 'createdAt' | 'updatedAt'
 >
 
 /** IP / 作品字典项（来自后端 ips 表） */
