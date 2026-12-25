@@ -347,9 +347,11 @@
 
   .quick-actions {
     display: flex;
+    flex: 1 1 auto;
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
+    justify-content: flex-end;
   }
 
   .qty-label {
