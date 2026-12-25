@@ -32,6 +32,8 @@
         class="w-full"
         :loading="loading"
         :show-table-header="false"
+        scrollbar-always-on
+        :pagination-options="{ align: 'right' }"
         :border="false"
         :stripe="false"
         :pagination="{

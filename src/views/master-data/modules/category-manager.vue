@@ -18,6 +18,8 @@
         class="w-full"
         :loading="store.loading"
         :show-table-header="false"
+        scrollbar-always-on
+        :pagination-options="{ align: 'right' }"
         :border="false"
         :stripe="false"
         :pagination="{ current: currentPage, size: pageSize, total: store.categories.length }"
