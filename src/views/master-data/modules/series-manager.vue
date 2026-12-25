@@ -8,7 +8,9 @@
           系列挂在所属 IP 下；新增或改名后，关联商品的名称会按「系列 · 品类 · 角色」自动更新。
         </p>
       </div>
-      <ElButton type="primary" :icon="Plus" @click="openCreate">新增系列</ElButton>
+      <ElButton v-if="hasAuth('master-data:add')" type="primary" :icon="Plus" @click="openCreate"
+        >新增系列</ElButton
+      >
     </div>
 
     <div class="mt-3">
@@ -27,22 +29,22 @@
         @pagination:size-change="pageSize = $event"
       >
         <ElTableColumn prop="name" label="系列名称" min-width="180" />
-        <ElTableColumn label="所属 IP" width="100">
+        <ElTableColumn label="所属 IP">
           <template #default="{ row }">
             {{ ipName(row.ipId) }}
           </template>
         </ElTableColumn>
-        <ElTableColumn label="类型" width="110">
+        <ElTableColumn label="类型">
           <template #default="{ row }">
             {{ kindLabel(row.kind) }}
           </template>
         </ElTableColumn>
-        <ElTableColumn label="合作方" width="120">
+        <ElTableColumn label="合作方">
           <template #default="{ row }">
             {{ row.partnerName || '-' }}
           </template>
         </ElTableColumn>
-        <ElTableColumn label="商品数" width="90">
+        <ElTableColumn label="商品数">
           <template #default="{ row }">
             {{ itemCount(row.id) }}
           </template>

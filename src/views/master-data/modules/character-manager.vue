@@ -8,7 +8,9 @@
           角色按所属 IP 维护；改名后关联商品的名称和角色列会自动更新，正在被商品使用的角色不能删除。
         </p>
       </div>
-      <ElButton type="primary" :icon="Plus" @click="openCreate">新增角色</ElButton>
+      <ElButton v-if="hasAuth('master-data:add')" type="primary" :icon="Plus" @click="openCreate"
+        >新增角色</ElButton
+      >
     </div>
 
     <div class="mt-3 flex shrink-0 flex-wrap items-center gap-2">
@@ -46,12 +48,12 @@
         @pagination:size-change="pageSize = $event"
       >
         <ElTableColumn prop="name" label="角色名称" min-width="180" />
-        <ElTableColumn label="所属 IP" width="120">
+        <ElTableColumn label="所属 IP">
           <template #default="{ row }">
             {{ ipName(row.ipId) }}
           </template>
         </ElTableColumn>
-        <ElTableColumn label="版本" width="100">
+        <ElTableColumn label="版本">
           <template #default="{ row }">
             {{ row.version || '-' }}
           </template>

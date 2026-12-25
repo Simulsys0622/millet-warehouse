@@ -7,7 +7,7 @@
         <p class="page-subtitle">二次元周边库存台账 · 每一件谷子的库存与补货预警都一眼看清</p>
       </div>
       <div class="heading-actions">
-        <ElButton :icon="Plus" @click="openAdd">新增周边</ElButton>
+        <ElButton v-if="hasAuth('merch:add')" :icon="Plus" @click="openAdd">新增周边</ElButton>
         <ElButton type="primary" :icon="Download" class="add-btn" @click="quickVisible = true">
           快速入库
         </ElButton>
@@ -279,7 +279,11 @@
     })
   })
   const tableEmptyText = computed(() => {
-    if (store.items.length === 0) return '还没有周边档案，点击「新增周边」开始记录'
+    if (store.items.length === 0) {
+      return hasAuth('merch:add')
+        ? '还没有周边档案，点击「新增周边」开始记录'
+        : '还没有周边档案，请联系管理员新增'
+    }
     if (inStockItems.value.length === 0) return '当前账号还没有库存商品，点击「快速入库」添加库存'
     return '没有找到匹配的库存商品'
   })

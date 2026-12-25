@@ -8,7 +8,9 @@
           维护周边的图片、系列、角色、售价与售卖状态；档案全账号共享，库存数量按账号独立
         </p>
       </div>
-      <ElButton type="primary" :icon="Plus" @click="openAdd">新增周边</ElButton>
+      <ElButton v-if="hasAuth('merch:add')" type="primary" :icon="Plus" @click="openAdd"
+        >新增周边</ElButton
+      >
     </header>
 
     <div class="art-card filter-card">
@@ -150,7 +152,12 @@
       </template>
 
       <ElEmpty v-else :description="emptyDescription" :image-size="96">
-        <ElButton v-if="store.items.length === 0" type="primary" :icon="Plus" @click="openAdd">
+        <ElButton
+          v-if="store.items.length === 0 && hasAuth('merch:add')"
+          type="primary"
+          :icon="Plus"
+          @click="openAdd"
+        >
           新增周边
         </ElButton>
       </ElEmpty>
@@ -205,11 +212,12 @@
     })
   })
 
-  const emptyDescription = computed(() =>
-    store.items.length === 0
+  const emptyDescription = computed(() => {
+    if (store.items.length > 0) return '没有找到匹配的周边'
+    return hasAuth('merch:add')
       ? '当前账号还没有周边档案，点击「新增周边」开始记录'
-      : '没有找到匹配的周边'
-  )
+      : '还没有周边档案，请联系管理员新增'
+  })
 
   const resetFilters = () => {
     filters.keyword = ''

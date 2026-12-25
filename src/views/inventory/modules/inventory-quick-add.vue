@@ -52,8 +52,16 @@
       <ElEmpty v-else description="没有找到匹配的周边" :image-size="72" />
     </template>
 
-    <ElEmpty v-else description="还没有周边档案，请先新增一个周边再来入库" :image-size="96">
-      <ElButton type="primary" @click="goCreate">去新增周边</ElButton>
+    <ElEmpty
+      v-else
+      :description="
+        hasAuth('merch:add')
+          ? '还没有周边档案，请先新增一个周边再来入库'
+          : '还没有周边档案，请联系管理员新增'
+      "
+      :image-size="96"
+    >
+      <ElButton v-if="hasAuth('merch:add')" type="primary" @click="goCreate">去新增周边</ElButton>
     </ElEmpty>
 
     <template #footer>
@@ -101,6 +109,7 @@
   import type { InventoryItem } from '@/types/inventory'
   import { getCategoryMeta } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
+  import { useAuth } from '@/hooks/core/useAuth'
 
   defineOptions({ name: 'InventoryQuickAdd' })
 
@@ -115,6 +124,7 @@
   }>()
 
   const store = useInventoryStore()
+  const { hasAuth } = useAuth()
   const visible = computed({
     get: () => props.modelValue,
     set: (value: boolean) => emit('update:modelValue', value)

@@ -8,7 +8,9 @@
           新增品类后会立即出现在库存筛选和新增 / 编辑弹窗中；正在被商品使用的品类不能删除。
         </p>
       </div>
-      <ElButton type="primary" :icon="Plus" @click="openCreate">新增品类</ElButton>
+      <ElButton v-if="hasAuth('master-data:add')" type="primary" :icon="Plus" @click="openCreate"
+        >新增品类</ElButton
+      >
     </div>
 
     <div class="mt-3">
@@ -28,7 +30,7 @@
         @pagination:size-change="pageSize = $event"
       >
         <ElTableColumn prop="name" label="品类名称" min-width="200" />
-        <ElTableColumn label="商品数" width="100">
+        <ElTableColumn label="商品数">
           <template #default="{ row }">
             {{ itemCount(row.name) }}
           </template>
