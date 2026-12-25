@@ -242,8 +242,5 @@
       .catch(() => {})
   }
 
-  onMounted(() => {
-    // 资料管理页初始化时会加载角色字典；只有 store 里还没有数据时才在这里补一次
-    if (store.characters.length === 0) loadCharacters()
-  })
+  onMounted(loadCharacters)
 </script>
