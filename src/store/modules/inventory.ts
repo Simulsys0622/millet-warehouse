@@ -42,12 +42,13 @@ export const useInventoryStore = defineStore('milletInventory', {
 
   getters: {
     summary(state) {
-      const onSale = state.items.filter((item) => item.status === 'on_sale')
-      const outCount = onSale.filter((item) => getStockLevel(item) === 'out').length
+      const inStock = state.items.filter((item) => item.stock > 0)
+      const onSaleInStock = inStock.filter((item) => item.status === 'on_sale')
+      const outCount = state.items.filter((item) => getStockLevel(item) === 'out').length
       return {
-        totalSku: state.items.length,
-        onSaleCount: onSale.length,
-        offShelfCount: state.items.length - onSale.length,
+        totalSku: inStock.length,
+        onSaleCount: onSaleInStock.length,
+        offShelfCount: inStock.length - onSaleInStock.length,
         totalStock: state.items.reduce((sum, item) => sum + item.stock, 0),
         totalValue: state.items.reduce((sum, item) => sum + item.price * item.stock, 0),
         outCount

@@ -103,7 +103,6 @@
         </ElSelect>
         <ElSelect v-model="filters.level" class="filter-select" clearable placeholder="库存状态">
           <ElOption label="库存正常" value="ok" />
-          <ElOption label="已售罄" value="out" />
           <ElOption label="已停售" value="off" />
         </ElSelect>
         <ElButton @click="resetFilters">重置筛选</ElButton>
@@ -250,9 +249,12 @@
     level: ''
   })
 
+  /** 库存列表只展示当前账号库存大于 0 的周边；无库存档案仍可在周边管理 / 快速入库里看到 */
+  const inStockItems = computed(() => store.items.filter((item) => item.stock > 0))
+
   const filteredItems = computed(() => {
     const keyword = filters.keyword.trim().toLowerCase()
-    return store.items.filter((item) => {
+    return inStockItems.value.filter((item) => {
       if (keyword) {
         const haystack =
           `${item.name} ${item.sku} ${item.ip} ${item.role} ${item.note}`.toLowerCase()
@@ -265,9 +267,11 @@
       return true
     })
   })
-  const tableEmptyText = computed(() =>
-    store.items.length === 0 ? '还没有周边档案，点击「新增周边」开始记录' : '没有找到匹配的库存商品'
-  )
+  const tableEmptyText = computed(() => {
+    if (store.items.length === 0) return '还没有周边档案，点击「新增周边」开始记录'
+    if (inStockItems.value.length === 0) return '当前账号还没有库存商品，点击「快速入库」添加库存'
+    return '没有找到匹配的库存商品'
+  })
 
   const resetFilters = () => {
     filters.keyword = ''
