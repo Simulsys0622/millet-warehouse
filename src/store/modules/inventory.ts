@@ -40,7 +40,6 @@ export const useInventoryStore = defineStore('milletInventory', {
     characters: [] as InventoryCharacter[],
     loading: false,
     merchLoading: false,
-    referenceLoaded: false,
     loaded: false
   }),
 
@@ -83,20 +82,13 @@ export const useInventoryStore = defineStore('milletInventory', {
       }
     },
 
-    /** 加载 品类 / IP / 系列 字典；页面初始化或资料管理改动后调用 */
+    /** 一次加载 IP / 系列 / 品类 / 角色四本公共字典；每次页面打开或资料管理改动后调用 */
     async fetchDictionaries() {
       const reference = await fetchInventoryReferenceData()
       this.ips = reference.ips
       this.series = reference.series
       this.categories = reference.categories
       this.characters = reference.characters
-      this.referenceLoaded = true
-    },
-
-    /** 公共字典整个会话只拉一次；资料管理修改后会调用 fetchDictionaries 强制刷新 */
-    async ensureReferenceData() {
-      if (this.referenceLoaded) return
-      await this.fetchDictionaries()
     },
 
     /** 角色字典单独加载；角色管理改动后也用它刷新 */

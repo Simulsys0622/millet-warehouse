@@ -46,7 +46,7 @@
         </ElTableColumn>
         <ElTableColumn label="商品数">
           <template #default="{ row }">
-            {{ itemCount(row.id) }}
+            {{ row.itemCount ?? 0 }}
           </template>
         </ElTableColumn>
         <ElTableColumn
@@ -169,12 +169,8 @@
   const kindLabel = (kind: string) => {
     return kindOptions.find((item) => item.value === kind)?.label ?? kind
   }
-  const itemCount = (seriesId: number) => {
-    return store.merchItems.filter((item) => item.seriesId === seriesId).length
-  }
-
   const refreshData = async () => {
-    await Promise.all([store.fetchDictionaries(), store.fetchMerchItems()])
+    await store.fetchDictionaries()
   }
 
   const openCreate = () => {

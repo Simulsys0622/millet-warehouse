@@ -403,7 +403,7 @@
   onMounted(async () => {
     try {
       // 字典只在页面初始化时加载；之后筛选 / 新增只刷新库存列表
-      await Promise.all([store.fetchItems(), store.fetchMerchItems(), store.ensureReferenceData()])
+      await Promise.all([store.fetchItems(), store.fetchMerchItems(), store.fetchDictionaries()])
     } catch (error) {
       handleLoadError(error)
     }

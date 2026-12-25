@@ -32,7 +32,7 @@
         <ElTableColumn prop="name" label="品类名称" min-width="200" />
         <ElTableColumn label="商品数">
           <template #default="{ row }">
-            {{ itemCount(row.name) }}
+            {{ row.itemCount ?? 0 }}
           </template>
         </ElTableColumn>
         <ElTableColumn
@@ -120,12 +120,8 @@
     name: [{ required: true, message: '请输入品类名称', trigger: 'blur' }]
   }
 
-  const itemCount = (name: string) => {
-    return store.merchItems.filter((item) => item.category === name).length
-  }
-
   const refreshData = async () => {
-    await Promise.all([store.fetchDictionaries(), store.fetchMerchItems()])
+    await store.fetchDictionaries()
   }
 
   const openCreate = () => {

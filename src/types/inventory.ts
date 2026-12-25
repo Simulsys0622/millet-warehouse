@@ -57,6 +57,8 @@ export interface InventoryCategory {
   code: string
   sortOrder: number
   isActive: number
+  /** 引用该品类的周边档案数量（reference-data 聚合返回） */
+  itemCount?: number
 }
 
 /** 系列字典项（来自后端 series 表） */
@@ -70,6 +72,8 @@ export interface InventorySeries {
   releaseDate: string | null
   sortOrder: number
   isActive: number
+  /** 引用该系列的周边档案数量（reference-data 聚合返回） */
+  itemCount?: number
   createdAt: string
 }
 

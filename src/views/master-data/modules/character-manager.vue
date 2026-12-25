@@ -227,7 +227,7 @@
         await updateInventoryCharacter(editingId.value, payload)
         ElMessage.success('角色已保存')
       }
-      await Promise.all([loadCharacters(), store.fetchMerchItems()])
+      await loadCharacters()
       dialogVisible.value = false
     } catch (error) {
       ElMessage.error(error instanceof Error ? error.message : '保存失败，请稍后重试')
@@ -245,7 +245,7 @@
       .then(async () => {
         try {
           await deleteInventoryCharacter(row.id)
-          await Promise.all([loadCharacters(), store.fetchMerchItems()])
+          await loadCharacters()
           ElMessage.success(`角色「${row.name}」已删除`)
         } catch (error) {
           ElMessage.error(error instanceof Error ? error.message : '删除失败，请稍后重试')
@@ -254,5 +254,5 @@
       .catch(() => {})
   }
 
-  // 资料管理页初始化时会通过 ensureReferenceData 一并加载角色字典
+  // 资料管理页初始化时会通过 fetchDictionaries 一并加载角色字典
 </script>
