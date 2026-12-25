@@ -10,7 +10,7 @@
       </div>
     </header>
 
-    <div class="art-card p-4">
+    <div class="art-card p-4 pt-1.5">
       <ElTabs v-model="activeTab">
         <ElTabPane label="品类" name="categories">
           <CategoryManager />
