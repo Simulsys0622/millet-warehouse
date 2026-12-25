@@ -112,7 +112,7 @@
     </div>
 
     <!-- 库存列表 -->
-    <div v-loading="store.loading" class="art-card table-card">
+    <div class="art-card table-card">
       <div class="table-toolbar">
         <div class="table-caption">
           <span>库存列表</span>
@@ -121,7 +121,25 @@
         <span class="table-hint">数据保存在服务器 SQLite 中，多人访问看到的是同一份库存</span>
       </div>
 
-      <ElTable :data="pagedItems" row-key="id" class="inventory-table">
+      <ArtTable
+        :data="pagedItems"
+        row-key="id"
+        class="inventory-table"
+        :loading="store.loading"
+        :show-table-header="false"
+        :border="false"
+        :stripe="false"
+        :pagination="{ current: currentPage, size: pageSize, total: filteredItems.length }"
+        :pagination-options="{
+          pageSizes: [8, 12, 20, 50],
+          align: 'right',
+          layout: 'total, sizes, prev, pager, next, jumper',
+          background: true
+        }"
+        empty-text="没有找到匹配的库存商品"
+        @pagination:current-change="currentPage = $event"
+        @pagination:size-change="pageSize = $event"
+      >
         <ElTableColumn label="商品" min-width="250">
           <template #default="{ row }">
             <div class="goods-cell">
@@ -197,22 +215,7 @@
             <ElButton link type="danger" size="small" @click="handleDelete(row)">删除</ElButton>
           </template>
         </ElTableColumn>
-
-        <template #empty>
-          <ElEmpty description="没有找到匹配的库存商品" :image-size="96" />
-        </template>
-      </ElTable>
-
-      <div class="table-pagination">
-        <ElPagination
-          v-model:current-page="currentPage"
-          v-model:page-size="pageSize"
-          background
-          layout="total, sizes, prev, pager, next, jumper"
-          :page-sizes="[8, 12, 20, 50]"
-          :total="filteredItems.length"
-        />
-      </div>
+      </ArtTable>
     </div>
 
     <InventoryDialog v-model="dialogVisible" :mode="dialogMode" :item="editingItem" />
@@ -613,6 +616,10 @@
     display: none;
   }
 
+  .inventory-table :deep(.el-table) {
+    margin-top: 0;
+  }
+
   .goods-cell {
     display: flex;
     gap: 12px;
@@ -731,12 +738,6 @@
     color: var(--art-gray-400);
   }
 
-  .table-pagination {
-    display: flex;
-    justify-content: flex-end;
-    padding-top: 16px;
-  }
-
   @media (width <= 1100px) {
     .summary-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -755,11 +756,6 @@
     .filter-select {
       flex: 1 1 140px;
       width: auto;
-    }
-
-    .table-pagination {
-      justify-content: flex-start;
-      overflow-x: auto;
     }
   }
 </style>
