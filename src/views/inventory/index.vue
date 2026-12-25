@@ -206,7 +206,14 @@
 
         <ElTableColumn label="操作" width="150" fixed="right">
           <template #default="{ row }">
-            <ElButton link type="primary" size="small" @click="openEdit(row)">编辑</ElButton>
+            <ElButton
+              v-if="hasAuth('merch:edit')"
+              link
+              type="primary"
+              size="small"
+              @click="openEdit(row)"
+              >编辑</ElButton
+            >
             <ElButton link type="danger" size="small" @click="handleRemoveStock(row)"
               >移除</ElButton
             >
@@ -226,6 +233,7 @@
   import type { InventoryItem, MerchCategory, StockLevel } from '@/types/inventory'
   import { getCategoryMeta, getStatusText, getStockLevel } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
+  import { useAuth } from '@/hooks/core/useAuth'
   import { formatMoney, formatNumber } from '@/utils/inventory'
   import InventoryDialog from './modules/inventory-dialog.vue'
   import InventoryQuickAdd from './modules/inventory-quick-add.vue'
@@ -233,6 +241,7 @@
   defineOptions({ name: 'Inventory' })
 
   const store = useInventoryStore()
+  const { hasAuth } = useAuth()
   const summary = computed(() => store.summary)
 
   /* -------------------------------- 搜索与筛选 ------------------------------- */

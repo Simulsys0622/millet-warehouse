@@ -116,8 +116,20 @@
                   <span class="merch-stock">库存 {{ item.stock }} 件</span>
                 </div>
                 <div class="merch-actions">
-                  <ElButton link type="primary" size="small" @click="openEdit(item)">编辑</ElButton>
-                  <ElButton link type="danger" size="small" @click="handleDelete(item)"
+                  <ElButton
+                    v-if="hasAuth('merch:edit')"
+                    link
+                    type="primary"
+                    size="small"
+                    @click="openEdit(item)"
+                    >编辑</ElButton
+                  >
+                  <ElButton
+                    v-if="hasAuth('merch:delete')"
+                    link
+                    type="danger"
+                    size="small"
+                    @click="handleDelete(item)"
                     >删除</ElButton
                   >
                 </div>
@@ -154,12 +166,14 @@
   import type { InventoryItem, InventoryStatus, MerchCategory } from '@/types/inventory'
   import { getCategoryMeta, getStatusText, INVENTORY_STATUS_OPTIONS } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
+  import { useAuth } from '@/hooks/core/useAuth'
   import { formatMoney } from '@/utils/inventory'
   import InventoryDialog from '../inventory/modules/inventory-dialog.vue'
 
   defineOptions({ name: 'Merch' })
 
   const store = useInventoryStore()
+  const { hasAuth } = useAuth()
 
   const filters = reactive<{
     keyword: string

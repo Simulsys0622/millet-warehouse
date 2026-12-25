@@ -47,10 +47,18 @@
             {{ itemCount(row.id) }}
           </template>
         </ElTableColumn>
-        <ElTableColumn label="操作" width="140">
+        <ElTableColumn
+          v-if="hasAuth('master-data:edit') || hasAuth('master-data:delete')"
+          label="操作"
+          width="140"
+        >
           <template #default="{ row }">
-            <ElButton type="primary" link @click="openEdit(row)">编辑</ElButton>
-            <ElButton type="danger" link @click="remove(row)">删除</ElButton>
+            <ElButton v-if="hasAuth('master-data:edit')" type="primary" link @click="openEdit(row)"
+              >编辑</ElButton
+            >
+            <ElButton v-if="hasAuth('master-data:delete')" type="danger" link @click="remove(row)"
+              >删除</ElButton
+            >
           </template>
         </ElTableColumn>
       </ArtTable>
@@ -104,11 +112,13 @@
     updateInventorySeries
   } from '@/api/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
+  import { useAuth } from '@/hooks/core/useAuth'
   import type { InventorySeries, SeriesForm } from '@/types/inventory'
 
   defineOptions({ name: 'SeriesManager' })
 
   const store = useInventoryStore()
+  const { hasAuth } = useAuth()
   const formRef = ref<FormInstance>()
   const dialogVisible = ref(false)
   const saving = ref(false)
