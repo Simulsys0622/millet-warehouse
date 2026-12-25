@@ -314,11 +314,7 @@
 
   onMounted(async () => {
     try {
-      await Promise.all([
-        store.fetchMerchItems(),
-        store.fetchDictionaries(),
-        store.fetchCharacters()
-      ])
+      await Promise.all([store.fetchMerchItems(), store.ensureReferenceData()])
     } catch (error) {
       handleLoadError(error)
     }

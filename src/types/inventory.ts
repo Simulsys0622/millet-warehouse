@@ -82,6 +82,14 @@ export interface InventoryCharacter {
   sortOrder: number
 }
 
+/** 页面打开时一次拉取的公共字典 */
+export interface InventoryReferenceData {
+  ips: InventoryIp[]
+  series: InventorySeries[]
+  categories: InventoryCategory[]
+  characters: InventoryCharacter[]
+}
+
 export interface CategoryForm {
   name: string
   sortOrder: number

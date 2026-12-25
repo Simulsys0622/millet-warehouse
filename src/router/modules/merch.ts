@@ -7,7 +7,6 @@ export const merchRoutes: AppRouteRecord = {
   component: '/merch/index',
   meta: {
     title: '周边管理',
-    icon: 'ri:shopping-bag-3-line',
-    keepAlive: true
+    icon: 'ri:shopping-bag-3-line'
   }
 }

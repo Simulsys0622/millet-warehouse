@@ -7,7 +7,6 @@ export const masterDataRoutes: AppRouteRecord = {
   component: '/master-data/index',
   meta: {
     title: '资料管理',
-    icon: 'ri:database-2-line',
-    keepAlive: true
+    icon: 'ri:database-2-line'
   }
 }

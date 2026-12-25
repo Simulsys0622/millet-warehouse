@@ -125,7 +125,7 @@
   }
 
   const refreshData = async () => {
-    await Promise.all([store.fetchDictionaries(), store.fetchItems(), store.fetchMerchItems()])
+    await Promise.all([store.fetchDictionaries(), store.fetchMerchItems()])
   }
 
   const openCreate = () => {

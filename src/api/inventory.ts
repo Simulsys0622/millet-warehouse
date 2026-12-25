@@ -7,6 +7,7 @@ import type {
   InventoryForm,
   InventoryIp,
   InventoryItem,
+  InventoryReferenceData,
   InventorySeries,
   SeriesForm
 } from '@/types/inventory'
@@ -60,6 +61,14 @@ export function fetchInventoryCategories() {
 export function fetchInventoryCharacters() {
   return request.get<InventoryCharacter[]>({
     url: '/api/characters',
+    showErrorMessage: false
+  })
+}
+
+/** 一次取回 IP / 系列 / 品类 / 角色四本公共字典 */
+export function fetchInventoryReferenceData() {
+  return request.get<InventoryReferenceData>({
+    url: '/api/reference-data',
     showErrorMessage: false
   })
 }
