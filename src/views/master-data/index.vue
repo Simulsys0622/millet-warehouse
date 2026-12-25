@@ -11,17 +11,13 @@
     </header>
 
     <div class="art-card p-4">
-      <ElTabs v-model="activeTab">
-        <ElTabPane label="品类" name="categories">
-          <CategoryManager />
-        </ElTabPane>
-        <ElTabPane label="系列" name="series">
-          <SeriesManager />
-        </ElTabPane>
-        <ElTabPane label="角色" name="characters">
-          <CharacterManager />
-        </ElTabPane>
-      </ElTabs>
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <ElSegmented v-model="activeTab" :options="tabOptions" size="large" />
+        <span class="text-xs text-g-500">字典改动会同步到库存页的表单和筛选</span>
+      </div>
+      <CategoryManager v-if="activeTab === 'categories'" />
+      <SeriesManager v-else-if="activeTab === 'series'" />
+      <CharacterManager v-else />
     </div>
   </div>
 </template>
@@ -37,10 +33,15 @@
 
   const store = useInventoryStore()
   const activeTab = ref('categories')
+  const tabOptions = computed(() => [
+    { label: `品类 ${store.categories.length}`, value: 'categories' },
+    { label: `系列 ${store.series.length}`, value: 'series' },
+    { label: `角色 ${store.characters.length}`, value: 'characters' }
+  ])
 
   onMounted(async () => {
     try {
-      await Promise.all([store.fetchDictionaries(), store.fetchItems()])
+      await Promise.all([store.fetchDictionaries(), store.fetchItems(), store.fetchCharacters()])
     } catch (error) {
       ElMessage.error(error instanceof Error ? error.message : '加载资料失败，请稍后重试')
     }
