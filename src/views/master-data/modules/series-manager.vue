@@ -1,6 +1,6 @@
 <!-- 资料管理：系列字典 -->
 <template>
-  <div class="flex h-full min-h-0 flex-col">
+  <div class="flex flex-col">
     <div class="flex shrink-0 flex-wrap items-start justify-between gap-3">
       <div>
         <h3 class="text-base font-semibold text-g-800">系列字典</h3>
@@ -11,7 +11,7 @@
       <ElButton type="primary" :icon="Plus" @click="openCreate">新增系列</ElButton>
     </div>
 
-    <div class="mt-3 min-h-0 flex-1">
+    <div class="mt-3">
       <ArtTable
         :data="pagedSeries"
         row-key="id"

@@ -1,6 +1,6 @@
 <!-- 资料管理：角色字典 -->
 <template>
-  <div class="flex h-full min-h-0 flex-col">
+  <div class="flex flex-col">
     <div class="flex shrink-0 flex-wrap items-start justify-between gap-3">
       <div>
         <h3 class="text-base font-semibold text-g-800">角色字典</h3>
@@ -25,7 +25,7 @@
       <span class="text-xs text-g-500">共 {{ filteredCharacters.length }} 个角色</span>
     </div>
 
-    <div class="mt-2 min-h-0 flex-1">
+    <div class="mt-2">
       <ArtTable
         :data="pagedCharacters"
         row-key="id"

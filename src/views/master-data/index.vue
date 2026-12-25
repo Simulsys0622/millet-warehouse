@@ -1,6 +1,6 @@
 <!-- 资料管理：品类 / 系列 / 角色字典 -->
 <template>
-  <div class="art-full-height gap-4">
+  <div class="flex flex-col gap-4">
     <header class="flex shrink-0 flex-wrap items-end justify-between gap-3 px-0.5">
       <div>
         <h2 class="text-[26px] font-bold leading-tight text-g-900">资料管理</h2>
@@ -10,11 +10,8 @@
       </div>
     </header>
 
-    <div class="art-card flex min-h-0 flex-1 flex-col overflow-hidden px-4">
-      <ElTabs
-        v-model="activeTab"
-        class="flex min-h-0 flex-1 flex-col [&>.el-tabs__content]:min-h-0 [&>.el-tabs__content]:flex-1 [&_.el-tab-pane]:h-full"
-      >
+    <div class="art-card p-4">
+      <ElTabs v-model="activeTab">
         <ElTabPane label="品类" name="categories">
           <CategoryManager />
         </ElTabPane>
