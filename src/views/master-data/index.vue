@@ -1,7 +1,7 @@
 <!-- 资料管理：品类 / 系列 / 角色字典 -->
 <template>
   <div class="flex flex-col gap-4">
-    <header class="flex shrink-0 flex-wrap items-end justify-between gap-3 px-0.5">
+    <header class="flex shrink-0 flex-wrap items-end justify-between gap-3 px-[17px]">
       <div>
         <h2 class="text-[26px] font-bold leading-tight text-g-900">资料管理</h2>
         <p class="mt-1 text-sm text-g-500">
