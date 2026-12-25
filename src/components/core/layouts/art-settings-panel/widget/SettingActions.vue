@@ -72,7 +72,6 @@
     { comment: '是否显示菜单按钮', key: 'showMenuButton' },
     { comment: '是否显示快速入口', key: 'showFastEnter' },
     { comment: '是否显示刷新按钮', key: 'showRefreshButton' },
-    { comment: '是否显示工作台标签', key: 'showWorkTab' },
     { comment: '是否显示语言切换', key: 'showLanguage' },
     { comment: '是否显示进度条', key: 'showNprogress' },
     { comment: '是否显示设置引导', key: 'showSettingGuide' },
@@ -200,7 +199,6 @@
       )
 
       // 界面显示（直接设置类方法）
-      settingStore.setWorkTab(config.showWorkTab)
       settingStore.setShowFestivalText(config.showFestivalText)
       settingStore.setWatermarkVisible(config.watermarkVisible)
 

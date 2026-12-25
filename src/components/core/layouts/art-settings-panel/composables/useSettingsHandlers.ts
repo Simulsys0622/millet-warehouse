@@ -60,9 +60,6 @@ export function useSettingsHandlers() {
 
   // 基础设置处理器
   const basicHandlers = {
-    // 工作台标签页
-    workTab: createToggleHandler(() => settingStore.setWorkTab(!settingStore.showWorkTab)),
-
     // 菜单手风琴
     uniqueOpened: createToggleHandler(() => settingStore.setUniqueOpened()),
 

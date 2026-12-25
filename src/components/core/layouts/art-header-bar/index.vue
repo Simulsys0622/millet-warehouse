@@ -155,9 +155,6 @@
       </div>
     </div>
 
-    <!-- 标签页 -->
-    <ArtWorkTab />
-
     <!-- 通知 -->
     <ArtNotification v-model:value="showNotice" ref="notice" />
   </div>

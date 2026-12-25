@@ -71,7 +71,6 @@
     "basics": {
       "title": "基础配置",
       "list": {
-        "multiTab": "开启多标签栏",
         "accordion": "侧边栏开启手风琴模式",
         "collapseSidebar": "显示折叠侧边栏按钮",
         "fastEnter": "显示快速入口",

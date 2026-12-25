@@ -24,9 +24,7 @@
 import { useWorktabStore } from '@/store/modules/worktab'
 import { RouteLocationNormalized } from 'vue-router'
 import { isIframe } from './route'
-import { useSettingStore } from '@/store/modules/setting'
 import { IframeRouteManager } from '@/router/core'
-import { useCommon } from '@/hooks/core/useCommon'
 
 /**
  * 根据当前路由信息设置工作标签页（worktab）
@@ -51,7 +49,7 @@ export const setWorktab = (to: RouteLocationNormalized): void => {
           query
         })
       }
-    } else if (useSettingStore().showWorkTab || path === useCommon().homePath.value) {
+    } else {
       worktabStore.openTab({
         title: meta.title as string,
         icon: meta.icon as string,

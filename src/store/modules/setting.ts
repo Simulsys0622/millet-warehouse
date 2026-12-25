@@ -74,8 +74,6 @@ export const useSettingStore = defineStore(
     const showFastEnter = ref(SETTING_DEFAULT_CONFIG.showFastEnter)
     /** 是否显示刷新按钮 */
     const showRefreshButton = ref(SETTING_DEFAULT_CONFIG.showRefreshButton)
-    /** 是否显示工作台标签 */
-    const showWorkTab = ref(SETTING_DEFAULT_CONFIG.showWorkTab)
     /** 是否显示语言切换 */
     const showLanguage = ref(SETTING_DEFAULT_CONFIG.showLanguage)
     /** 是否显示进度条 */
@@ -252,14 +250,6 @@ export const useSettingStore = defineStore(
     }
 
     /**
-     * 设置工作台标签显示
-     * @param show 是否显示
-     */
-    const setWorkTab = (show: boolean) => {
-      showWorkTab.value = show
-    }
-
-    /**
      * 切换语言切换显示
      */
     const setLanguage = () => {
@@ -379,7 +369,6 @@ export const useSettingStore = defineStore(
       showFastEnter,
       showRefreshButton,
       autoClose,
-      showWorkTab,
       showLanguage,
       showNprogress,
       colorWeak,
@@ -412,7 +401,6 @@ export const useSettingStore = defineStore(
       setFastEnter,
       setAutoClose,
       setShowRefreshButton,
-      setWorkTab,
       setLanguage,
       setNprogress,
       setColorWeak,

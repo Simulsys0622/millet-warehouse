@@ -71,7 +71,6 @@
     "basics": {
       "title": "Basic Config",
       "list": {
-        "multiTab": "Show work tab",
         "accordion": "Sidebar opens accordion",
         "collapseSidebar": "Show sidebar button",
         "reloadPage": "Show reload page button",
