@@ -26,13 +26,23 @@
     </div>
 
     <div class="mt-2 min-h-0 flex-1">
-      <ElTable
-        v-loading="loading"
-        :data="filteredCharacters"
+      <ArtTable
+        :data="pagedCharacters"
         row-key="id"
-        height="100%"
         class="w-full"
+        :loading="loading"
+        :show-table-header="false"
+        :border="false"
+        :stripe="false"
+        :pagination="{
+          current: currentPage,
+          size: pageSize,
+          total: filteredCharacters.length
+        }"
+        :pagination-options="TABLE_PAGINATION_OPTIONS"
         empty-text="没有匹配的角色"
+        @pagination:current-change="currentPage = $event"
+        @pagination:size-change="pageSize = $event"
       >
         <ElTableColumn prop="name" label="角色名称" min-width="180" />
         <ElTableColumn label="所属 IP" width="120">
@@ -51,7 +61,7 @@
             <ElButton type="danger" link @click="remove(row)">删除</ElButton>
           </template>
         </ElTableColumn>
-      </ElTable>
+      </ArtTable>
     </div>
 
     <ElDialog
@@ -95,6 +105,7 @@
     updateInventoryCharacter
   } from '@/api/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
+  import { TABLE_PAGINATION_OPTIONS } from '@/config/table'
   import type { CharacterForm, InventoryCharacter } from '@/types/inventory'
 
   defineOptions({ name: 'CharacterManager' })
@@ -130,6 +141,28 @@
       return true
     })
   })
+  const currentPage = ref(1)
+  const pageSize = ref(8)
+  const pagedCharacters = computed(() => {
+    const start = (currentPage.value - 1) * pageSize.value
+    return filteredCharacters.value.slice(start, start + pageSize.value)
+  })
+
+  watch([keyword, ipFilter], () => {
+    currentPage.value = 1
+  })
+
+  watch(pageSize, () => {
+    currentPage.value = 1
+  })
+
+  watch(
+    () => filteredCharacters.value.length,
+    () => {
+      const maxPage = Math.max(1, Math.ceil(filteredCharacters.value.length / pageSize.value))
+      if (currentPage.value > maxPage) currentPage.value = maxPage
+    }
+  )
 
   const loadCharacters = async () => {
     loading.value = true

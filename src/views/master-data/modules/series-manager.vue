@@ -12,7 +12,19 @@
     </div>
 
     <div class="mt-3 min-h-0 flex-1">
-      <ElTable :data="store.series" row-key="id" height="100%" class="w-full">
+      <ArtTable
+        :data="pagedSeries"
+        row-key="id"
+        class="w-full"
+        :show-table-header="false"
+        :border="false"
+        :stripe="false"
+        :pagination="{ current: currentPage, size: pageSize, total: store.series.length }"
+        :pagination-options="TABLE_PAGINATION_OPTIONS"
+        empty-text="暂无系列"
+        @pagination:current-change="currentPage = $event"
+        @pagination:size-change="pageSize = $event"
+      >
         <ElTableColumn prop="name" label="系列名称" min-width="180" />
         <ElTableColumn label="所属 IP" width="100">
           <template #default="{ row }">
@@ -40,7 +52,7 @@
             <ElButton type="danger" link @click="remove(row)">删除</ElButton>
           </template>
         </ElTableColumn>
-      </ElTable>
+      </ArtTable>
     </div>
 
     <ElDialog
@@ -91,6 +103,7 @@
     updateInventorySeries
   } from '@/api/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
+  import { TABLE_PAGINATION_OPTIONS } from '@/config/table'
   import type { InventorySeries, SeriesForm } from '@/types/inventory'
 
   defineOptions({ name: 'SeriesManager' })
@@ -116,6 +129,24 @@
     releaseDate: '',
     sortOrder: 0
   })
+  const currentPage = ref(1)
+  const pageSize = ref(8)
+  const pagedSeries = computed(() => {
+    const start = (currentPage.value - 1) * pageSize.value
+    return store.series.slice(start, start + pageSize.value)
+  })
+
+  watch(pageSize, () => {
+    currentPage.value = 1
+  })
+
+  watch(
+    () => store.series.length,
+    () => {
+      const maxPage = Math.max(1, Math.ceil(store.series.length / pageSize.value))
+      if (currentPage.value > maxPage) currentPage.value = maxPage
+    }
+  )
 
   const rules: FormRules = {
     name: [{ required: true, message: '请输入系列名称', trigger: 'blur' }],

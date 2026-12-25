@@ -130,12 +130,7 @@
         :border="false"
         :stripe="false"
         :pagination="{ current: currentPage, size: pageSize, total: filteredItems.length }"
-        :pagination-options="{
-          pageSizes: [8, 12, 20, 50],
-          align: 'right',
-          layout: 'total, sizes, prev, pager, next, jumper',
-          background: true
-        }"
+        :pagination-options="TABLE_PAGINATION_OPTIONS"
         empty-text="没有找到匹配的库存商品"
         @pagination:current-change="currentPage = $event"
         @pagination:size-change="pageSize = $event"
@@ -228,6 +223,7 @@
   import { ElMessage, ElMessageBox } from 'element-plus'
   import type { InventoryItem, MerchCategory, StockLevel } from '@/types/inventory'
   import { getCategoryMeta, getStatusText, getStockLevel } from '@/config/inventory'
+  import { TABLE_PAGINATION_OPTIONS } from '@/config/table'
   import { useInventoryStore } from '@/store/modules/inventory'
   import { formatMoney, formatNumber } from '@/utils/inventory'
   import InventoryDialog from './modules/inventory-dialog.vue'

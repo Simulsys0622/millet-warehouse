@@ -12,12 +12,19 @@
     </div>
 
     <div class="mt-3 min-h-0 flex-1">
-      <ElTable
-        v-loading="store.loading"
-        :data="store.categories"
+      <ArtTable
+        :data="pagedCategories"
         row-key="id"
-        height="100%"
         class="w-full"
+        :loading="store.loading"
+        :show-table-header="false"
+        :border="false"
+        :stripe="false"
+        :pagination="{ current: currentPage, size: pageSize, total: store.categories.length }"
+        :pagination-options="TABLE_PAGINATION_OPTIONS"
+        empty-text="暂无品类"
+        @pagination:current-change="currentPage = $event"
+        @pagination:size-change="pageSize = $event"
       >
         <ElTableColumn prop="name" label="品类名称" min-width="200" />
         <ElTableColumn label="商品数" width="100">
@@ -31,7 +38,7 @@
             <ElButton type="danger" link @click="remove(row)">删除</ElButton>
           </template>
         </ElTableColumn>
-      </ElTable>
+      </ArtTable>
     </div>
 
     <ElDialog
@@ -67,6 +74,7 @@
     updateInventoryCategory
   } from '@/api/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
+  import { TABLE_PAGINATION_OPTIONS } from '@/config/table'
   import type { CategoryForm, InventoryCategory } from '@/types/inventory'
 
   defineOptions({ name: 'CategoryManager' })
@@ -77,6 +85,24 @@
   const saving = ref(false)
   const editingId = ref<number | null>(null)
   const form = reactive<CategoryForm>({ name: '', sortOrder: 0 })
+  const currentPage = ref(1)
+  const pageSize = ref(8)
+  const pagedCategories = computed(() => {
+    const start = (currentPage.value - 1) * pageSize.value
+    return store.categories.slice(start, start + pageSize.value)
+  })
+
+  watch(pageSize, () => {
+    currentPage.value = 1
+  })
+
+  watch(
+    () => store.categories.length,
+    () => {
+      const maxPage = Math.max(1, Math.ceil(store.categories.length / pageSize.value))
+      if (currentPage.value > maxPage) currentPage.value = maxPage
+    }
+  )
 
   const rules: FormRules = {
     name: [{ required: true, message: '请输入品类名称', trigger: 'blur' }]
