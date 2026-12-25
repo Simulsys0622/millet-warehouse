@@ -87,7 +87,8 @@
 
 <script setup lang="ts">
   import { useI18n } from 'vue-i18n'
-  import type { FormInstance, FormRules } from 'element-plus'
+  import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
+  import { fetchRegister } from '@/api/auth'
 
   defineOptions({ name: 'Register' })
 
@@ -196,31 +197,21 @@
    * 验证表单后提交注册请求
    */
   const register = async () => {
-    if (!formRef.value) return
+    if (!formRef.value || loading.value) return
 
     try {
       await formRef.value.validate()
       loading.value = true
 
-      // TODO: 替换为真实 API 调用
-      // const params = {
-      //   username: formData.username,
-      //   password: formData.password
-      // }
-      // const res = await AuthService.register(params)
-      // if (res.code === ApiStatus.success) {
-      //   ElMessage.success('注册成功')
-      //   toLogin()
-      // }
-
-      // 模拟注册请求
-      setTimeout(() => {
-        loading.value = false
-        ElMessage.success('注册成功')
-        toLogin()
-      }, REDIRECT_DELAY)
+      await fetchRegister({
+        userName: formData.username,
+        password: formData.password
+      })
+      ElMessage.success('注册成功，请登录')
+      toLogin()
     } catch (error) {
       console.error('表单验证失败:', error)
+    } finally {
       loading.value = false
     }
   }

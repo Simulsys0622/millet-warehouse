@@ -14,6 +14,14 @@ export function fetchLogin(params: Api.Auth.LoginParams) {
   })
 }
 
+/** 注册新账号（默认普通用户） */
+export function fetchRegister(params: Api.Auth.LoginParams) {
+  return request.post<{ userId: number; userName: string }>({
+    url: '/api/auth/register',
+    params
+  })
+}
+
 /**
  * 获取用户信息
  * @returns 用户信息
