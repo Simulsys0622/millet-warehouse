@@ -103,6 +103,7 @@
         </ElSelect>
         <ElSelect v-model="filters.level" class="filter-select" clearable placeholder="库存状态">
           <ElOption label="库存正常" value="ok" />
+          <ElOption label="已售罄" value="out" />
           <ElOption label="已停售" value="off" />
         </ElSelect>
         <ElButton @click="resetFilters">重置筛选</ElButton>
