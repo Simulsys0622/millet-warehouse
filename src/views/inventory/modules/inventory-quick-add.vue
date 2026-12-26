@@ -290,16 +290,14 @@
   }
 
   .quick-name {
-    display: -webkit-box;
-    min-height: 36px;
     margin-top: 8px;
     overflow: hidden;
     font-size: 13px;
     font-weight: 600;
     line-height: 1.4;
     color: var(--art-gray-800);
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .quick-meta {
