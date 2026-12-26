@@ -7,7 +7,7 @@
         <p class="page-subtitle">二次元周边库存台账 · 每一件谷子的库存与补货预警都一眼看清</p>
       </div>
       <div class="heading-actions">
-        <ElButton v-if="hasAuth('merch:add')" :icon="Plus" @click="openAdd">新增周边</ElButton>
+        <ElButton v-if="hasAuth('merch:add')" :icon="Plus" @click="goAddMerch">新增周边</ElButton>
         <ElButton type="primary" :icon="Download" class="add-btn" @click="quickVisible = true">
           快速入库
         </ElButton>
@@ -231,7 +231,7 @@
       :item="editingItem"
       @saved="reloadInventoryData"
     />
-    <InventoryQuickAdd v-model="quickVisible" @create="openAdd" @saved="reloadInventoryData" />
+    <InventoryQuickAdd v-model="quickVisible" @create="goAddMerch" @saved="reloadInventoryData" />
   </div>
 </template>
 
@@ -256,6 +256,7 @@
   defineOptions({ name: 'Inventory' })
 
   const store = useInventoryStore()
+  const router = useRouter()
   const { hasAuth } = useAuth()
   const summary = computed(() => store.inventorySummary)
 
@@ -411,10 +412,9 @@
   const dialogMode = ref<'add' | 'edit'>('add')
   const editingItem = ref<InventoryItem | null>(null)
 
-  const openAdd = () => {
-    dialogMode.value = 'add'
-    editingItem.value = null
-    dialogVisible.value = true
+  /** 新增周边档案统一去「周边管理」操作，库存管理只负责当前账号库存 */
+  const goAddMerch = () => {
+    router.push({ name: 'Merch' })
   }
 
   const openEdit = (row: InventoryItem) => {
