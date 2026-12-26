@@ -135,6 +135,7 @@
         :empty-text="tableEmptyText"
         @pagination:current-change="currentPage = $event"
         @pagination:size-change="pageSize = $event"
+        @sort-change="handleSortChange"
       >
         <ElTableColumn label="商品" min-width="250">
           <template #default="{ row }">
@@ -170,7 +171,7 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="品类" width="150">
+        <ElTableColumn label="品类" prop="category" width="160" sortable="custom">
           <template #default="{ row }">
             <span
               class="category-pill"
@@ -184,20 +185,20 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="售价" width="150">
+        <ElTableColumn label="售价" prop="price" width="150" sortable="custom">
           <template #default="{ row }">
             <span class="price-text">{{ formatMoney(row.price) }}</span>
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="库存" width="150">
+        <ElTableColumn label="库存" prop="stock" width="150" sortable="custom">
           <template #default="{ row }">
             <span class="stock-num">{{ row.stock }}</span>
             <span class="stock-unit">件</span>
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="状态" width="150">
+        <ElTableColumn label="状态" prop="status" width="150" sortable="custom">
           <template #default="{ row }">
             <span class="status-badge" :class="{ 'is-off': row.status === 'off_shelf' }">
               <i></i>{{ getStatusText(row.status) }}
@@ -239,6 +240,8 @@
   import type {
     InventoryItem,
     InventoryPageQuery,
+    InventorySortField,
+    InventorySortOrder,
     MerchCategory,
     StockLevel
   } from '@/types/inventory'
@@ -309,6 +312,28 @@
 
   const currentPage = ref(1)
   const pageSize = ref(10)
+  const sortBy = ref<InventorySortField | ''>('')
+  const sortOrder = ref<InventorySortOrder | ''>('')
+
+  const sortableFields: InventorySortField[] = ['category', 'price', 'stock', 'status']
+
+  const handleSortChange = ({
+    prop,
+    order
+  }: {
+    prop?: string
+    order?: 'ascending' | 'descending' | null
+  }) => {
+    if (order && prop && sortableFields.includes(prop as InventorySortField)) {
+      sortBy.value = prop as InventorySortField
+      sortOrder.value = order === 'ascending' ? 'asc' : 'desc'
+    } else {
+      sortBy.value = ''
+      sortOrder.value = ''
+    }
+    if (currentPage.value !== 1) currentPage.value = 1
+    else scheduleInventoryReload()
+  }
 
   const buildInventoryQuery = (): InventoryPageQuery => {
     const query: InventoryPageQuery = { current: currentPage.value, size: pageSize.value }
@@ -317,6 +342,10 @@
     if (filters.category) query.category = filters.category
     if (filters.series) query.series = filters.series
     if (filters.level) query.level = filters.level
+    if (sortBy.value && sortOrder.value) {
+      query.sortBy = sortBy.value
+      query.sortOrder = sortOrder.value
+    }
     return query
   }
 

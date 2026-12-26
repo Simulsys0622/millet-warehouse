@@ -7,6 +7,12 @@ export type InventoryStatus = 'on_sale' | 'off_shelf'
 /** 库存状态：正常 / 售罄 / 已停售 */
 export type StockLevel = 'ok' | 'out' | 'off'
 
+/** 库存列表可排序字段 */
+export type InventorySortField = 'category' | 'price' | 'stock' | 'status'
+
+/** 排序方向 */
+export type InventorySortOrder = 'asc' | 'desc'
+
 /** 库存台账中的一条周边商品 */
 export interface InventoryItem {
   /** 数据库自增主键（INTEGER PRIMARY KEY AUTOINCREMENT） */
@@ -113,6 +119,8 @@ export interface InventoryPageQuery {
   category?: string
   series?: string
   level?: StockLevel
+  sortBy?: InventorySortField
+  sortOrder?: InventorySortOrder
 }
 
 export interface InventoryPageResult {
