@@ -190,6 +190,8 @@
   defineOptions({ name: 'Merch' })
 
   const store = useInventoryStore()
+  const route = useRoute()
+  const router = useRouter()
   const { hasAuth } = useAuth()
 
   const filters = reactive<{
@@ -354,6 +356,10 @@
       await Promise.all([store.fetchDictionaries(), loadMerchPage()])
     } catch (error) {
       handleLoadError(error)
+    }
+    if (route.query.action === 'add') {
+      if (hasAuth('merch:add')) openAdd()
+      router.replace({ name: 'Merch' })
     }
   })
 </script>

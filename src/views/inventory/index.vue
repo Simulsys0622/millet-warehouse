@@ -414,7 +414,7 @@
 
   /** 新增周边档案统一去「周边管理」操作，库存管理只负责当前账号库存 */
   const goAddMerch = () => {
-    router.push({ name: 'Merch' })
+    router.push({ name: 'Merch', query: { action: 'add' } })
   }
 
   const openEdit = (row: InventoryItem) => {
