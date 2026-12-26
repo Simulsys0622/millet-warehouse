@@ -133,7 +133,7 @@
         :stripe="false"
         :pagination="{ current: currentPage, size: pageSize, total: store.inventoryTotal }"
         :empty-text="tableEmptyText"
-        :default-sort="{ prop: 'category', order: 'ascending' }"
+        :default-sort="{ prop: 'category', order: 'descending' }"
         @pagination:current-change="currentPage = $event"
         @pagination:size-change="pageSize = $event"
         @sort-change="handleSortChange"
@@ -314,7 +314,7 @@
   const currentPage = ref(1)
   const pageSize = ref(10)
   const sortBy = ref<InventorySortField | ''>('category')
-  const sortOrder = ref<InventorySortOrder | ''>('asc')
+  const sortOrder = ref<InventorySortOrder | ''>('desc')
 
   const sortableFields: InventorySortField[] = ['category', 'price', 'stock', 'status']
 
