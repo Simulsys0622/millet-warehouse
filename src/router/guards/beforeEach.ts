@@ -152,7 +152,7 @@ async function handleRouteGuard(
   }
 
   // 1. 检查登录状态
-  if (!handleLoginStatus(to, userStore, next)) {
+  if (!handleLoginStatus(to, userStore, next, router)) {
     return
   }
 
@@ -204,10 +204,22 @@ async function handleRouteGuard(
 function handleLoginStatus(
   to: RouteLocationNormalized,
   userStore: ReturnType<typeof useUserStore>,
-  next: NavigationGuardNext
+  next: NavigationGuardNext,
+  router: Router
 ): boolean {
-  // 已登录或访问登录页或静态路由，直接放行
-  if (userStore.isLogin || to.path === RoutesAlias.Login || isStaticRoute(to.path)) {
+  // 已登录时访问登录页，直接回到 redirect 指定的站内页面或首页
+  if (userStore.isLogin) {
+    if (to.path === RoutesAlias.Login || to.name === 'Login') {
+      const redirect = typeof to.query.redirect === 'string' ? to.query.redirect : ''
+      const target = resolvePostLoginTarget(redirect, router)
+      next({ path: target.path, query: target.query, hash: target.hash, replace: true })
+      return false
+    }
+    return true
+  }
+
+  // 未登录时允许访问登录页和静态路由
+  if (to.path === RoutesAlias.Login || isStaticRoute(to.path)) {
     return true
   }
 
@@ -218,6 +230,15 @@ function handleLoginStatus(
     query: { redirect: to.fullPath }
   })
   return false
+}
+
+/** 只接受站内绝对路径，避免 redirect 被用来跳转到外站或反复跳回登录页 */
+function resolvePostLoginTarget(redirect: string, router: Router) {
+  if (!redirect.startsWith('/') || redirect.startsWith('//')) {
+    return router.resolve('/')
+  }
+  const target = router.resolve(redirect)
+  return target.path === RoutesAlias.Login ? router.resolve('/') : target
 }
 
 /**
