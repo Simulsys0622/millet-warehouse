@@ -116,6 +116,7 @@ export interface InventoryPageQuery {
   size: number
   keyword?: string
   ip?: string
+  role?: string
   category?: string
   series?: string
   level?: StockLevel

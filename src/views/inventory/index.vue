@@ -73,11 +73,21 @@
           v-model="filters.keyword"
           class="keyword-input"
           clearable
-          placeholder="搜索商品名称 / IP / 角色"
+          placeholder="搜索商品名称"
           :prefix-icon="Search"
         />
         <ElSelect v-model="filters.ip" class="filter-select" clearable placeholder="全部 IP">
           <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.name" />
+        </ElSelect>
+        <ElSelect
+          v-model="filters.role"
+          class="filter-select"
+          clearable
+          filterable
+          :disabled="!filters.ip"
+          :placeholder="filters.ip ? '全部角色' : '请先选择 IP'"
+        >
+          <ElOption v-for="role in roleOptions" :key="role" :label="role" :value="role" />
         </ElSelect>
         <ElSelect v-model="filters.category" class="filter-select" clearable placeholder="全部品类">
           <ElOption
@@ -172,7 +182,13 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="品类" prop="category" width="160" sortable="custom">
+        <ElTableColumn
+          label="品类"
+          prop="category"
+          width="160"
+          sortable="custom"
+          :sort-orders="SORT_ORDERS"
+        >
           <template #default="{ row }">
             <span
               class="category-pill"
@@ -186,20 +202,38 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="售价" prop="price" width="150" sortable="custom">
+        <ElTableColumn
+          label="售价"
+          prop="price"
+          width="150"
+          sortable="custom"
+          :sort-orders="SORT_ORDERS"
+        >
           <template #default="{ row }">
             <span class="price-text">{{ formatMoney(row.price) }}</span>
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="库存" prop="stock" width="150" sortable="custom">
+        <ElTableColumn
+          label="库存"
+          prop="stock"
+          width="150"
+          sortable="custom"
+          :sort-orders="SORT_ORDERS"
+        >
           <template #default="{ row }">
             <span class="stock-num">{{ row.stock }}</span>
             <span class="stock-unit">件</span>
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="状态" prop="status" width="150" sortable="custom">
+        <ElTableColumn
+          label="状态"
+          prop="status"
+          width="150"
+          sortable="custom"
+          :sort-orders="SORT_ORDERS"
+        >
           <template #default="{ row }">
             <span class="status-badge" :class="{ 'is-off': row.status === 'off_shelf' }">
               <i></i>{{ getStatusText(row.status) }}
@@ -265,21 +299,34 @@
   const filters = reactive<{
     keyword: string
     ip: string
+    role: string
     category: MerchCategory | ''
     series: string
     level: StockLevel | ''
   }>({
     keyword: '',
     ip: '',
+    role: '',
     category: '',
     series: '',
     level: ''
+  })
+
+  const roleOptions = computed(() => {
+    const currentIp = store.ips.find((ip) => ip.name === filters.ip)
+    if (!currentIp) return []
+    return [
+      ...new Set(
+        store.characters.filter((item) => item.ipId === currentIp.id).map((item) => item.name)
+      )
+    ]
   })
 
   const hasActiveFilters = computed(
     () =>
       !!filters.keyword.trim() ||
       !!filters.ip ||
+      !!filters.role ||
       !!filters.category ||
       !!filters.series ||
       !!filters.level
@@ -300,6 +347,7 @@
   const resetFilters = () => {
     filters.keyword = ''
     filters.ip = ''
+    filters.role = ''
     filters.category = ''
     filters.series = ''
     filters.level = ''
@@ -318,6 +366,7 @@
   const sortOrder = ref<InventorySortOrder | ''>('desc')
 
   const sortableFields: InventorySortField[] = ['category', 'price', 'stock', 'status']
+  const SORT_ORDERS: Array<'descending' | 'ascending'> = ['descending', 'ascending']
 
   const handleSortChange = ({
     prop,
@@ -326,13 +375,9 @@
     prop?: string
     order?: 'ascending' | 'descending' | null
   }) => {
-    if (order && prop && sortableFields.includes(prop as InventorySortField)) {
-      sortBy.value = prop as InventorySortField
-      sortOrder.value = order === 'ascending' ? 'asc' : 'desc'
-    } else {
-      sortBy.value = ''
-      sortOrder.value = ''
-    }
+    if (!order || !prop || !sortableFields.includes(prop as InventorySortField)) return
+    sortBy.value = prop as InventorySortField
+    sortOrder.value = order === 'ascending' ? 'asc' : 'desc'
     if (currentPage.value !== 1) currentPage.value = 1
     else scheduleInventoryReload()
   }
@@ -341,6 +386,7 @@
     const query: InventoryPageQuery = { current: currentPage.value, size: pageSize.value }
     if (filters.keyword.trim()) query.keyword = filters.keyword.trim()
     if (filters.ip) query.ip = filters.ip
+    if (filters.role) query.role = filters.role
     if (filters.category) query.category = filters.category
     if (filters.series) query.series = filters.series
     if (filters.level) query.level = filters.level
@@ -384,6 +430,13 @@
       void reloadInventory()
     }, delay)
   }
+
+  watch(
+    () => filters.ip,
+    () => {
+      if (filters.role && !roleOptions.value.includes(filters.role)) filters.role = ''
+    }
+  )
 
   watch(
     filters,

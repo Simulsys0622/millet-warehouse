@@ -42,6 +42,7 @@ export interface MerchPageQuery {
   size: number
   keyword?: string
   ip?: string
+  role?: string
   category?: string
   series?: string
   status?: InventoryStatus

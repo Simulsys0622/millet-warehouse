@@ -19,11 +19,21 @@
           v-model="filters.keyword"
           class="keyword-input"
           clearable
-          placeholder="搜索周边名称 / SKU / IP / 角色"
+          placeholder="搜索商品名称"
           :prefix-icon="Search"
         />
         <ElSelect v-model="filters.ip" class="filter-select" clearable placeholder="全部 IP">
           <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.name" />
+        </ElSelect>
+        <ElSelect
+          v-model="filters.role"
+          class="filter-select"
+          clearable
+          filterable
+          :disabled="!filters.ip"
+          :placeholder="filters.ip ? '全部角色' : '请先选择 IP'"
+        >
+          <ElOption v-for="role in roleOptions" :key="role" :label="role" :value="role" />
         </ElSelect>
         <ElSelect v-model="filters.category" class="filter-select" clearable placeholder="全部品类">
           <ElOption
@@ -197,21 +207,34 @@
   const filters = reactive<{
     keyword: string
     ip: string
+    role: string
     category: MerchCategory | ''
     series: string
     status: InventoryStatus | ''
   }>({
     keyword: '',
     ip: '',
+    role: '',
     category: '',
     series: '',
     status: ''
+  })
+
+  const roleOptions = computed(() => {
+    const currentIp = store.ips.find((ip) => ip.name === filters.ip)
+    if (!currentIp) return []
+    return [
+      ...new Set(
+        store.characters.filter((item) => item.ipId === currentIp.id).map((item) => item.name)
+      )
+    ]
   })
 
   const hasActiveFilters = computed(
     () =>
       !!filters.keyword.trim() ||
       !!filters.ip ||
+      !!filters.role ||
       !!filters.category ||
       !!filters.series ||
       !!filters.status
@@ -220,6 +243,7 @@
   const resetFilters = () => {
     filters.keyword = ''
     filters.ip = ''
+    filters.role = ''
     filters.category = ''
     filters.series = ''
     filters.status = ''
@@ -259,6 +283,7 @@
       const query: MerchPageQuery = { current: currentPage.value, size: pageSize.value }
       if (filters.keyword.trim()) query.keyword = filters.keyword.trim()
       if (filters.ip) query.ip = filters.ip
+      if (filters.role) query.role = filters.role
       if (filters.category) query.category = filters.category
       if (filters.series) query.series = filters.series
       if (filters.status) query.status = filters.status
@@ -284,6 +309,13 @@
       void loadMerchPage()
     }, delay)
   }
+
+  watch(
+    () => filters.ip,
+    () => {
+      if (filters.role && !roleOptions.value.includes(filters.role)) filters.role = ''
+    }
+  )
 
   watch(
     filters,
