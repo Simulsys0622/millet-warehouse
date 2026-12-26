@@ -85,8 +85,8 @@
                 loading="lazy"
                 @error="handleImageError"
               />
-              <span class="merch-status" :class="{ 'is-off': item.status === 'off_shelf' }">
-                <i></i>{{ getStatusText(item.status) }}
+              <span class="merch-status" :class="`is-${getInventoryDisplayStatus(item).state}`">
+                <i></i>{{ getInventoryDisplayStatus(item).label }}
               </span>
             </div>
 
@@ -176,7 +176,11 @@
   import { Plus, Search } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import type { InventoryItem, InventoryStatus, MerchCategory } from '@/types/inventory'
-  import { getCategoryMeta, getStatusText, INVENTORY_STATUS_OPTIONS } from '@/config/inventory'
+  import {
+    getCategoryMeta,
+    getInventoryDisplayStatus,
+    INVENTORY_STATUS_OPTIONS
+  } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
   import { useAuth } from '@/hooks/core/useAuth'
   import { formatMoney } from '@/utils/inventory'
@@ -525,8 +529,13 @@
     border-radius: 50%;
   }
 
-  .merch-status.is-off {
+  .merch-status.is-off,
+  .merch-status.is-untracked {
     color: var(--art-gray-500);
+  }
+
+  .merch-status.is-out {
+    color: #e8861a;
   }
 
   .merch-body {

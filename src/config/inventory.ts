@@ -81,3 +81,18 @@ export function getStockLevel(item: Pick<InventoryItem, 'stock' | 'status'>): St
 export function getStatusText(status: InventoryStatus): string {
   return status === 'on_sale' ? '在售' : '已停售'
 }
+
+export interface InventoryDisplayStatus {
+  state: StockLevel | 'untracked'
+  label: string
+}
+
+/** 周边管理卡片角标：停售优先，其次区分未入库、库存正常、已售罄 */
+export function getInventoryDisplayStatus(
+  item: Pick<InventoryItem, 'stock' | 'status' | 'inInventory'>
+): InventoryDisplayStatus {
+  if (item.status === 'off_shelf') return { state: 'off', label: STOCK_LEVEL_TEXT.off }
+  if (!item.inInventory) return { state: 'untracked', label: '未入库' }
+  if (item.stock <= 0) return { state: 'out', label: STOCK_LEVEL_TEXT.out }
+  return { state: 'ok', label: STOCK_LEVEL_TEXT.ok }
+}
