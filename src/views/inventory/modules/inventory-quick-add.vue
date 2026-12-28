@@ -1,9 +1,9 @@
-<!-- 快捷入库：从周边列表里选一款，只填数量 -->
+<!-- 快捷入库：从周边列表里筛选并选一款，只填数量 -->
 <template>
   <ElDialog
     v-model="visible"
     title="快速入库"
-    width="min(880px, 94vw)"
+    width="min(1080px, 96vw)"
     align-center
     append-to-body
     destroy-on-close
@@ -12,12 +12,54 @@
     <template v-if="store.merchItems.length">
       <div class="quick-toolbar">
         <ElInput
-          v-model="keyword"
+          v-model="filters.keyword"
+          class="quick-keyword"
           clearable
-          placeholder="搜索周边名称 / IP / 角色"
+          placeholder="搜索周边名称 / SKU / IP / 角色 / 系列"
           :prefix-icon="Search"
         />
-        <span class="quick-tip">先选周边，再填入库数量</span>
+        <ElSelect v-model="filters.ip" class="quick-select" clearable placeholder="全部 IP">
+          <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.name" />
+        </ElSelect>
+        <ElSelect
+          v-model="filters.role"
+          class="quick-select"
+          clearable
+          filterable
+          placeholder="全部角色"
+        >
+          <ElOption v-for="role in roleOptions" :key="role" :label="role" :value="role" />
+        </ElSelect>
+        <ElSelect v-model="filters.category" class="quick-select" clearable placeholder="全部品类">
+          <ElOption
+            v-for="item in store.categories"
+            :key="item.id"
+            :label="item.name"
+            :value="item.name"
+          />
+        </ElSelect>
+        <ElSelect
+          v-model="filters.series"
+          class="quick-select"
+          clearable
+          filterable
+          placeholder="全部系列"
+        >
+          <ElOption
+            v-for="item in store.series"
+            :key="item.id"
+            :label="item.name"
+            :value="item.name"
+          />
+        </ElSelect>
+        <ElButton v-if="hasActiveFilters" link type="primary" @click="resetFilters"
+          >重置筛选</ElButton
+        >
+      </div>
+
+      <div class="quick-summary">
+        <span>共 {{ filteredItems.length }} 款周边</span>
+        <span class="quick-tip">选中后填数量，可连续入库多款</span>
       </div>
 
       <div v-if="filteredItems.length" class="quick-list">
@@ -49,7 +91,9 @@
           <span class="quick-stock">当前库存 {{ item.stock }} 件</span>
         </button>
       </div>
-      <ElEmpty v-else description="没有找到匹配的周边" :image-size="72" />
+      <ElEmpty v-else description="没有找到匹配的周边" :image-size="72">
+        <ElButton v-if="hasActiveFilters" @click="resetFilters">重置筛选</ElButton>
+      </ElEmpty>
     </template>
 
     <ElEmpty
@@ -88,7 +132,7 @@
             controls-position="right"
             class="quick-qty"
           />
-          <ElButton @click="visible = false">取消</ElButton>
+          <ElButton @click="visible = false">关闭</ElButton>
           <ElButton
             type="primary"
             :loading="submitting"
@@ -131,17 +175,65 @@
     set: (value: boolean) => emit('update:modelValue', value)
   })
 
-  const keyword = ref('')
+  const filters = reactive({
+    keyword: '',
+    ip: '',
+    role: '',
+    category: '',
+    series: ''
+  })
   const selectedId = ref<number | null>(null)
   const quantity = ref(1)
   const submitting = ref(false)
 
+  const hasActiveFilters = computed(
+    () =>
+      !!(filters.keyword.trim() || filters.ip || filters.role || filters.category || filters.series)
+  )
+
+  const roleOptions = computed(() => {
+    const currentIp = store.ips.find((ip) => ip.name === filters.ip)
+    const list = currentIp
+      ? store.characters.filter((item) => item.ipId === currentIp.id)
+      : store.characters
+    return [...new Set(list.map((item) => item.name))]
+  })
+
+  watch(
+    () => filters.ip,
+    () => {
+      if (filters.role && !roleOptions.value.includes(filters.role)) filters.role = ''
+    }
+  )
+
+  watch(
+    filters,
+    () => {
+      selectedId.value = null
+    },
+    { deep: true }
+  )
+
   const filteredItems = computed(() => {
-    const kw = keyword.value.trim().toLowerCase()
-    if (!kw) return store.merchItems
-    return store.merchItems.filter((item) =>
-      `${item.name} ${item.sku} ${item.ip} ${item.role} ${item.category}`.toLowerCase().includes(kw)
-    )
+    const kw = filters.keyword.trim().toLowerCase()
+    return store.merchItems.filter((item) => {
+      if (filters.ip && item.ip !== filters.ip) return false
+      if (filters.category && item.category !== filters.category) return false
+      if (filters.series && (item.series || '') !== filters.series) return false
+      if (filters.role) {
+        const roles = (item.role || '')
+          .split(' / ')
+          .map((role) => role.trim())
+          .filter(Boolean)
+        if (!roles.includes(filters.role)) return false
+      }
+      if (kw) {
+        const haystack =
+          `${item.name} ${item.sku} ${item.ip} ${item.role} ${item.category} ${item.series || ''}`.toLowerCase()
+        if (!haystack.includes(kw)) return false
+      }
+      return true
+    })
   })
 
   const selectedItem = computed<InventoryItem | undefined>(() =>
@@ -149,20 +241,29 @@
   )
   const safeQuantity = computed(() => Math.max(1, Number(quantity.value) || 1))
 
+  const resetFilters = () => {
+    filters.keyword = ''
+    filters.ip = ''
+    filters.role = ''
+    filters.category = ''
+    filters.series = ''
+  }
+
   watch(
     () => props.modelValue,
     (open) => {
       if (open) {
-        keyword.value = ''
+        resetFilters()
         selectedId.value = null
         quantity.value = 1
         submitting.value = false
+        void store.fetchMerchItems().catch(() => undefined)
       }
     }
   )
 
   const selectItem = (id: number) => {
-    selectedId.value = id
+    selectedId.value = selectedId.value === id ? null : id
   }
 
   const handleImageError = (event: Event) => {
@@ -186,7 +287,8 @@
       const saved = await store.addStock(selectedItem.value.id, qty)
       emit('saved', saved)
       ElMessage.success(`「${saved.name}」已入库 ${qty} 件，当前库存 ${saved.stock} 件`)
-      visible.value = false
+      selectedId.value = null
+      quantity.value = 1
     } catch (error) {
       ElMessage.error(error instanceof Error ? error.message : '入库失败，请稍后重试')
     } finally {
@@ -198,13 +300,29 @@
 <style scoped>
   .quick-toolbar {
     display: flex;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: 10px;
     align-items: center;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
   }
 
-  .quick-toolbar :deep(.el-input) {
-    max-width: 380px;
+  .quick-keyword {
+    width: 270px;
+  }
+
+  .quick-select {
+    width: 140px;
+  }
+
+  .quick-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: var(--art-gray-600);
   }
 
   .quick-tip {
@@ -216,7 +334,7 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
-    max-height: 54vh;
+    max-height: 48vh;
     padding: 2px 4px 4px 2px;
     overflow-y: auto;
   }
@@ -371,8 +489,9 @@
       align-items: stretch;
     }
 
-    .quick-toolbar :deep(.el-input) {
-      max-width: none;
+    .quick-keyword,
+    .quick-select {
+      width: 100%;
     }
 
     .quick-list {
