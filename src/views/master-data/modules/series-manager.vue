@@ -5,7 +5,8 @@
       <div>
         <h3 class="text-base font-semibold text-g-800">系列字典</h3>
         <p class="mt-1 text-xs leading-5 text-g-500">
-          系列挂在所属 IP 下；新增或改名后，关联商品的名称会按「系列 · 品类 · 角色」自动更新。
+          系列挂在所属 IP 下；新增或改名后，关联商品的名称会按「系列 · 品类 ·
+          角色」自动更新。排序数字越小越靠前，可在新增 / 编辑弹窗中修改。
         </p>
       </div>
       <ElButton v-if="hasAuth('master-data:add')" type="primary" :icon="Plus" @click="openCreate"
@@ -29,6 +30,7 @@
         @pagination:size-change="pageSize = $event"
       >
         <ElTableColumn prop="name" label="系列名称" min-width="180" />
+        <ElTableColumn prop="sortOrder" label="排序" />
         <ElTableColumn label="所属 IP">
           <template #default="{ row }">
             {{ ipName(row.ipId) }}
@@ -94,6 +96,18 @@
           </ElFormItem>
           <ElFormItem label="合作方" prop="partnerName">
             <ElInput v-model="form.partnerName" maxlength="60" placeholder="联动合作方（选填）" />
+          </ElFormItem>
+          <ElFormItem label="排序" prop="sortOrder">
+            <ElInputNumber
+              v-model="form.sortOrder"
+              :min="0"
+              :max="9999"
+              :step="1"
+              :precision="0"
+              controls-position="right"
+              placeholder="数字越小越靠前"
+              style="width: 100%"
+            />
           </ElFormItem>
         </div>
       </ElForm>
