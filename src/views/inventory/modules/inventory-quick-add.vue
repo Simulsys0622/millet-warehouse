@@ -71,10 +71,7 @@
           :class="{ 'is-selected': item.id === selectedId }"
           @click="selectItem(item.id)"
         >
-          <span
-            class="quick-cover"
-            :style="{ background: getCategoryMeta(item.category).gradient }"
-          >
+          <span class="quick-cover">
             <span class="quick-emoji">{{ getCategoryMeta(item.category).emoji }}</span>
             <img
               v-if="item.imageUrl"

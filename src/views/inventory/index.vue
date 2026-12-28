@@ -151,10 +151,7 @@
         <ElTableColumn label="商品" min-width="250">
           <template #default="{ row }">
             <div class="goods-cell">
-              <div
-                class="goods-cover"
-                :style="{ background: getCategoryMeta(row.category).gradient }"
-              >
+              <div class="goods-cover">
                 <span>{{ getCategoryMeta(row.category).emoji }}</span>
                 <img
                   v-if="row.imageUrl"
