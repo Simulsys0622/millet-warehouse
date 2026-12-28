@@ -75,7 +75,6 @@ export interface InventorySeries {
   ipId: number
   name: string
   code: string
-  kind: 'normal' | 'collab' | 'limited' | 'event'
   partnerName: string | null
   releaseDate: string | null
   sortOrder: number
@@ -140,7 +139,6 @@ export interface CategoryForm {
 export interface SeriesForm {
   ipId: number | null
   name: string
-  kind: InventorySeries['kind']
   partnerName: string | null
   releaseDate: string | null
   sortOrder: number

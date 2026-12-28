@@ -120,6 +120,15 @@ export function updateInventoryCategory(id: number, data: CategoryForm) {
   })
 }
 
+/** 按传入的品类 id 顺序整体重排品类字典 */
+export function reorderInventoryCategories(ids: number[]) {
+  return request.put<InventoryCategory[]>({
+    url: '/api/categories/reorder',
+    data: { ids },
+    showErrorMessage: false
+  })
+}
+
 export function deleteInventoryCategory(id: number) {
   return request.del<null>({
     url: `/api/categories/${id}`,

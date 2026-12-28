@@ -40,11 +40,6 @@
             {{ ipName(row.ipId) }}
           </template>
         </ElTableColumn>
-        <ElTableColumn label="类型">
-          <template #default="{ row }">
-            {{ kindLabel(row.kind) }}
-          </template>
-        </ElTableColumn>
         <ElTableColumn label="合作方">
           <template #default="{ row }">
             {{ row.partnerName || '-' }}
@@ -88,16 +83,6 @@
               <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.id" />
             </ElSelect>
           </ElFormItem>
-          <ElFormItem label="系列类型" prop="kind">
-            <ElSelect v-model="form.kind" style="width: 100%">
-              <ElOption
-                v-for="item in kindOptions"
-                :key="item.value"
-                :label="item.label"
-                :value="item.value"
-              />
-            </ElSelect>
-          </ElFormItem>
           <ElFormItem label="合作方" prop="partnerName">
             <ElInput v-model="form.partnerName" maxlength="60" placeholder="联动合作方（选填）" />
           </ElFormItem>
@@ -128,7 +113,6 @@
               <ArtSvgIcon icon="ri:drag-move-2-fill" />
             </span>
             <span class="reorder-name" :title="item.name">{{ item.name }}</span>
-            <span class="reorder-kind">{{ kindLabel(item.kind) }}</span>
             <ElButton
               v-if="index !== 0"
               link
@@ -190,17 +174,9 @@
   const savingReorder = ref(false)
   const reorderList = ref<InventorySeries[]>([])
 
-  const kindOptions = [
-    { value: 'normal', label: '普通' },
-    { value: 'collab', label: '联动' },
-    { value: 'limited', label: '限定' },
-    { value: 'event', label: '活动快闪' }
-  ] as const
-
   const form = reactive<SeriesForm>({
     ipId: null,
     name: '',
-    kind: 'normal',
     partnerName: '',
     releaseDate: '',
     sortOrder: 0
@@ -230,9 +206,6 @@
   }
 
   const ipName = (ipId: number) => store.ips.find((ip) => ip.id === ipId)?.name ?? '-'
-  const kindLabel = (kind: string) => {
-    return kindOptions.find((item) => item.value === kind)?.label ?? kind
-  }
   const refreshData = async () => {
     await store.fetchDictionaries()
   }
@@ -241,7 +214,6 @@
     editingId.value = null
     form.name = ''
     form.ipId = store.ips.find((ip) => ip.name === '鸣潮')?.id ?? store.ips[0]?.id ?? null
-    form.kind = 'normal'
     form.partnerName = ''
     form.releaseDate = ''
     form.sortOrder = Math.max(0, ...store.series.map((item) => item.sortOrder)) + 1
@@ -253,7 +225,6 @@
     editingId.value = row.id
     form.name = row.name
     form.ipId = row.ipId
-    form.kind = row.kind
     form.partnerName = row.partnerName ?? ''
     form.releaseDate = row.releaseDate ?? ''
     form.sortOrder = row.sortOrder
@@ -398,12 +369,6 @@
     color: var(--art-gray-800);
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .reorder-kind {
-    flex: none;
-    font-size: 12px;
-    color: var(--art-gray-400);
   }
 
   .reorder-top {
