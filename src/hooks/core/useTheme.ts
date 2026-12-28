@@ -130,6 +130,9 @@ export function initializeTheme() {
   const settingStore = useSettingStore()
   const prefersDark = usePreferredDark()
 
+  // 固定使用白色主题，忽略历史持久化的暗色设置和系统暗色偏好
+  settingStore.setGlopTheme(SystemThemeEnum.LIGHT, SystemThemeEnum.LIGHT)
+
   // 根据系统偏好应用主题
   const applyThemeByMode = () => {
     const el = document.getElementsByTagName('html')[0]
