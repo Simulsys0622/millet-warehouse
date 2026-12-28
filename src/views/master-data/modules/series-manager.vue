@@ -6,12 +6,17 @@
         <h3 class="text-base font-semibold text-g-800">系列字典</h3>
         <p class="mt-1 text-xs leading-5 text-g-500">
           系列挂在所属 IP 下；新增或改名后，关联商品的名称会按「系列 · 品类 ·
-          角色」自动更新。排序数字越小越靠前，可在新增 / 编辑弹窗中修改。
+          角色」自动更新，列表顺序可通过「调整顺序」修改。
         </p>
       </div>
-      <ElButton v-if="hasAuth('master-data:add')" type="primary" :icon="Plus" @click="openCreate"
-        >新增系列</ElButton
-      >
+      <div class="flex flex-wrap gap-2">
+        <ElButton v-if="hasAuth('master-data:edit')" :icon="Sort" @click="openReorder"
+          >调整顺序</ElButton
+        >
+        <ElButton v-if="hasAuth('master-data:add')" type="primary" :icon="Plus" @click="openCreate"
+          >新增系列</ElButton
+        >
+      </div>
     </div>
 
     <div class="mt-3">
@@ -30,7 +35,6 @@
         @pagination:size-change="pageSize = $event"
       >
         <ElTableColumn prop="name" label="系列名称" min-width="180" />
-        <ElTableColumn prop="sortOrder" label="排序" />
         <ElTableColumn label="所属 IP">
           <template #default="{ row }">
             {{ ipName(row.ipId) }}
@@ -97,18 +101,6 @@
           <ElFormItem label="合作方" prop="partnerName">
             <ElInput v-model="form.partnerName" maxlength="60" placeholder="联动合作方（选填）" />
           </ElFormItem>
-          <ElFormItem label="排序" prop="sortOrder">
-            <ElInputNumber
-              v-model="form.sortOrder"
-              :min="0"
-              :max="9999"
-              :step="1"
-              :precision="0"
-              controls-position="right"
-              placeholder="数字越小越靠前"
-              style="width: 100%"
-            />
-          </ElFormItem>
         </div>
       </ElForm>
       <template #footer>
@@ -116,15 +108,70 @@
         <ElButton type="primary" :loading="saving" @click="save">保存</ElButton>
       </template>
     </ElDialog>
+
+    <ElDialog
+      v-model="reorderVisible"
+      title="调整系列顺序"
+      width="460px"
+      destroy-on-close
+      append-to-body
+    >
+      <div class="reorder-list">
+        <VueDraggable
+          v-model="reorderList"
+          :animation="160"
+          handle=".drag-handle"
+          ghost-class="reorder-ghost"
+        >
+          <div v-for="(item, index) in reorderList" :key="item.id" class="reorder-item">
+            <span class="drag-handle" title="拖拽调整顺序">
+              <ArtSvgIcon icon="ri:drag-move-2-fill" />
+            </span>
+            <span class="reorder-name" :title="item.name">{{ item.name }}</span>
+            <span class="reorder-kind">{{ kindLabel(item.kind) }}</span>
+            <ElButton
+              v-if="index !== 0"
+              link
+              class="reorder-top"
+              title="置顶"
+              @click="moveToTop(index)"
+            >
+              <svg
+                class="reorder-top-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 4h14" />
+                <path d="M12 20V9" />
+                <path d="M7.5 13.5 12 9l4.5 4.5" />
+              </svg>
+            </ElButton>
+            <span v-else class="reorder-top-placeholder"></span>
+          </div>
+        </VueDraggable>
+        <div v-if="reorderList.length === 0" class="reorder-empty">暂无系列</div>
+      </div>
+      <template #footer>
+        <ElButton :disabled="savingReorder" @click="reorderVisible = false">取消</ElButton>
+        <ElButton type="primary" :loading="savingReorder" @click="saveReorder">确定</ElButton>
+      </template>
+    </ElDialog>
   </div>
 </template>
 
 <script setup lang="ts">
-  import { Plus } from '@element-plus/icons-vue'
+  import { Plus, Sort } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
+  import { VueDraggable } from 'vue-draggable-plus'
   import {
     createInventorySeries,
     deleteInventorySeries,
+    reorderInventorySeries,
     updateInventorySeries
   } from '@/api/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
@@ -139,6 +186,9 @@
   const dialogVisible = ref(false)
   const saving = ref(false)
   const editingId = ref<number | null>(null)
+  const reorderVisible = ref(false)
+  const savingReorder = ref(false)
+  const reorderList = ref<InventorySeries[]>([])
 
   const kindOptions = [
     { value: 'normal', label: '普通' },
@@ -240,6 +290,41 @@
     }
   }
 
+  const openReorder = () => {
+    reorderList.value = store.series.map((item) => ({ ...item }))
+    reorderVisible.value = true
+  }
+
+  const moveToTop = (index: number) => {
+    if (index <= 0) return
+    const next = [...reorderList.value]
+    const [item] = next.splice(index, 1)
+    next.unshift(item)
+    reorderList.value = next
+  }
+
+  const saveReorder = async () => {
+    if (savingReorder.value) return
+    const ids = reorderList.value.map((item) => item.id)
+    const currentIds = store.series.map((item) => item.id)
+    if (ids.length === currentIds.length && ids.every((id, index) => id === currentIds[index])) {
+      reorderVisible.value = false
+      return
+    }
+    savingReorder.value = true
+    try {
+      await reorderInventorySeries(ids)
+      await refreshData()
+      reorderVisible.value = false
+      ElMessage.success('系列排序已保存')
+    } catch (error) {
+      ElMessage.error(error instanceof Error ? error.message : '排序保存失败，请稍后重试')
+      await refreshData()
+    } finally {
+      savingReorder.value = false
+    }
+  }
+
   const remove = (row: InventorySeries) => {
     ElMessageBox.confirm(`确定删除系列「${row.name}」吗？`, '删除系列', {
       confirmButtonText: '确认删除',
@@ -258,3 +343,98 @@
       .catch(() => {})
   }
 </script>
+
+<style scoped>
+  .reorder-list {
+    max-height: 460px;
+    padding: 0 4px;
+    overflow-y: auto;
+  }
+
+  .reorder-item {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    height: 40px;
+    padding: 0 10px;
+    font-size: 14px;
+    color: var(--art-gray-700);
+    border-radius: 6px;
+    transition: background-color 0.15s;
+  }
+
+  .reorder-item:hover {
+    background: var(--el-color-primary-light-9);
+  }
+
+  .reorder-ghost {
+    opacity: 0.35;
+  }
+
+  .drag-handle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 28px;
+    color: var(--art-gray-400);
+    cursor: grab;
+  }
+
+  .drag-handle:hover {
+    color: var(--el-color-primary);
+  }
+
+  .drag-handle:active {
+    cursor: grabbing;
+  }
+
+  .reorder-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 500;
+    color: var(--art-gray-800);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .reorder-kind {
+    flex: none;
+    font-size: 12px;
+    color: var(--art-gray-400);
+  }
+
+  .reorder-top {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    color: var(--art-gray-500);
+  }
+
+  .reorder-top:hover {
+    color: var(--el-color-primary);
+  }
+
+  .reorder-top-icon {
+    width: 16px;
+    height: 16px;
+  }
+
+  .reorder-top-placeholder {
+    flex: none;
+    width: 26px;
+  }
+
+  .reorder-empty {
+    padding: 24px 0;
+    font-size: 13px;
+    color: var(--art-gray-400);
+    text-align: center;
+  }
+</style>

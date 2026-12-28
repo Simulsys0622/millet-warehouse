@@ -143,6 +143,15 @@ export function updateInventorySeries(id: number, data: SeriesForm) {
   })
 }
 
+/** 按传入的系列 id 顺序整体重排系列字典 */
+export function reorderInventorySeries(ids: number[]) {
+  return request.put<InventorySeries[]>({
+    url: '/api/series/reorder',
+    data: { ids },
+    showErrorMessage: false
+  })
+}
+
 export function deleteInventorySeries(id: number) {
   return request.del<null>({
     url: `/api/series/${id}`,
