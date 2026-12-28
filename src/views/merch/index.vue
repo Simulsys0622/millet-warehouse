@@ -82,10 +82,7 @@
       <template v-if="total">
         <div class="merch-grid">
           <article v-for="item in pageItems" :key="item.id" class="merch-card">
-            <div
-              class="merch-cover"
-              :style="{ background: getCategoryMeta(item.category).gradient }"
-            >
+            <div class="merch-cover">
               <span class="merch-emoji">{{ getCategoryMeta(item.category).emoji }}</span>
               <img
                 v-if="item.imageUrl"
@@ -542,7 +539,7 @@
     inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
   }
 
   .merch-status {
