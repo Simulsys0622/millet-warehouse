@@ -131,38 +131,58 @@
             <span class="card-title">近 14 天收入趋势</span>
             <span class="card-sub">按北京时间统计每日成交总额</span>
           </div>
-          <span class="chart-total">合计 {{ formatMoney(trendTotal) }}</span>
+          <span class="chart-total">
+            合计
+            <strong>{{ formatMoney(trendTotal) }}</strong>
+          </span>
         </div>
 
-        <div class="chart-wrap">
-          <div class="chart-bars">
-            <div
-              v-for="(point, index) in trendPoints"
-              :key="point.fullDate"
-              class="bar-col"
-              :title="`${point.fullDate} · 收入 ${formatMoney(point.amount)} · 售出 ${point.quantity} 件`"
-            >
-              <div class="bar-track">
-                <div
-                  class="bar"
-                  :class="{
-                    'is-today': index === trendPoints.length - 1,
-                    'is-empty': point.amount <= 0
-                  }"
-                  :style="{ height: barHeight(point.amount) }"
-                >
-                  <span v-if="point.amount > 0" class="bar-value">
-                    {{ formatCompactMoney(point.amount) }}
-                  </span>
+        <div class="chart-body">
+          <div class="chart-y-axis">
+            <span>{{ chartMax > 0 ? formatCompactMoney(chartMax) : '¥0' }}</span>
+            <span>{{ chartMax > 0 ? formatCompactMoney(chartMax / 2) : '' }}</span>
+            <span>¥0</span>
+          </div>
+
+          <div class="chart-area">
+            <div class="chart-grid">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+
+            <div class="chart-bars">
+              <div
+                v-for="(point, index) in trendPoints"
+                :key="point.fullDate"
+                class="bar-col"
+                :title="`${point.fullDate} · 收入 ${formatMoney(point.amount)} · 售出 ${point.quantity} 件`"
+              >
+                <div class="bar-slot">
+                  <div
+                    v-if="point.amount > 0"
+                    class="bar"
+                    :class="{ 'is-today': index === trendPoints.length - 1 }"
+                    :style="{ height: barHeight(point.amount) }"
+                  >
+                    <span class="bar-value">
+                      {{ formatCompactMoney(point.amount) }}
+                    </span>
+                  </div>
+                  <span v-else class="bar-zero"></span>
                 </div>
               </div>
-              <span v-if="index % 2 === 0 || index === trendPoints.length - 1" class="bar-label">{{
-                point.date
-              }}</span>
             </div>
-          </div>
-          <div v-if="!trendPoints.some((point) => point.amount > 0)" class="chart-empty">
-            暂无售出收入，记录第一笔售出后这里会出现趋势
+
+            <div class="chart-labels">
+              <span v-for="point in trendPoints" :key="point.fullDate" class="bar-label">
+                {{ point.date }}
+              </span>
+            </div>
+
+            <div v-if="!trendPoints.some((point) => point.amount > 0)" class="chart-empty">
+              暂无售出收入，记录第一笔售出后这里会出现趋势
+            </div>
           </div>
         </div>
       </div>
@@ -538,6 +558,7 @@
   .recent-sales-card {
     display: flex;
     flex-direction: column;
+    min-width: 0;
     padding: 16px 20px 18px;
   }
 
@@ -583,92 +604,164 @@
   }
 
   .chart-total {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--art-gray-700);
+    display: inline-flex;
+    gap: 5px;
+    align-items: baseline;
+    padding: 4px 10px;
+    font-size: 12px;
+    color: var(--art-gray-500);
+    background: var(--art-gray-100);
+    border-radius: 999px;
+  }
+
+  .chart-total strong {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--el-color-primary);
   }
 
   .link-icon {
     margin-left: 4px;
   }
 
-  .chart-wrap {
-    position: relative;
+  .chart-body {
     display: flex;
-    flex: 1;
+    gap: 10px;
     align-items: stretch;
-    min-height: 208px;
+  }
+
+  .chart-y-axis {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 44px;
+    height: 160px;
+    padding-top: 18px;
+    font-size: 11px;
+    color: var(--art-gray-400);
+    text-align: right;
+  }
+
+  .chart-area {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .chart-grid {
+    position: absolute;
+    top: 18px;
+    right: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 142px;
+    pointer-events: none;
+  }
+
+  .chart-grid span {
+    width: 100%;
+    border-top: 1px dashed var(--art-gray-200);
+  }
+
+  .chart-grid span:last-child {
+    border-top-style: solid;
   }
 
   .chart-bars {
+    position: relative;
+    z-index: 1;
     display: flex;
-    flex: 1;
     gap: 6px;
     align-items: flex-end;
-    min-width: 0;
-    padding: 24px 2px 0;
+    height: 160px;
+    padding: 18px 2px 0;
   }
 
   .bar-col {
     display: flex;
     flex: 1;
-    flex-direction: column;
-    gap: 6px;
-    align-items: center;
+    align-items: flex-end;
+    justify-content: center;
     min-width: 0;
+    height: 100%;
   }
 
-  .bar-track {
+  .bar-slot {
     display: flex;
     align-items: flex-end;
     justify-content: center;
     width: 100%;
-    height: 170px;
-    border-bottom: 1px solid var(--art-gray-200);
+    height: 100%;
+    border-radius: 8px 8px 0 0;
+    transition: background-color 0.18s ease;
+  }
+
+  .bar-col:hover .bar-slot {
+    background: color-mix(in srgb, var(--el-color-primary) 5%, transparent);
   }
 
   .bar {
     position: relative;
-    width: 62%;
+    width: min(64%, 16px);
     min-width: 6px;
-    max-width: 22px;
     min-height: 4px;
-    background: color-mix(in srgb, var(--el-color-primary) 72%, #fff);
-    border-radius: 6px 6px 2px 2px;
-    transition: background 0.2s ease;
+    background: linear-gradient(180deg, #8fb0ff 0%, #5b82f3 100%);
+    border-radius: 8px 8px 4px 4px;
+    transition: filter 0.18s ease;
   }
 
   .bar-col:hover .bar {
-    background: var(--el-color-primary);
+    filter: brightness(0.95);
   }
 
   .bar.is-today {
-    background: var(--el-color-primary);
+    background: linear-gradient(180deg, #6f96ff 0%, var(--el-color-primary) 100%);
   }
 
-  .bar.is-empty {
+  .bar-zero {
+    width: 5px;
+    height: 5px;
+    margin-bottom: 2px;
     background: var(--art-gray-200);
+    border-radius: 50%;
   }
 
   .bar-value {
     position: absolute;
-    top: -18px;
+    top: -20px;
     left: 50%;
+    padding: 1px 5px;
     font-size: 10px;
-    color: var(--art-gray-500);
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--el-color-primary);
     white-space: nowrap;
+    background: color-mix(in srgb, var(--el-color-primary) 10%, #fff);
+    border-radius: 6px;
     transform: translateX(-50%);
   }
 
+  .chart-labels {
+    display: flex;
+    gap: 6px;
+    padding: 8px 2px 0;
+  }
+
   .bar-label {
+    flex: 1;
+    min-width: 0;
     font-size: 11px;
     color: var(--art-gray-400);
+    text-align: center;
     white-space: nowrap;
   }
 
   .chart-empty {
     position: absolute;
-    inset: 24px 0 28px;
+    inset: 18px 0 28px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -854,35 +947,60 @@
       padding: 14px 12px;
     }
 
+    .card-head {
+      margin-bottom: 8px;
+    }
+
     .card-sub {
       display: none;
     }
 
+    .chart-body {
+      gap: 6px;
+    }
+
+    .chart-y-axis {
+      width: 34px;
+      height: 130px;
+      padding-top: 16px;
+      font-size: 10px;
+    }
+
+    .chart-grid {
+      top: 16px;
+      height: 114px;
+    }
+
     .chart-bars {
       gap: 3px;
-      padding-top: 20px;
+      height: 130px;
+      padding: 16px 0 0;
     }
 
-    .bar-track {
-      height: 150px;
+    .bar-value {
+      top: -18px;
+      padding: 0 4px;
+      font-size: 9px;
     }
 
-    .bar {
-      width: 70%;
-      min-width: 4px;
+    .chart-labels {
+      gap: 3px;
+      padding-top: 6px;
     }
 
     .bar-label {
       font-size: 9px;
-      transform: scale(0.88);
     }
 
-    .bar-value {
+    .chart-labels .bar-label:nth-child(odd) {
       display: none;
     }
 
     .chart-empty {
-      font-size: 12px;
+      top: 16px;
+      bottom: 24px;
+      padding: 0 8px;
+      font-size: 11px;
       text-align: center;
     }
 
