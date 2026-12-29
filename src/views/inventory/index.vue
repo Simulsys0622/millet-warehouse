@@ -47,7 +47,7 @@
         <div class="summary-body">
           <p class="summary-label">库存货值</p>
           <p class="summary-value">{{ formatMoney(summary.totalValue) }}</p>
-          <p class="summary-foot">按当前参考售价估算</p>
+          <p class="summary-foot">按当前成本价估算</p>
         </div>
       </div>
 
@@ -128,10 +128,23 @@
           <span>库存列表</span>
           <span class="count-badge">{{ store.inventoryTotal }}</span>
         </div>
-        <span class="table-hint">周边档案全账号共享，库存数量按当前登录账号独立保存</span>
+        <div class="table-toolbar-right">
+          <ElButton
+            v-if="selectedRows.length"
+            type="danger"
+            plain
+            size="small"
+            :loading="batchRemoving"
+            @click="handleBatchRemove"
+          >
+            批量删除（{{ selectedRows.length }}）
+          </ElButton>
+          <span class="table-hint">周边档案全账号共享，库存数量按当前登录账号独立保存</span>
+        </div>
       </div>
 
       <ArtTable
+        ref="tableRef"
         :data="store.items"
         row-key="id"
         class="inventory-table"
@@ -147,7 +160,9 @@
         @pagination:current-change="currentPage = $event"
         @pagination:size-change="pageSize = $event"
         @sort-change="handleSortChange"
+        @selection-change="handleSelectionChange"
       >
+        <ElTableColumn type="selection" width="46" align="center" />
         <ElTableColumn label="商品" min-width="250">
           <template #default="{ row }">
             <div class="goods-cell">
@@ -200,7 +215,7 @@
         </ElTableColumn>
 
         <ElTableColumn
-          label="售价"
+          label="成本价"
           prop="price"
           width="150"
           sortable="custom"
@@ -238,8 +253,17 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="操作" width="150" fixed="right">
+        <ElTableColumn label="操作" width="190" fixed="right">
           <template #default="{ row }">
+            <ElButton
+              v-if="hasAuth('merch:edit')"
+              link
+              type="success"
+              size="small"
+              :disabled="row.stock <= 0"
+              @click="openSale(row)"
+              >售出</ElButton
+            >
             <ElButton
               v-if="hasAuth('merch:edit')"
               link
@@ -263,6 +287,7 @@
       @saved="reloadInventoryData"
     />
     <InventoryQuickAdd v-model="quickVisible" @create="goAddMerch" @saved="reloadInventoryData" />
+    <SaleDialog v-model="saleVisible" :item="saleItem" @saved="handleSaleSaved" />
   </div>
 </template>
 
@@ -283,6 +308,7 @@
   import { formatMoney, formatNumber } from '@/utils/inventory'
   import InventoryDialog from './modules/inventory-dialog.vue'
   import InventoryQuickAdd from './modules/inventory-quick-add.vue'
+  import SaleDialog from '@/views/sales/modules/sale-dialog.vue'
 
   defineOptions({ name: 'Inventory' })
 
@@ -361,6 +387,13 @@
   const pageSize = ref(10)
   const sortBy = ref<InventorySortField | ''>('category')
   const sortOrder = ref<InventorySortOrder | ''>('desc')
+  const tableRef = ref<{ elTableRef?: { clearSelection?: () => void } } | null>(null)
+  const selectedRows = ref<InventoryItem[]>([])
+  const batchRemoving = ref(false)
+
+  const handleSelectionChange = (rows: InventoryItem[]) => {
+    selectedRows.value = rows
+  }
 
   const sortableFields: InventorySortField[] = ['category', 'price', 'stock', 'status']
   const SORT_ORDERS: Array<'descending' | 'ascending'> = ['descending', 'ascending']
@@ -473,7 +506,61 @@
     dialogVisible.value = true
   }
 
+  /* ------------------------------- 记录售出 ------------------------------- */
+
+  const saleVisible = ref(false)
+  const saleItem = ref<InventoryItem | null>(null)
+
+  const openSale = (row: InventoryItem) => {
+    if (row.stock <= 0) {
+      ElMessage.warning('当前库存为 0，无法售出')
+      return
+    }
+    saleItem.value = row
+    saleVisible.value = true
+  }
+
+  const handleSaleSaved = async () => {
+    await reloadInventoryData()
+  }
+
   /* ------------------------------- 移除当前库存 ------------------------------ */
+
+  const handleBatchRemove = () => {
+    if (selectedRows.value.length === 0 || batchRemoving.value) return
+    const rows = [...selectedRows.value]
+    ElMessageBox.confirm(
+      `将从当前账号的库存列表移除所选的 ${rows.length} 款商品，周边档案仍会保留在「周边管理」，以后还能重新入库。是否继续？`,
+      '批量删除库存',
+      {
+        confirmButtonText: '确认删除',
+        cancelButtonText: '取消',
+        type: 'warning',
+        confirmButtonClass: 'el-button--danger'
+      }
+    )
+      .then(async () => {
+        batchRemoving.value = true
+        try {
+          const results = await Promise.allSettled(rows.map((row) => store.removeItem(row.id)))
+          const okCount = results.filter((item) => item.status === 'fulfilled').length
+          tableRef.value?.elTableRef?.clearSelection?.()
+          selectedRows.value = []
+          await reloadInventoryData()
+          if (okCount === rows.length) {
+            ElMessage.success(`已从当前账号库存移除 ${okCount} 款商品`)
+          } else {
+            ElMessage.warning(`已删除 ${okCount} 款，${rows.length - okCount} 款删除失败`)
+          }
+        } catch (error) {
+          ElMessage.error(error instanceof Error ? error.message : '批量删除失败，请稍后重试')
+          await reloadInventoryData()
+        } finally {
+          batchRemoving.value = false
+        }
+      })
+      .catch(() => {})
+  }
 
   const handleRemoveStock = (row: InventoryItem) => {
     ElMessageBox.confirm(
@@ -673,10 +760,17 @@
   .table-toolbar {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 8px 12px;
     align-items: center;
     justify-content: space-between;
     margin-bottom: 12px;
+  }
+
+  .table-toolbar-right {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    align-items: center;
   }
 
   .table-caption {

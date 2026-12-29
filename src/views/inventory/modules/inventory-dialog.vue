@@ -115,7 +115,7 @@
           </ElSelect>
         </ElFormItem>
 
-        <ElFormItem label="售价（元）" prop="price">
+        <ElFormItem label="成本价（元）" prop="price">
           <ElInputNumber
             v-model="form.price"
             :min="0"
