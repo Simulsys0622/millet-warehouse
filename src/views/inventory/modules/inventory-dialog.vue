@@ -24,7 +24,7 @@
             >
               <div v-if="form.imageUrl" class="image-preview-card">
                 <div class="image-preview">
-                  <img :src="form.imageUrl" alt="商品图片" />
+                  <img :src="form.imageUrl" alt="商品图片" data-preview-image />
                 </div>
                 <div class="image-preview-info">
                   <span class="image-uploaded">图片已上传</span>

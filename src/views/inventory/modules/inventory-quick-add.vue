@@ -78,6 +78,7 @@
               :key="item.imageUrl"
               :src="item.imageUrl"
               :alt="item.name"
+              data-preview-image
               loading="lazy"
               @error="handleImageError"
             />

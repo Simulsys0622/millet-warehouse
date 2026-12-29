@@ -17,6 +17,7 @@
           :key="selectedItem.imageUrl"
           :src="selectedItem.imageUrl"
           :alt="selectedItem.name"
+          data-preview-image
           @error="handleImageError"
         />
       </div>

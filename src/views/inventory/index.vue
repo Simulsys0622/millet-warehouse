@@ -154,6 +154,7 @@
                   :key="row.imageUrl"
                   :src="row.imageUrl"
                   :alt="row.name"
+                  data-preview-image
                   loading="lazy"
                   @error="handleImageError"
                 />
@@ -259,6 +260,7 @@
                   :key="row.imageUrl"
                   :src="row.imageUrl"
                   :alt="row.name"
+                  data-preview-image
                   loading="lazy"
                   @error="handleImageError"
                 />

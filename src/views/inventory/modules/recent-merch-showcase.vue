@@ -29,6 +29,7 @@
             :key="item.imageUrl"
             :src="item.imageUrl"
             :alt="item.name"
+            data-preview-image
             loading="lazy"
             @error="handleImageError"
           />
@@ -79,6 +80,7 @@
             :key="detailItem.imageUrl"
             :src="detailItem.imageUrl"
             :alt="detailItem.name"
+            data-preview-image
             @error="handleImageError"
           />
         </div>

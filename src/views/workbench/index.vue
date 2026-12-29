@@ -214,6 +214,7 @@
                 :key="row.imageUrl"
                 :src="row.imageUrl"
                 :alt="row.itemName"
+                data-preview-image
                 loading="lazy"
                 @error="handleImageError"
               />
