@@ -27,21 +27,35 @@
         />
 
         <!-- 菜单按钮 -->
-        <ArtIconButton
+        <button
           v-if="isLeftMenu && shouldShowMenuButton"
-          icon="ri:menu-2-fill"
-          class="ml-3 max-sm:ml-[7px]"
+          type="button"
+          class="header-icon-btn ml-3 max-sm:ml-[7px]"
+          title="展开 / 收起菜单"
+          aria-label="展开 / 收起菜单"
           @click="visibleMenu"
-        />
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path fill="currentColor" d="M3 4h18v2H3zm0 7h12v2H3zm0 7h18v2H3z" />
+          </svg>
+        </button>
 
         <!-- 刷新按钮 -->
-        <ArtIconButton
+        <button
           v-if="shouldShowRefreshButton"
-          icon="ri:refresh-line"
-          class="!ml-3 refresh-btn max-sm:!hidden"
-          :style="{ marginLeft: !isLeftMenu ? '10px' : '0' }"
-          @click="reload"
-        />
+          type="button"
+          class="header-icon-btn refresh-btn ml-2 max-sm:ml-1"
+          title="刷新页面"
+          aria-label="刷新页面"
+          @click="reload()"
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M5.463 4.433A9.96 9.96 0 0 1 12 2c5.523 0 10 4.477 10 10c0 2.136-.67 4.116-1.81 5.74L17 12h3A8 8 0 0 0 6.46 6.228zm13.074 15.134A9.96 9.96 0 0 1 12 22C6.477 22 2 17.523 2 12c0-2.136.67-4.116 1.81-5.74L7 12H4a8 8 0 0 0 13.54 5.772z"
+            />
+          </svg>
+        </button>
 
         <!-- 快速入口 -->
         <ArtFastEnter v-if="shouldShowFastEnter && width >= headerBarFastEnterMinWidth">
@@ -426,7 +440,35 @@
     }
   }
 
+  /* 顶部栏菜单 / 刷新按钮：使用内联 SVG，避免 Iconify 在线图标加载失败时显示空白 */
+  .header-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    color: var(--art-gray-600);
+    cursor: pointer;
+    background: transparent;
+    border: 0;
+    border-radius: 10px;
+    transition: background-color 0.18s ease;
+  }
+
+  .header-icon-btn:hover {
+    background: var(--art-hover-color, var(--art-gray-100));
+  }
+
+  .header-icon-btn:active {
+    background: var(--art-gray-200);
+  }
+
   /* Hover animation classes */
+  .refresh-btn:hover svg {
+    animation: rotate180 0.5s;
+  }
+
   .refresh-btn:hover :deep(.art-svg-icon) {
     animation: rotate180 0.5s;
   }

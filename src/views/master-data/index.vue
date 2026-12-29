@@ -3,7 +3,7 @@
   <div class="flex flex-col gap-4">
     <header class="flex shrink-0 flex-wrap items-end justify-between gap-3">
       <div>
-        <h2 class="text-[26px] font-bold leading-tight text-g-900">资料管理</h2>
+        <h2 class="text-[22px] font-bold leading-tight text-g-900 sm:text-[26px]">资料管理</h2>
         <p class="mt-1 text-sm text-g-500">
           维护品类、系列和角色字典；新增或改名后会同步到库存页的表单和筛选项。
         </p>

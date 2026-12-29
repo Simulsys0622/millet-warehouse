@@ -70,7 +70,7 @@
     <ElDialog
       v-model="dialogVisible"
       :title="editingId == null ? '新增系列' : '编辑系列'"
-      width="560px"
+      width="min(560px, 94vw)"
       destroy-on-close
     >
       <ElForm ref="formRef" :model="form" :rules="rules" label-position="top">
@@ -97,7 +97,7 @@
     <ElDialog
       v-model="reorderVisible"
       title="调整系列顺序"
-      width="460px"
+      width="min(460px, 94vw)"
       destroy-on-close
       append-to-body
     >

@@ -78,7 +78,7 @@
     <ElDialog
       v-model="dialogVisible"
       :title="editingId == null ? '新增角色' : '编辑角色'"
-      width="480px"
+      width="min(480px, 94vw)"
       destroy-on-close
     >
       <ElForm ref="formRef" :model="form" :rules="rules" label-position="top">

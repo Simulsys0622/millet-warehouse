@@ -61,7 +61,7 @@
     <ElDialog
       v-model="dialogVisible"
       :title="editingId == null ? '新增品类' : '编辑品类'"
-      width="440px"
+      width="min(440px, 94vw)"
       destroy-on-close
     >
       <ElForm ref="formRef" :model="form" :rules="rules" label-position="top">
@@ -83,7 +83,7 @@
     <ElDialog
       v-model="reorderVisible"
       title="调整品类顺序"
-      width="460px"
+      width="min(460px, 94vw)"
       destroy-on-close
       append-to-body
     >

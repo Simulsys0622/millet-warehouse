@@ -696,9 +696,157 @@
     }
   }
 
-  @media (width <= 560px) {
+  @media (width <= 760px) {
+    .merch-page {
+      gap: 12px;
+    }
+
+    .page-heading {
+      align-items: flex-start;
+    }
+
+    .page-title {
+      font-size: 22px;
+    }
+
+    .page-subtitle {
+      font-size: 12px;
+    }
+
+    .page-heading > .el-button {
+      width: 100%;
+      height: 38px;
+      margin-left: 0;
+      border-radius: 10px;
+    }
+
+    .filter-card {
+      gap: 8px;
+      padding: 12px;
+    }
+
+    .filter-main {
+      gap: 8px;
+    }
+
+    .keyword-input {
+      flex: 1 1 100%;
+      width: 100% !important;
+    }
+
+    .filter-select {
+      flex: 1 1 calc(50% - 4px);
+      width: auto !important;
+      min-width: 0;
+    }
+
+    .filter-main .el-button {
+      flex: 1 1 100%;
+      margin-left: 0;
+    }
+
+    .filter-tip {
+      display: none;
+    }
+
+    .merch-list-card {
+      min-height: auto;
+      padding: 14px 10px 12px;
+    }
+
+    .list-toolbar {
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .list-hint {
+      display: none;
+    }
+
     .merch-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .merch-card:hover {
+      border-color: var(--art-gray-200);
+      box-shadow: none;
+      transform: none;
+    }
+
+    .merch-body {
+      padding: 10px;
+    }
+
+    .merch-name {
+      font-size: 13px;
+    }
+
+    .merch-sku {
+      margin-top: 3px;
+      font-size: 10px;
+    }
+
+    .merch-tags {
+      gap: 4px;
+      min-height: 0;
+      margin-top: 6px;
+    }
+
+    .category-pill,
+    .series-tag {
+      padding: 1px 6px;
+      font-size: 10px;
+    }
+
+    .merch-meta {
+      gap: 4px;
+      margin-top: 6px;
+      font-size: 11px;
+    }
+
+    .merch-status {
+      top: 6px;
+      right: 6px;
+      padding: 2px 6px;
+      font-size: 10px;
+    }
+
+    .merch-footer {
+      flex-wrap: wrap;
+      gap: 4px;
+      padding-top: 8px;
+    }
+
+    .merch-price {
+      font-size: 14px;
+    }
+
+    .merch-stock {
+      font-size: 10px;
+    }
+
+    .merch-actions {
+      gap: 0;
+      justify-content: flex-end;
+      width: 100%;
+    }
+
+    .merch-actions .el-button {
+      height: 22px;
+      padding: 0 4px;
+      font-size: 11px;
+    }
+
+    .pagination-row {
+      justify-content: center;
+      padding-top: 12px;
+    }
+
+    .pagination-row :deep(.el-pagination) {
+      flex-wrap: wrap;
+      row-gap: 6px;
+      justify-content: center;
     }
   }
 </style>

@@ -127,7 +127,95 @@
         <span class="table-hint">撤销售出后会自动恢复库存并冲减收入统计</span>
       </div>
 
+      <div v-if="isMobile" class="mobile-sales">
+        <div v-if="items.length" class="mobile-sales-list">
+          <article v-for="row in items" :key="row.id" class="mobile-sale-card">
+            <div class="mobile-sale-head">
+              <div class="goods-cover">
+                <span>{{ getCategoryMeta(row.category).emoji }}</span>
+                <img
+                  v-if="row.imageUrl"
+                  :key="row.imageUrl"
+                  :src="row.imageUrl"
+                  :alt="row.itemName"
+                  loading="lazy"
+                  @error="handleImageError"
+                />
+              </div>
+              <div class="mobile-sale-title">
+                <div class="goods-name" :title="row.itemName">{{ row.itemName }}</div>
+                <div class="goods-sku"
+                  >{{ row.sku }} · {{ row.ip
+                  }}<template v-if="row.role"> · {{ row.role }}</template></div
+                >
+              </div>
+              <div class="mobile-sale-total">
+                <strong>{{ formatMoney(row.totalAmount) }}</strong>
+                <small>实收</small>
+              </div>
+            </div>
+
+            <div class="mobile-sale-tags">
+              <span
+                class="category-pill"
+                :style="{
+                  color: getCategoryMeta(row.category).color,
+                  backgroundColor: getCategoryMeta(row.category).color + '1a'
+                }"
+              >
+                {{ row.category }}
+              </span>
+              <span v-if="row.series" class="mobile-series">{{ row.series }}</span>
+              <span class="mobile-sale-qty"
+                >{{ row.quantity }} 件 × {{ formatMoney(row.unitPrice) }}</span
+              >
+            </div>
+
+            <div class="mobile-sale-grid">
+              <div>
+                <small>成本</small>
+                <span>{{ formatMoney(row.costAmount ?? 0) }}</span>
+              </div>
+              <div>
+                <small>利润</small>
+                <span class="profit-text" :class="{ 'is-loss': (row.profit ?? 0) < 0 }">
+                  {{ formatMoney(row.profit ?? 0) }}
+                </span>
+              </div>
+              <div>
+                <small>渠道 / 买家</small>
+                <span
+                  >{{ row.channel || '—'
+                  }}<template v-if="row.buyer"> · {{ row.buyer }}</template></span
+                >
+              </div>
+              <div>
+                <small>售出时间</small>
+                <span>{{ formatDateTime(row.soldAt) }}</span>
+              </div>
+            </div>
+
+            <div v-if="hasAuth('merch:edit')" class="mobile-sale-actions">
+              <ElButton size="small" plain type="danger" @click="handleUndo(row)"
+                >撤销售出</ElButton
+              >
+            </div>
+          </article>
+        </div>
+        <ElEmpty v-else :image-size="80" description="还没有售出记录" />
+        <div v-if="total > 0" class="mobile-pagination">
+          <ElPagination
+            v-model:current-page="currentPage"
+            v-model:page-size="pageSize"
+            :total="total"
+            layout="total, prev, pager, next"
+            :pager-count="5"
+          />
+        </div>
+      </div>
+
       <ArtTable
+        v-else
         :data="items"
         row-key="id"
         class="sales-table"
@@ -257,6 +345,7 @@
     Wallet
   } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
+  import { useMediaQuery } from '@vueuse/core'
   import type { SalesPageResult, SalesStats, SaleRecord } from '@/types/sales'
   import { getCategoryMeta } from '@/config/inventory'
   import { SALE_CHANNELS } from '@/config/sales'
@@ -270,6 +359,7 @@
 
   const store = useInventoryStore()
   const { hasAuth } = useAuth()
+  const isMobile = useMediaQuery('(max-width: 760px)')
 
   const stats = ref<SalesStats | null>(null)
   const items = ref<SaleRecord[]>([])
@@ -811,18 +901,240 @@
   }
 
   @media (width <= 760px) {
+    .sales-page {
+      gap: 12px;
+    }
+
+    .page-heading {
+      align-items: flex-start;
+    }
+
+    .page-title {
+      font-size: 22px;
+    }
+
+    .page-subtitle {
+      font-size: 12px;
+    }
+
+    .heading-actions {
+      width: 100%;
+    }
+
+    .page-heading > .el-button {
+      width: 100%;
+      height: 38px;
+      margin-left: 0;
+      border-radius: 10px;
+    }
+
     .summary-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .summary-card {
+      gap: 8px;
+      align-items: flex-start;
+      padding: 12px 10px;
+    }
+
+    .summary-icon {
+      width: 34px;
+      height: 34px;
+      font-size: 17px;
+      border-radius: 10px;
+    }
+
+    .summary-label {
+      font-size: 11px;
+    }
+
+    .summary-value {
+      margin-top: 3px;
+      font-size: 18px;
+    }
+
+    .summary-foot {
+      margin-top: 4px;
+      font-size: 11px;
+    }
+
+    .filter-card {
+      gap: 8px;
+      padding: 12px;
+    }
+
+    .filter-main {
+      gap: 8px;
     }
 
     .keyword-input,
     .date-range {
+      flex: 1 1 100%;
       width: 100% !important;
     }
 
     .filter-select {
-      flex: 1 1 140px;
-      width: auto;
+      flex: 1 1 100%;
+      width: 100% !important;
+    }
+
+    .filter-main .el-button {
+      flex: 1 1 100%;
+      margin-left: 0;
+    }
+
+    .filter-tip {
+      display: none;
+    }
+
+    .table-card {
+      padding: 14px 12px 12px;
+    }
+
+    .table-hint {
+      display: none;
+    }
+
+    .mobile-sales-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mobile-sale-card {
+      padding: 12px;
+      background: var(--default-box-color);
+      border: 1px solid var(--art-gray-200);
+      border-radius: 12px;
+    }
+
+    .mobile-sale-head {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .mobile-sale-head .goods-cover {
+      width: 46px;
+      height: 46px;
+    }
+
+    .mobile-sale-title {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mobile-sale-title .goods-name {
+      display: -webkit-box;
+      font-size: 13px;
+      line-height: 1.35;
+      white-space: normal;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .mobile-sale-title .goods-sku {
+      font-size: 11px;
+      white-space: normal;
+    }
+
+    .mobile-sale-total {
+      flex: none;
+      text-align: right;
+    }
+
+    .mobile-sale-total strong {
+      display: block;
+      font-size: 15px;
+      font-weight: 700;
+      color: #18a378;
+    }
+
+    .mobile-sale-total small {
+      font-size: 10px;
+      color: var(--art-gray-400);
+    }
+
+    .mobile-sale-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .mobile-series {
+      padding: 2px 7px;
+      font-size: 11px;
+      color: var(--art-gray-500);
+      background: var(--art-gray-100);
+      border-radius: 999px;
+    }
+
+    .mobile-sale-qty {
+      margin-left: auto;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--art-gray-700);
+    }
+
+    .mobile-sale-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 12px;
+      padding: 10px;
+      margin-top: 10px;
+      background: var(--art-gray-50);
+      border-radius: 10px;
+    }
+
+    .mobile-sale-grid div {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .mobile-sale-grid small {
+      font-size: 10px;
+      color: var(--art-gray-400);
+    }
+
+    .mobile-sale-grid span {
+      overflow: hidden;
+      font-size: 12px;
+      color: var(--art-gray-700);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mobile-sale-grid .profit-text {
+      font-weight: 700;
+      color: #18a378;
+    }
+
+    .mobile-sale-grid .profit-text.is-loss {
+      color: #e56060;
+    }
+
+    .mobile-sale-actions {
+      display: flex;
+      justify-content: flex-end;
+      margin-top: 10px;
+    }
+
+    .mobile-pagination {
+      display: flex;
+      justify-content: center;
+      padding-top: 12px;
+    }
+
+    .mobile-pagination :deep(.el-pagination) {
+      flex-wrap: wrap;
+      row-gap: 6px;
+      justify-content: center;
     }
   }
 </style>

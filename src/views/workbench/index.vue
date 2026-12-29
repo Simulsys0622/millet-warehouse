@@ -156,7 +156,9 @@
                   </span>
                 </div>
               </div>
-              <span class="bar-label">{{ point.date }}</span>
+              <span v-if="index % 2 === 0 || index === trendPoints.length - 1" class="bar-label">{{
+                point.date
+              }}</span>
             </div>
           </div>
           <div v-if="!trendPoints.some((point) => point.amount > 0)" class="chart-empty">
@@ -289,7 +291,7 @@
 
   const barHeight = (amount: number) => {
     if (!chartMax.value || amount <= 0) return '4px'
-    return `${Math.max(4, Math.round((amount / chartMax.value) * 168))}px`
+    return `${Math.max(2, Math.round((amount / chartMax.value) * 100))}%`
   }
 
   const formatCompactMoney = (value: number) => {
@@ -630,6 +632,7 @@
     width: 62%;
     min-width: 6px;
     max-width: 22px;
+    min-height: 4px;
     background: color-mix(in srgb, var(--el-color-primary) 72%, #fff);
     border-radius: 6px 6px 2px 2px;
     transition: background 0.2s ease;
@@ -786,12 +789,109 @@
   }
 
   @media (width <= 760px) {
+    .workbench-page {
+      gap: 12px;
+    }
+
+    .page-heading {
+      align-items: flex-start;
+    }
+
+    .page-title {
+      font-size: 22px;
+    }
+
+    .page-subtitle {
+      font-size: 12px;
+    }
+
+    .heading-actions {
+      gap: 8px;
+      width: 100%;
+    }
+
+    .heading-actions .el-button {
+      flex: 1;
+      height: 38px;
+      margin-left: 0;
+      border-radius: 10px;
+    }
+
     .summary-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .summary-card {
+      gap: 8px;
+      align-items: flex-start;
+      padding: 12px 10px;
+    }
+
+    .summary-icon {
+      width: 34px;
+      height: 34px;
+      font-size: 17px;
+      border-radius: 10px;
+    }
+
+    .summary-label {
+      font-size: 11px;
+    }
+
+    .summary-value {
+      margin-top: 3px;
+      font-size: 18px;
+    }
+
+    .summary-foot {
+      margin-top: 4px;
+      font-size: 11px;
+    }
+
+    .chart-card,
+    .recent-sales-card {
+      padding: 14px 12px;
+    }
+
+    .card-sub {
+      display: none;
+    }
+
+    .chart-bars {
+      gap: 3px;
+      padding-top: 20px;
+    }
+
+    .bar-track {
+      height: 150px;
+    }
+
+    .bar {
+      width: 70%;
+      min-width: 4px;
+    }
+
+    .bar-label {
+      font-size: 9px;
+      transform: scale(0.88);
     }
 
     .bar-value {
       display: none;
+    }
+
+    .chart-empty {
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .sale-name {
+      font-size: 12px;
+    }
+
+    .sale-meta {
+      font-size: 10px;
     }
   }
 </style>

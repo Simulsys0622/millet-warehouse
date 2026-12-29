@@ -65,7 +65,7 @@
 
     <ElDialog
       v-model="detailVisible"
-      width="680px"
+      width="min(680px, 94vw)"
       align-center
       class="recent-detail-dialog"
       title="新增商品信息"
@@ -548,8 +548,46 @@
   }
 
   @media (width <= 760px) {
+    .showcase-card {
+      padding: 14px 12px;
+    }
+
+    .showcase-head {
+      margin-bottom: 10px;
+    }
+
+    .showcase-hint {
+      display: none;
+    }
+
+    .showcase-title {
+      font-size: 15px;
+    }
+
     .showcase-grid {
-      grid-template-columns: 1fr;
+      display: flex;
+      gap: 10px;
+      padding: 0 2px 4px;
+      margin: 0 -2px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .showcase-item {
+      flex: 0 0 78%;
+      max-width: 280px;
+      scroll-snap-align: start;
+    }
+
+    .detail-cover {
+      width: 180px;
+      height: 180px;
+      font-size: 56px;
+    }
+
+    .detail-name {
+      font-size: 16px;
     }
 
     .detail-body {

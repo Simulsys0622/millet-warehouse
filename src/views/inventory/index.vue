@@ -143,7 +143,93 @@
         </div>
       </div>
 
+      <div v-if="isMobile" class="mobile-inventory">
+        <div v-if="store.items.length" class="mobile-inventory-list">
+          <article v-for="row in store.items" :key="row.id" class="mobile-card">
+            <div class="mobile-card-head">
+              <div class="goods-cover">
+                <span>{{ getCategoryMeta(row.category).emoji }}</span>
+                <img
+                  v-if="row.imageUrl"
+                  :key="row.imageUrl"
+                  :src="row.imageUrl"
+                  :alt="row.name"
+                  loading="lazy"
+                  @error="handleImageError"
+                />
+              </div>
+              <div class="goods-info">
+                <div class="goods-name" :title="row.name">{{ row.name }}</div>
+                <div class="goods-sku">{{ row.sku }}</div>
+                <div class="mobile-tags">
+                  <span
+                    class="category-pill"
+                    :style="{
+                      color: getCategoryMeta(row.category).color,
+                      backgroundColor: getCategoryMeta(row.category).color + '1a'
+                    }"
+                  >
+                    {{ row.category }}
+                  </span>
+                  <span class="mobile-role"
+                    >{{ row.ip }}<template v-if="row.role"> · {{ row.role }}</template></span
+                  >
+                </div>
+              </div>
+              <span class="status-badge" :class="{ 'is-off': row.status === 'off_shelf' }">
+                <i></i>{{ getStatusText(row.status) }}
+              </span>
+            </div>
+
+            <div class="mobile-stats">
+              <div>
+                <small>成本价</small>
+                <strong>{{ formatMoney(row.price) }}</strong>
+              </div>
+              <div>
+                <small>库存</small>
+                <strong :class="{ 'is-zero': row.stock <= 0 }">{{ row.stock }} 件</strong>
+              </div>
+            </div>
+
+            <div class="mobile-actions">
+              <ElButton
+                v-if="hasAuth('merch:edit')"
+                size="small"
+                type="success"
+                plain
+                :disabled="row.stock <= 0"
+                @click="openSale(row)"
+                >售出</ElButton
+              >
+              <ElButton
+                v-if="hasAuth('merch:edit')"
+                size="small"
+                type="primary"
+                plain
+                @click="openEdit(row)"
+                >编辑</ElButton
+              >
+              <ElButton size="small" type="danger" plain @click="handleRemoveStock(row)"
+                >移除</ElButton
+              >
+            </div>
+          </article>
+        </div>
+        <ElEmpty v-else :description="tableEmptyText" :image-size="80" />
+        <div v-if="store.inventoryTotal > 0" class="mobile-pagination">
+          <ElPagination
+            v-model:current-page="currentPage"
+            v-model:page-size="pageSize"
+            :total="store.inventoryTotal"
+            layout="total, prev, pager, next"
+            :pager-count="5"
+          />
+        </div>
+      </div>
+
       <ArtTable
+        v-else
         ref="tableRef"
         :data="store.items"
         row-key="id"
@@ -294,6 +380,7 @@
 <script setup lang="ts">
   import { Search, Plus, Download, Goods, Box, Coin, Warning } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
+  import { useMediaQuery } from '@vueuse/core'
   import type {
     InventoryItem,
     InventoryPageQuery,
@@ -315,6 +402,7 @@
   const store = useInventoryStore()
   const router = useRouter()
   const { hasAuth } = useAuth()
+  const isMobile = useMediaQuery('(max-width: 760px)')
   const summary = computed(() => store.inventorySummary)
 
   /* -------------------------------- 搜索与筛选 ------------------------------- */
@@ -957,17 +1045,227 @@
   }
 
   @media (width <= 760px) {
+    .inventory-page {
+      gap: 12px;
+    }
+
+    .page-heading {
+      align-items: flex-start;
+    }
+
+    .page-title {
+      font-size: 22px;
+    }
+
+    .page-subtitle {
+      font-size: 12px;
+    }
+
+    .heading-actions {
+      gap: 8px;
+      width: 100%;
+    }
+
+    .heading-actions .el-button {
+      flex: 1;
+      height: 38px;
+      margin-left: 0;
+      border-radius: 10px;
+    }
+
     .summary-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .summary-card {
+      gap: 8px;
+      align-items: flex-start;
+      padding: 12px 10px;
+    }
+
+    .summary-icon {
+      width: 34px;
+      height: 34px;
+      font-size: 17px;
+      border-radius: 10px;
+    }
+
+    .summary-label {
+      font-size: 11px;
+    }
+
+    .summary-value {
+      margin-top: 3px;
+      font-size: 18px;
+    }
+
+    .summary-foot {
+      margin-top: 4px;
+      font-size: 11px;
+    }
+
+    .filter-card {
+      gap: 8px;
+      padding: 12px;
+    }
+
+    .filter-main {
+      gap: 8px;
     }
 
     .keyword-input {
+      flex: 1 1 100%;
       width: 100%;
     }
 
     .filter-select {
-      flex: 1 1 140px;
-      width: auto;
+      flex: 1 1 calc(50% - 4px);
+      width: auto !important;
+      min-width: 0;
+    }
+
+    .filter-main .el-button {
+      flex: 1 1 100%;
+      margin-left: 0;
+    }
+
+    .filter-tip {
+      display: none;
+    }
+
+    .table-card {
+      padding: 14px 12px 12px;
+    }
+
+    .table-hint {
+      display: none;
+    }
+
+    .mobile-inventory-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mobile-card {
+      padding: 12px;
+      background: var(--default-box-color);
+      border: 1px solid var(--art-gray-200);
+      border-radius: 12px;
+    }
+
+    .mobile-card-head {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .mobile-card-head .goods-cover {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+    }
+
+    .mobile-card-head .goods-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mobile-card-head .goods-name {
+      display: -webkit-box;
+      font-size: 13px;
+      line-height: 1.35;
+      white-space: normal;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .mobile-card-head .goods-sku {
+      font-size: 11px;
+      white-space: normal;
+    }
+
+    .mobile-card-head .status-badge {
+      flex: none;
+      font-size: 11px;
+    }
+
+    .mobile-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    .mobile-tags .category-pill {
+      height: 20px;
+      padding: 0 7px;
+      font-size: 11px;
+    }
+
+    .mobile-role {
+      overflow: hidden;
+      font-size: 11px;
+      color: var(--art-gray-500);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mobile-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      background: var(--art-gray-50);
+      border-radius: 10px;
+    }
+
+    .mobile-stats div {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .mobile-stats small {
+      font-size: 10px;
+      color: var(--art-gray-400);
+    }
+
+    .mobile-stats strong {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--art-gray-900);
+    }
+
+    .mobile-stats strong.is-zero {
+      color: #e8861a;
+    }
+
+    .mobile-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 10px;
+    }
+
+    .mobile-actions .el-button {
+      flex: 1;
+      margin-left: 0;
+    }
+
+    .mobile-pagination {
+      display: flex;
+      justify-content: center;
+      padding-top: 12px;
+    }
+
+    .mobile-pagination :deep(.el-pagination) {
+      flex-wrap: wrap;
+      row-gap: 6px;
+      justify-content: center;
     }
   }
 </style>
