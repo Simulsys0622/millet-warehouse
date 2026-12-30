@@ -8,7 +8,7 @@
       </div>
       <div class="heading-actions">
         <ElButton v-if="hasAuth('merch:add')" :icon="Plus" @click="goAddMerch">新增周边</ElButton>
-        <ElButton v-if="hasAuth('merch:edit')" type="primary" :icon="Money" @click="openSaleDialog">
+        <ElButton v-if="hasAuth('sales:edit')" type="primary" :icon="Money" @click="openSaleDialog">
           记录售出
         </ElButton>
       </div>

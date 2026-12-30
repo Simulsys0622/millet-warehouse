@@ -54,7 +54,8 @@ export const useMenuStore = defineStore('menuStore', () => {
    */
   const setMenuList = (list: AppRouteRecord[]) => {
     menuList.value = list
-    setHomePath(HOME_PAGE_PATH || getFirstMenuPath(list))
+    const fallback = list.some((item) => item.name === 'Profile') ? '/profile' : '/'
+    setHomePath(HOME_PAGE_PATH || getFirstMenuPath(list) || fallback)
   }
 
   /**

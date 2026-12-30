@@ -6,7 +6,7 @@
         <h2 class="page-title">销售记录</h2>
         <p class="page-subtitle">每一笔售出都会自动扣减库存并计入收入，撤销后自动恢复库存</p>
       </div>
-      <ElButton v-if="hasAuth('merch:edit')" type="primary" :icon="Plus" @click="openSaleDialog">
+      <ElButton v-if="hasAuth('sales:edit')" type="primary" :icon="Plus" @click="openSaleDialog">
         记录售出
       </ElButton>
     </header>
@@ -196,7 +196,7 @@
               </div>
             </div>
 
-            <div v-if="hasAuth('merch:edit')" class="mobile-sale-actions">
+            <div v-if="hasAuth('sales:edit')" class="mobile-sale-actions">
               <ElButton size="small" plain type="danger" @click="handleUndo(row)"
                 >撤销售出</ElButton
               >
@@ -323,7 +323,7 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn v-if="hasAuth('merch:edit')" label="操作" width="90" fixed="right">
+        <ElTableColumn v-if="hasAuth('sales:edit')" label="操作" width="90" fixed="right">
           <template #default="{ row }">
             <ElButton link type="danger" size="small" @click="handleUndo(row)">撤销</ElButton>
           </template>

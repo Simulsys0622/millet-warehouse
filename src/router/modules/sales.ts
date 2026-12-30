@@ -7,6 +7,7 @@ export const salesRoutes: AppRouteRecord = {
   component: '/sales/index',
   meta: {
     title: '销售记录',
-    icon: 'ri:money-cny-circle-line'
+    icon: 'ri:money-cny-circle-line',
+    menuPermission: 'menu:sales'
   }
 }

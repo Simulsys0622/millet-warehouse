@@ -7,6 +7,7 @@ export const workbenchRoutes: AppRouteRecord = {
   component: '/workbench/index',
   meta: {
     title: '工作台',
-    icon: 'ri:dashboard-3-line'
+    icon: 'ri:dashboard-3-line',
+    menuPermission: 'menu:workbench'
   }
 }

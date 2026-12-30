@@ -6,6 +6,7 @@ export interface ManagedRole {
   name: string
   description: string
   permissions: string[]
+  menus: string[]
   userCount: number
   builtin: boolean
   isSuper: boolean
@@ -14,6 +15,7 @@ export interface ManagedRole {
 
 export interface ManagedRoleListResult {
   permissions: string[]
+  menus: string[]
   roles: ManagedRole[]
 }
 
@@ -22,12 +24,14 @@ export interface CreateRoleParams {
   code?: string
   description?: string
   permissions: string[]
+  menus: string[]
 }
 
 export interface UpdateRoleParams {
   name?: string
   description?: string
   permissions?: string[]
+  menus?: string[]
 }
 
 export function fetchManagedRoles() {

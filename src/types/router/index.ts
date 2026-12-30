@@ -54,6 +54,8 @@ export interface RouteMeta extends Record<string | number | symbol, unknown> {
   isFirstLevel?: boolean
   /** 角色权限 */
   roles?: string[]
+  /** 菜单栏权限标识（控制侧边栏菜单与页面访问） */
+  menuPermission?: string
   /** 是否固定标签页 */
   fixedTab?: boolean
   /** 激活菜单路径 */

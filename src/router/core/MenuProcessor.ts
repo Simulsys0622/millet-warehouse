@@ -42,15 +42,14 @@ export class MenuProcessor {
   private async processFrontendMenu(): Promise<AppRouteRecord[]> {
     const userStore = useUserStore()
     const roles = userStore.info?.roles
+    const menus = userStore.info?.menus
 
-    let menuList = [...asyncRoutes]
+    const menuList = [...asyncRoutes]
 
-    // 根据角色过滤菜单
-    if (roles && roles.length > 0) {
-      menuList = this.filterMenuByRoles(menuList, roles)
-    }
+    // 按菜单栏权限和角色限制过滤菜单
+    const filtered = this.filterMenuByAccess(menuList, roles, menus)
 
-    return this.filterEmptyMenus(menuList)
+    return this.filterEmptyMenus(filtered)
   }
 
   /**
@@ -62,17 +61,23 @@ export class MenuProcessor {
   }
 
   /**
-   * 根据角色过滤菜单
+   * 根据菜单栏权限和角色过滤菜单
    */
-  private filterMenuByRoles(menu: AppRouteRecord[], roles: string[]): AppRouteRecord[] {
+  private filterMenuByAccess(
+    menu: AppRouteRecord[],
+    roles: string[] | undefined,
+    menus: string[] | undefined
+  ): AppRouteRecord[] {
     return menu.reduce((acc: AppRouteRecord[], item) => {
       const itemRoles = item.meta?.roles
-      const hasPermission = !itemRoles || itemRoles.some((role) => roles?.includes(role))
+      const hasRole = !itemRoles || itemRoles.some((role) => roles?.includes(role))
+      const requiredMenu = item.meta?.menuPermission as string | undefined
+      const hasMenu = !requiredMenu || !Array.isArray(menus) || menus.includes(requiredMenu)
 
-      if (hasPermission) {
+      if (hasRole && hasMenu) {
         const filteredItem = { ...item }
         if (filteredItem.children?.length) {
-          filteredItem.children = this.filterMenuByRoles(filteredItem.children, roles)
+          filteredItem.children = this.filterMenuByAccess(filteredItem.children, roles, menus)
         }
         acc.push(filteredItem)
       }

@@ -11,6 +11,7 @@ export const inventoryRoutes: AppRouteRecord = {
   component: '/inventory/index',
   meta: {
     title: '库存管理',
-    icon: 'ri:archive-drawer-line'
+    icon: 'ri:archive-drawer-line',
+    menuPermission: 'menu:inventory'
   }
 }

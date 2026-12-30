@@ -529,7 +529,7 @@
     background: color-mix(in srgb, var(--el-color-primary) 3%, transparent);
   }
 
-  .col-actions {
+  .user-table th.col-actions {
     width: 120px;
   }
 
@@ -688,6 +688,10 @@
   .row-actions {
     display: flex;
     gap: 4px;
+  }
+
+  .row-actions .el-button {
+    margin-left: 0;
   }
 
   .form-hint {

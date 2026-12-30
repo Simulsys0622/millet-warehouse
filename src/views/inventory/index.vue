@@ -8,7 +8,13 @@
       </div>
       <div class="heading-actions">
         <ElButton v-if="hasAuth('merch:add')" :icon="Plus" @click="goAddMerch">新增周边</ElButton>
-        <ElButton type="primary" :icon="Download" class="add-btn" @click="quickVisible = true">
+        <ElButton
+          v-if="hasAuth('inventory:edit')"
+          type="primary"
+          :icon="Download"
+          class="add-btn"
+          @click="quickVisible = true"
+        >
           快速入库
         </ElButton>
       </div>
@@ -130,7 +136,7 @@
         </div>
         <div class="table-toolbar-right">
           <ElButton
-            v-if="selectedRows.length"
+            v-if="selectedRows.length && hasAuth('inventory:edit')"
             type="danger"
             plain
             size="small"
@@ -195,7 +201,7 @@
 
             <div class="mobile-actions">
               <ElButton
-                v-if="hasAuth('merch:edit')"
+                v-if="hasAuth('sales:edit')"
                 size="small"
                 type="success"
                 plain
@@ -204,14 +210,19 @@
                 >售出</ElButton
               >
               <ElButton
-                v-if="hasAuth('merch:edit')"
+                v-if="hasAuth('inventory:edit')"
                 size="small"
                 type="primary"
                 plain
                 @click="openEdit(row)"
                 >编辑</ElButton
               >
-              <ElButton size="small" type="danger" plain @click="handleRemoveStock(row)"
+              <ElButton
+                v-if="hasAuth('inventory:edit')"
+                size="small"
+                type="danger"
+                plain
+                @click="handleRemoveStock(row)"
                 >移除</ElButton
               >
             </div>
@@ -344,7 +355,7 @@
         <ElTableColumn label="操作" width="190" fixed="right">
           <template #default="{ row }">
             <ElButton
-              v-if="hasAuth('merch:edit')"
+              v-if="hasAuth('sales:edit')"
               link
               type="success"
               size="small"
@@ -353,14 +364,19 @@
               >售出</ElButton
             >
             <ElButton
-              v-if="hasAuth('merch:edit')"
+              v-if="hasAuth('inventory:edit')"
               link
               type="primary"
               size="small"
               @click="openEdit(row)"
               >编辑</ElButton
             >
-            <ElButton link type="danger" size="small" @click="handleRemoveStock(row)"
+            <ElButton
+              v-if="hasAuth('inventory:edit')"
+              link
+              type="danger"
+              size="small"
+              @click="handleRemoveStock(row)"
               >移除</ElButton
             >
           </template>

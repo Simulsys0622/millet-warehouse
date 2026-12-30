@@ -5,85 +5,81 @@
       <div>
         <h2 class="page-title">角色管理</h2>
         <p class="page-subtitle">
-          配置每个角色拥有的操作权限；账号在「用户管理」中分配角色后即获得对应权限
+          配置每个角色拥有的菜单栏与操作权限；账号在「用户管理」中分配角色后即获得对应权限
         </p>
       </div>
-      <div class="heading-actions">
-        <ElButton :icon="Refresh" :loading="loading" @click="loadRoles">刷新</ElButton>
-        <ElButton type="primary" :icon="Plus" @click="openCreate">新增角色</ElButton>
-      </div>
+      <ElButton type="primary" :icon="Plus" @click="openCreate">新建角色</ElButton>
     </header>
 
-    <div class="role-summary">
-      <span class="summary-text">共 {{ roles.length }} 个角色</span>
-      <span class="summary-dot">·</span>
-      <span>内置 {{ builtinCount }} 个</span>
-      <span class="summary-dot">·</span>
-      <span>自定义 {{ customCount }} 个</span>
-    </div>
+    <div class="art-card table-card">
+      <div v-if="loading && !roles.length" class="loading-placeholder">角色加载中…</div>
 
-    <div v-loading="loading" class="role-grid">
-      <ElEmpty
-        v-if="!loading && roles.length === 0"
-        class="role-empty"
-        description="暂无角色"
-        :image-size="88"
-      />
-
-      <article v-for="role in roles" :key="role.id" class="art-card role-card">
-        <div class="role-head">
-          <div class="role-main">
-            <div class="role-icon" :class="roleIconClass(role)">
-              <ElIcon><Lock /></ElIcon>
-            </div>
-            <div class="role-info">
-              <div class="role-title">
-                <span class="role-name">{{ role.name }}</span>
-                <span v-if="role.builtin" class="builtin-tag">内置</span>
-                <span v-if="role.isSuper" class="super-tag">固定全部权限</span>
-              </div>
-              <div class="role-code">{{ role.code }}</div>
-            </div>
-          </div>
-          <span class="role-users">{{ role.userCount }} 个账号</span>
+      <template v-else-if="roles.length">
+        <div class="table-scroll">
+          <table class="role-table">
+            <thead>
+              <tr>
+                <th class="col-name">角色名称</th>
+                <th class="col-code">角色编码</th>
+                <th>角色描述</th>
+                <th class="col-actions">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="role in pagedRoles" :key="role.id">
+                <td>
+                  <div class="role-name-cell">
+                    <span class="role-name">{{ role.name }}</span>
+                    <ElIcon v-if="role.builtin" class="role-lock"><Lock /></ElIcon>
+                  </div>
+                </td>
+                <td>
+                  <span class="cell-text">{{ role.code }}</span>
+                </td>
+                <td>
+                  <span class="desc-text" :title="role.description">{{
+                    role.description || '—'
+                  }}</span>
+                </td>
+                <td>
+                  <div class="row-actions">
+                    <ElButton link type="primary" size="small" @click="openEdit(role)"
+                      >权限</ElButton
+                    >
+                    <ElButton
+                      link
+                      type="danger"
+                      size="small"
+                      :disabled="role.builtin"
+                      @click="handleDelete(role)"
+                      >删除</ElButton
+                    >
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
-        <p class="role-desc">{{ role.description || '暂无角色描述' }}</p>
-
-        <div class="role-permissions">
-          <template v-if="role.permissions.length">
-            <span
-              v-for="key in role.permissions"
-              :key="key"
-              class="permission-chip"
-              :class="{ 'is-all': role.isSuper }"
-            >
-              {{ permissionLabelMap[key] || key }}
-            </span>
-          </template>
-          <span v-else class="permission-chip is-readonly">只读访问（无操作权限）</span>
+        <div class="pagination-row">
+          <ElPagination
+            v-model:current-page="currentPage"
+            v-model:page-size="pageSize"
+            :total="roles.length"
+            :page-sizes="[10, 20, 50]"
+            layout="prev, pager, next, sizes, jumper, total"
+            background
+          />
         </div>
+      </template>
 
-        <div class="role-footer">
-          <div class="role-actions">
-            <ElButton link type="primary" size="small" @click="openEdit(role)">编辑</ElButton>
-            <ElButton
-              link
-              type="danger"
-              size="small"
-              :disabled="role.builtin"
-              @click="handleDelete(role)"
-              >删除</ElButton
-            >
-          </div>
-        </div>
-      </article>
+      <ElEmpty v-else description="暂无角色" :image-size="88" />
     </div>
 
     <ElDialog
       v-model="dialogVisible"
       :title="dialogMode === 'add' ? '新增角色' : '编辑角色'"
-      width="min(680px, 94vw)"
+      width="min(740px, 94vw)"
       align-center
       destroy-on-close
       :close-on-click-modal="false"
@@ -118,32 +114,109 @@
           />
         </ElFormItem>
 
-        <ElFormItem label="操作权限">
-          <div class="permission-dialog">
+        <ElFormItem label="功能权限">
+          <div class="permission-panel">
             <div v-if="editingSuper" class="super-hint">
-              超级管理员固定拥有全部权限，不能取消。
+              超级管理员固定拥有全部菜单与操作权限，不能取消。
             </div>
-            <section v-for="group in permissionGroups" :key="group.key" class="permission-group">
-              <div class="group-head">
-                <span class="group-title">{{ group.title }}</span>
-                <span class="group-hint">{{ group.hint }}</span>
-              </div>
-              <ElCheckboxGroup
-                v-model="form.permissions"
-                :disabled="editingSuper"
-                class="permission-grid"
-              >
-                <ElCheckbox
-                  v-for="item in group.items"
-                  :key="item.key"
-                  :value="item.key"
-                  class="permission-item"
+            <div class="panel-toolbar">
+              <span class="panel-count">
+                菜单 <strong>{{ form.menus.length }}</strong> / {{ allMenuPermissionKeys.length }} ·
+                操作 <strong>{{ form.permissions.length }}</strong> /
+                {{ allPermissionKeys.length }}
+              </span>
+              <div class="panel-actions">
+                <ElButton
+                  link
+                  type="primary"
+                  size="small"
+                  :disabled="editingSuper"
+                  @click="selectAllPermissions"
+                  >全选</ElButton
                 >
-                  <span class="perm-label">{{ item.label }}</span>
-                  <span class="perm-desc">{{ item.desc }}</span>
-                </ElCheckbox>
-              </ElCheckboxGroup>
-            </section>
+                <ElButton
+                  link
+                  type="info"
+                  size="small"
+                  :disabled="editingSuper"
+                  @click="clearPermissions"
+                  >清空</ElButton
+                >
+                <ElButton link size="small" @click="toggleExpandAll">
+                  {{ allExpanded ? '全部收起' : '全部展开' }}
+                </ElButton>
+              </div>
+            </div>
+
+            <div class="permission-tree">
+              <div
+                v-for="node in permissionMenuNodes"
+                :key="node.key"
+                class="tree-node"
+                :class="{ 'is-expanded': expandedMenus.includes(node.key) }"
+              >
+                <div
+                  class="tree-menu-row"
+                  :class="{ 'is-expandable': node.actions.length > 0 }"
+                  :title="node.desc"
+                  @click="handleMenuRowClick($event, node)"
+                >
+                  <button
+                    type="button"
+                    class="tree-toggle"
+                    :class="{ 'is-placeholder': !node.actions.length }"
+                    :disabled="!node.actions.length"
+                    @click.stop="toggleMenuExpand(node.key)"
+                  >
+                    <ElIcon v-if="node.actions.length"><ArrowRight /></ElIcon>
+                  </button>
+                  <ElCheckbox
+                    :model-value="form.menus.includes(node.key)"
+                    :disabled="editingSuper"
+                    class="tree-menu-check"
+                    @change="(checked) => toggleMenu(node, !!checked)"
+                  >
+                    {{ node.label }}
+                  </ElCheckbox>
+                  <span class="tree-menu-spacer"></span>
+                  <div v-if="node.actions.length" class="tree-menu-side">
+                    <span class="action-count"
+                      >{{ selectedActionCount(node) }}/{{ node.actions.length }}</span
+                    >
+                    <ElCheckbox
+                      :model-value="isMenuAllSelected(node)"
+                      :indeterminate="isMenuIndeterminate(node)"
+                      :disabled="editingSuper"
+                      @change="(checked) => toggleMenuActions(node, !!checked)"
+                    >
+                      全选
+                    </ElCheckbox>
+                  </div>
+                </div>
+
+                <div
+                  v-if="node.actions.length && expandedMenus.includes(node.key)"
+                  class="tree-children"
+                >
+                  <ElCheckboxGroup
+                    :model-value="selectedActionKeys(node)"
+                    :disabled="editingSuper"
+                    class="tree-action-list"
+                    @change="(keys) => handleActionChange(node, keys)"
+                  >
+                    <ElCheckbox
+                      v-for="action in node.actions"
+                      :key="action.key"
+                      :value="action.key"
+                      :title="action.desc"
+                      class="tree-action-item"
+                    >
+                      {{ action.label }}
+                    </ElCheckbox>
+                  </ElCheckboxGroup>
+                </div>
+              </div>
+            </div>
           </div>
         </ElFormItem>
       </ElForm>
@@ -159,7 +232,7 @@
 </template>
 
 <script setup lang="ts">
-  import { Lock, Plus, Refresh } from '@element-plus/icons-vue'
+  import { ArrowRight, Lock, Plus } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
   import {
     createManagedRole,
@@ -170,9 +243,12 @@
   } from '@/api/roles'
   import { fetchGetUserInfo } from '@/api/auth'
   import {
+    allMenuPermissionKeys,
+    allPermissionKeys,
+    normalizeMenuKeys,
     normalizePermissionKeys,
-    permissionGroups,
-    permissionLabelMap
+    permissionMenuNodes,
+    type PermissionMenuNode
   } from '@/config/permissions'
   import { useUserStore } from '@/store/modules/user'
 
@@ -183,21 +259,25 @@
   const saving = ref(false)
   const roles = ref<ManagedRole[]>([])
 
-  const builtinCount = computed(() => roles.value.filter((role) => role.builtin).length)
-  const customCount = computed(() => roles.value.filter((role) => !role.builtin).length)
+  const currentPage = ref(1)
+  const pageSize = ref(10)
 
-  const roleIconClass = (role: ManagedRole) => {
-    if (role.isSuper) return 'is-super'
-    if (role.code === 'R_ADMIN') return 'is-admin'
-    if (role.code === 'R_USER') return 'is-user'
-    return 'is-custom'
-  }
+  const pagedRoles = computed(() => {
+    const start = (currentPage.value - 1) * pageSize.value
+    return roles.value.slice(start, start + pageSize.value)
+  })
+
+  watch(pageSize, () => {
+    currentPage.value = 1
+  })
 
   const loadRoles = async () => {
     loading.value = true
     try {
       const result = await fetchManagedRoles()
       roles.value = result.roles
+      const maxPage = Math.max(1, Math.ceil(result.roles.length / pageSize.value))
+      if (currentPage.value > maxPage) currentPage.value = maxPage
     } catch {
       // 错误提示由请求拦截器统一处理
     } finally {
@@ -225,12 +305,113 @@
     name: '',
     code: '',
     description: '',
-    permissions: [] as string[]
+    permissions: [] as string[],
+    menus: [] as string[]
   })
 
   const editingSuper = computed(
     () => dialogMode.value === 'edit' && editingRole.value?.isSuper === true
   )
+
+  /* --------------------------------- 权限树 --------------------------------- */
+
+  const expandedMenus = ref<string[]>([])
+
+  const actionMenus = permissionMenuNodes.filter((node) => node.actions.length > 0)
+
+  const allExpanded = computed(
+    () =>
+      actionMenus.length > 0 && actionMenus.every((node) => expandedMenus.value.includes(node.key))
+  )
+
+  const defaultExpandedMenus = () => {
+    expandedMenus.value = actionMenus.map((node) => node.key)
+  }
+
+  const toggleMenuExpand = (key: string) => {
+    expandedMenus.value = expandedMenus.value.includes(key)
+      ? expandedMenus.value.filter((item) => item !== key)
+      : [...expandedMenus.value, key]
+  }
+
+  const handleMenuRowClick = (event: MouseEvent, node: PermissionMenuNode) => {
+    if (!node.actions.length) return
+    const target = event.target as HTMLElement | null
+    if (target?.closest('.el-checkbox')) return
+    toggleMenuExpand(node.key)
+  }
+
+  const toggleExpandAll = () => {
+    expandedMenus.value = allExpanded.value ? [] : actionMenus.map((node) => node.key)
+  }
+
+  const nodeActionKeys = (node: PermissionMenuNode) => node.actions.map((action) => action.key)
+
+  const selectedActionKeys = (node: PermissionMenuNode) =>
+    normalizePermissionKeys(form.permissions).filter((key) =>
+      node.actions.some((action) => action.key === key)
+    )
+
+  const selectedActionCount = (node: PermissionMenuNode) => selectedActionKeys(node).length
+
+  const isMenuAllSelected = (node: PermissionMenuNode) =>
+    node.actions.length > 0 && selectedActionCount(node) === node.actions.length
+
+  const isMenuIndeterminate = (node: PermissionMenuNode) => {
+    const count = selectedActionCount(node)
+    return count > 0 && count < node.actions.length
+  }
+
+  const ensureMenuSelected = (key: string) => {
+    if (!form.menus.includes(key)) form.menus = normalizeMenuKeys([...form.menus, key])
+  }
+
+  const toggleMenu = (node: PermissionMenuNode, checked: boolean) => {
+    if (editingSuper.value) return
+    if (checked) {
+      ensureMenuSelected(node.key)
+      return
+    }
+    form.menus = form.menus.filter((key) => key !== node.key)
+    const keys = new Set(nodeActionKeys(node))
+    form.permissions = form.permissions.filter((key) => !keys.has(key))
+  }
+
+  const toggleMenuActions = (node: PermissionMenuNode, checked: boolean) => {
+    if (editingSuper.value) return
+    const keys = nodeActionKeys(node)
+    if (checked) {
+      ensureMenuSelected(node.key)
+      form.permissions = normalizePermissionKeys([...form.permissions, ...keys])
+      return
+    }
+    const keySet = new Set(keys)
+    form.permissions = form.permissions.filter((key) => !keySet.has(key))
+  }
+
+  const handleActionChange = (
+    node: PermissionMenuNode,
+    values: Array<string | number | boolean>
+  ) => {
+    if (editingSuper.value) return
+    const selected = values.filter((value): value is string => typeof value === 'string')
+    const nodeKeys = new Set(nodeActionKeys(node))
+    const rest = form.permissions.filter((key) => !nodeKeys.has(key))
+    form.permissions = normalizePermissionKeys([...rest, ...selected])
+    if (selected.length > 0) ensureMenuSelected(node.key)
+  }
+
+  const selectAllPermissions = () => {
+    if (editingSuper.value) return
+    form.menus = [...allMenuPermissionKeys]
+    form.permissions = [...allPermissionKeys]
+  }
+
+  const clearPermissions = () => {
+    if (editingSuper.value) return
+    form.menus = []
+    form.permissions = []
+  }
 
   const formRules = computed<FormRules>(() => ({
     name: [
@@ -262,6 +443,8 @@
     form.code = ''
     form.description = ''
     form.permissions = []
+    form.menus = []
+    defaultExpandedMenus()
     dialogVisible.value = true
   }
 
@@ -272,6 +455,8 @@
     form.code = role.code
     form.description = role.description
     form.permissions = [...role.permissions]
+    form.menus = [...role.menus]
+    defaultExpandedMenus()
     dialogVisible.value = true
   }
 
@@ -285,7 +470,8 @@
           name: form.name.trim(),
           code: form.code.trim() || undefined,
           description: form.description.trim(),
-          permissions: normalizePermissionKeys(form.permissions)
+          permissions: normalizePermissionKeys(form.permissions),
+          menus: normalizeMenuKeys(form.menus)
         })
         ElMessage.success('角色已新增')
       } else if (editingRole.value) {
@@ -294,7 +480,8 @@
           description: form.description.trim(),
           permissions: editingRole.value.isSuper
             ? undefined
-            : normalizePermissionKeys(form.permissions)
+            : normalizePermissionKeys(form.permissions),
+          menus: editingRole.value.isSuper ? undefined : normalizeMenuKeys(form.menus)
         })
         ElMessage.success('角色已更新')
       }
@@ -338,7 +525,7 @@
   .roles-page {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
   }
 
   .page-heading {
@@ -363,193 +550,119 @@
     color: var(--art-gray-500);
   }
 
-  .heading-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+  .table-card {
+    padding: 16px 20px 14px;
   }
 
-  .role-summary {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    padding: 0 2px;
+  .loading-placeholder {
+    padding: 42px 0;
     font-size: 13px;
-    color: var(--art-gray-500);
+    color: var(--art-gray-400);
+    text-align: center;
   }
 
-  .summary-text {
+  .table-scroll {
+    overflow-x: auto;
+  }
+
+  .role-table {
+    width: 100%;
+    min-width: 720px;
+    border-collapse: collapse;
+  }
+
+  .role-table th {
+    padding: 10px 12px;
+    font-size: 12px;
     font-weight: 600;
+    color: var(--art-gray-500);
+    text-align: left;
+    white-space: nowrap;
+    background: var(--art-gray-50);
+  }
+
+  .role-table th:first-child {
+    border-radius: 8px 0 0 8px;
+  }
+
+  .role-table th:last-child {
+    border-radius: 0 8px 8px 0;
+  }
+
+  .role-table th.col-name {
+    width: 240px;
+  }
+
+  .role-table th.col-code {
+    width: 180px;
+  }
+
+  .role-table th.col-actions {
+    width: 120px;
+  }
+
+  .role-table td {
+    padding: 14px 12px;
+    font-size: 13px;
     color: var(--art-gray-700);
+    vertical-align: middle;
+    border-bottom: 1px solid var(--art-gray-100);
   }
 
-  .summary-dot {
-    color: var(--art-gray-300);
+  .role-table tbody tr:last-child td {
+    border-bottom: none;
   }
 
-  .role-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-    min-height: 180px;
+  .role-table tbody tr:hover td {
+    background: color-mix(in srgb, var(--el-color-primary) 3%, transparent);
   }
 
-  .role-empty {
-    grid-column: 1 / -1;
-  }
-
-  .role-card {
+  .role-name-cell {
     display: flex;
-    flex-direction: column;
-    padding: 18px 20px 14px;
-  }
-
-  .role-head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px 16px;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .role-main {
-    display: flex;
-    gap: 12px;
-    align-items: center;
-    min-width: 0;
-  }
-
-  .role-icon {
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    width: 42px;
-    height: 42px;
-    font-size: 20px;
-    border-radius: 13px;
-  }
-
-  .role-icon.is-super {
-    color: #6549d8;
-    background: rgb(116 88 232 / 13%);
-  }
-
-  .role-icon.is-admin {
-    color: #1d74c9;
-    background: rgb(60 154 232 / 14%);
-  }
-
-  .role-icon.is-user {
-    color: #168a67;
-    background: rgb(24 163 120 / 13%);
-  }
-
-  .role-icon.is-custom {
-    color: #b26a00;
-    background: rgb(232 134 26 / 15%);
-  }
-
-  .role-info {
-    min-width: 0;
-  }
-
-  .role-title {
-    display: flex;
-    flex-wrap: wrap;
     gap: 6px;
     align-items: center;
   }
 
   .role-name {
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--art-gray-900);
   }
 
-  .builtin-tag,
-  .super-tag {
-    display: inline-flex;
-    align-items: center;
-    height: 20px;
-    padding: 0 7px;
-    font-size: 11px;
-    border-radius: 999px;
-  }
-
-  .builtin-tag {
-    color: var(--art-gray-500);
-    background: var(--art-gray-100);
-  }
-
-  .super-tag {
-    color: #6549d8;
-    background: rgb(116 88 232 / 12%);
-  }
-
-  .role-code {
-    margin-top: 4px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 12px;
-    color: var(--art-gray-400);
-  }
-
-  .role-users {
-    flex: none;
-    font-size: 12px;
-    color: var(--art-gray-400);
-  }
-
-  .role-desc {
-    min-height: 20px;
-    margin: 12px 0 10px;
+  .role-lock {
     font-size: 13px;
-    line-height: 1.6;
+    color: var(--art-gray-400);
+  }
+
+  .cell-text {
+    font-size: 13px;
+    color: var(--art-gray-600);
+    white-space: nowrap;
+  }
+
+  .desc-text {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 13px;
     color: var(--art-gray-500);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
-  .role-permissions {
-    display: flex;
-    flex: 1;
-    flex-wrap: wrap;
-    gap: 6px;
-    align-content: flex-start;
-  }
-
-  .permission-chip {
-    display: inline-flex;
-    align-items: center;
-    min-height: 24px;
-    padding: 2px 9px;
-    font-size: 12px;
-    color: #1d74c9;
-    background: rgb(60 154 232 / 11%);
-    border-radius: 999px;
-  }
-
-  .permission-chip.is-all {
-    color: #6549d8;
-    background: rgb(116 88 232 / 11%);
-  }
-
-  .permission-chip.is-readonly {
-    color: var(--art-gray-500);
-    background: var(--art-gray-100);
-  }
-
-  .role-footer {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    justify-content: flex-end;
-    padding-top: 10px;
-    margin-top: 12px;
-    border-top: 1px solid var(--art-gray-200);
-  }
-
-  .role-actions {
+  .row-actions {
     display: flex;
     gap: 4px;
+  }
+
+  .row-actions .el-button {
+    margin-left: 0;
+  }
+
+  .pagination-row {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 14px;
   }
 
   .form-row {
@@ -558,106 +671,209 @@
     gap: 12px;
   }
 
-  .permission-dialog {
+  .permission-panel {
     width: 100%;
-    padding: 12px;
-    background: var(--art-gray-50);
-    border: 1px solid var(--art-gray-200);
-    border-radius: 12px;
   }
 
   .super-hint {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
     font-size: 12px;
     color: #6549d8;
   }
 
-  .permission-group + .permission-group {
-    margin-top: 12px;
-  }
-
-  .group-head {
+  .panel-toolbar {
     display: flex;
     flex-wrap: wrap;
-    gap: 6px 10px;
-    align-items: baseline;
-    margin-bottom: 8px;
+    gap: 8px 12px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
   }
 
-  .group-title {
+  .panel-count {
+    font-size: 12px;
+    color: var(--art-gray-500);
+  }
+
+  .panel-count strong {
+    font-weight: 600;
+    color: var(--el-color-primary);
+  }
+
+  .panel-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    align-items: center;
+    margin-left: auto;
+  }
+
+  .panel-actions .el-button {
+    margin-left: 0;
+  }
+
+  .permission-tree {
+    max-height: 360px;
+    overflow-y: auto;
+  }
+
+  .tree-node + .tree-node {
+    border-top: 1px solid var(--art-gray-100);
+  }
+
+  .tree-menu-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+    padding: 6px 10px;
+  }
+
+  .tree-menu-row.is-expandable {
+    cursor: pointer;
+  }
+
+  .tree-menu-row:hover {
+    background: color-mix(in srgb, var(--el-color-primary) 3%, transparent);
+  }
+
+  .tree-toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    color: var(--art-gray-400);
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
+    transition:
+      color 0.2s ease,
+      background-color 0.2s ease;
+  }
+
+  .tree-toggle:hover:not(:disabled) {
+    color: var(--el-color-primary);
+    background: color-mix(in srgb, var(--el-color-primary) 10%, transparent);
+  }
+
+  .tree-toggle:disabled,
+  .tree-toggle.is-placeholder {
+    visibility: hidden;
+  }
+
+  .tree-toggle .el-icon {
+    transition: transform 0.2s ease;
+  }
+
+  .tree-node.is-expanded .tree-toggle .el-icon {
+    transform: rotate(90deg);
+  }
+
+  .tree-menu-check {
+    flex: none;
+    height: auto;
+    margin-right: 0;
+  }
+
+  .tree-menu-check :deep(.el-checkbox__label) {
+    padding-left: 8px;
     font-size: 13px;
     font-weight: 600;
     color: var(--art-gray-800);
   }
 
-  .group-hint {
+  .tree-menu-check.is-checked :deep(.el-checkbox__label) {
+    color: var(--el-color-primary);
+  }
+
+  .tree-menu-spacer {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .tree-menu-side {
+    display: flex;
+    flex: none;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .action-count {
     font-size: 12px;
     color: var(--art-gray-400);
   }
 
-  .permission-grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 8px;
-    width: 100%;
-  }
-
-  .permission-grid :deep(.el-checkbox) {
-    display: flex;
-    align-items: flex-start;
-    width: 100%;
+  .tree-menu-side :deep(.el-checkbox) {
     height: auto;
-    padding: 9px 11px;
     margin-right: 0;
-    white-space: normal;
-    background: var(--default-box-color);
-    border: 1px solid var(--art-gray-200);
-    border-radius: 10px;
   }
 
-  .permission-grid :deep(.el-checkbox.is-checked) {
-    background: color-mix(in srgb, var(--el-color-primary) 6%, var(--default-box-color));
-    border-color: color-mix(in srgb, var(--el-color-primary) 45%, var(--art-gray-200));
+  .tree-menu-side :deep(.el-checkbox__label) {
+    padding-left: 6px;
+    font-size: 12px;
+    color: var(--art-gray-500);
   }
 
-  .permission-grid :deep(.el-checkbox__input) {
-    margin-top: 1px;
+  .tree-children {
+    padding: 0 8px 8px 40px;
   }
 
-  .permission-grid :deep(.el-checkbox__label) {
+  .tree-action-list {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    padding-left: 10px;
-    line-height: 1.3;
+    width: 100%;
+  }
+
+  .tree-action-list :deep(.el-checkbox) {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 32px;
+    padding: 0 8px;
+    margin-right: 0;
     white-space: normal;
+    background: transparent;
+    border: none;
+    border-radius: 6px;
   }
 
-  .perm-label {
+  .tree-action-list :deep(.el-checkbox:hover) {
+    background: color-mix(in srgb, var(--el-color-primary) 4%, transparent);
+  }
+
+  .tree-action-list :deep(.el-checkbox__label) {
+    padding-left: 8px;
     font-size: 13px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: var(--art-gray-700);
+    white-space: nowrap;
+  }
+
+  .tree-action-list :deep(.el-checkbox.is-checked .el-checkbox__label) {
     font-weight: 600;
-    color: var(--art-gray-800);
+    color: var(--el-color-primary);
   }
 
-  .perm-desc {
-    font-size: 12px;
-    color: var(--art-gray-400);
-  }
-
-  @media (width <= 900px) {
-    .role-grid {
-      grid-template-columns: 1fr;
+  @media (width <= 760px) {
+    .table-card {
+      padding: 14px 12px 12px;
     }
   }
 
   @media (width <= 640px) {
-    .role-card {
-      padding: 14px 12px 12px;
-    }
-
     .form-row {
       grid-template-columns: 1fr;
       gap: 0;
+    }
+
+    .tree-children {
+      padding-left: 28px;
     }
   }
 </style>

@@ -77,6 +77,7 @@ declare namespace Api {
     /** 用户信息 */
     interface UserInfo {
       buttons: string[]
+      menus?: string[]
       roles: string[]
       roleName?: string
       userId: number
