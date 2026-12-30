@@ -782,7 +782,7 @@
   .tree-menu-check :deep(.el-checkbox__label) {
     padding-left: 8px;
     font-size: 13px;
-    font-weight: 600;
+    font-weight: 500;
     color: var(--art-gray-800);
   }
 
@@ -856,7 +856,6 @@
   }
 
   .tree-action-list :deep(.el-checkbox.is-checked .el-checkbox__label) {
-    font-weight: 600;
     color: var(--el-color-primary);
   }
 

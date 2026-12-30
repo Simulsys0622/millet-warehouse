@@ -2,7 +2,7 @@ import { AppRouteRecord } from '@/types/router'
 
 /** 用户管理：账号列表、角色分配与密码重置 */
 export const usersRoutes: AppRouteRecord = {
-  path: '/users',
+  path: 'users',
   name: 'Users',
   component: '/users/index',
   meta: {

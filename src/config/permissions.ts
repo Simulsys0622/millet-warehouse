@@ -27,9 +27,19 @@ export const permissionMenuNodes: PermissionMenuNode[] = [
     desc: '库存列表、快速入库与售出',
     actions: [
       {
+        key: 'inventory:sell',
+        label: '售出',
+        desc: '在库存管理中记录售出'
+      },
+      {
         key: 'inventory:edit',
-        label: '库存操作',
-        desc: '编辑库存、快速入库、移除库存'
+        label: '编辑',
+        desc: '编辑库存、快速入库'
+      },
+      {
+        key: 'inventory:remove',
+        label: '移除',
+        desc: '将商品移出可出售库存、批量删除'
       }
     ]
   },

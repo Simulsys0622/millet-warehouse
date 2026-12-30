@@ -6,7 +6,7 @@ import { AppRouteRecord } from '@/types/router'
  * 所以侧边栏只会显示一个可点击的「库存管理」菜单。
  */
 export const inventoryRoutes: AppRouteRecord = {
-  path: '/inventory',
+  path: 'inventory',
   name: 'Inventory',
   component: '/inventory/index',
   meta: {

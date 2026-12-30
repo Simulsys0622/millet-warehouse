@@ -2,7 +2,7 @@ import { AppRouteRecord } from '@/types/router'
 
 /** 操作日志：库存、销售、资料与账号权限操作记录 */
 export const logsRoutes: AppRouteRecord = {
-  path: '/logs',
+  path: 'logs',
   name: 'Logs',
   component: '/logs/index',
   meta: {

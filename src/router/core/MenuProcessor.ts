@@ -105,7 +105,7 @@ export class MenuProcessor {
       .filter((item) => {
         // 如果定义了 children 属性（即使是空数组），说明这是一个目录菜单，应该保留
         if ('children' in item) {
-          return true
+          return (item.children?.length ?? 0) > 0
         }
 
         // 如果有外链或 iframe，保留

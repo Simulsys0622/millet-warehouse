@@ -136,7 +136,7 @@
         </div>
         <div class="table-toolbar-right">
           <ElButton
-            v-if="selectedRows.length && hasAuth('inventory:edit')"
+            v-if="selectedRows.length && hasAuth('inventory:remove')"
             type="danger"
             plain
             size="small"
@@ -203,7 +203,7 @@
 
             <div class="mobile-actions">
               <ElButton
-                v-if="hasAuth('sales:edit')"
+                v-if="canSell"
                 size="small"
                 type="success"
                 plain
@@ -220,7 +220,7 @@
                 >编辑</ElButton
               >
               <ElButton
-                v-if="hasAuth('inventory:edit')"
+                v-if="hasAuth('inventory:remove')"
                 size="small"
                 type="danger"
                 plain
@@ -357,7 +357,7 @@
         <ElTableColumn label="操作" width="190" fixed="right">
           <template #default="{ row }">
             <ElButton
-              v-if="hasAuth('sales:edit')"
+              v-if="canSell"
               link
               type="success"
               size="small"
@@ -374,7 +374,7 @@
               >编辑</ElButton
             >
             <ElButton
-              v-if="hasAuth('inventory:edit')"
+              v-if="hasAuth('inventory:remove')"
               link
               type="danger"
               size="small"
@@ -429,6 +429,8 @@
   const { hasAuth } = useAuth()
   const isMobile = useMediaQuery('(max-width: 760px)')
   const summary = computed(() => store.inventorySummary)
+  /** 库存页的售出按钮：拥有库存售出权限，或拥有销售记录操作权限即可 */
+  const canSell = computed(() => hasAuth('inventory:sell') || hasAuth('sales:edit'))
 
   /* -------------------------------- 搜索与筛选 ------------------------------- */
 
