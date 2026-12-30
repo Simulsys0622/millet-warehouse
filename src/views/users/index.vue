@@ -190,10 +190,12 @@
     type RoleOption
   } from '@/api/users'
   import { allPermissionKeys } from '@/config/permissions'
+  import { useUserStore } from '@/store/modules/user'
   import { formatDateTime } from '@/utils/inventory'
 
   defineOptions({ name: 'Users' })
 
+  const userStore = useUserStore()
   const loading = ref(false)
   const saving = ref(false)
   const users = ref<ManagedUser[]>([])
@@ -342,9 +344,16 @@
         const payload: { displayName: string; role?: string; password?: string } = {
           displayName: form.displayName.trim()
         }
+        const changedSelfPassword = editingUser.value.isSelf && Boolean(form.password)
         if (!editingUser.value.isSelf) payload.role = form.role
         if (form.password) payload.password = form.password
         await updateManagedUser(editingUser.value.id, payload)
+        dialogVisible.value = false
+        if (changedSelfPassword) {
+          ElMessage.success('密码已修改，请重新登录')
+          userStore.logOut()
+          return
+        }
         ElMessage.success('账号已更新')
       }
       dialogVisible.value = false

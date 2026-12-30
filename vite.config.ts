@@ -26,6 +26,9 @@ export default ({ mode }: { mode: string }) => {
     base: VITE_BASE_URL,
     server: {
       port: Number(VITE_PORT),
+      watch: {
+        ignored: ['**/public/media/**']
+      },
       proxy: {
         '/api': {
           target: VITE_API_PROXY_URL,
