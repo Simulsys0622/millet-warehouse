@@ -38,6 +38,7 @@ export interface CollectionItem {
 export interface CollectionSummary {
   totalSku: number
   totalQuantity: number
+  totalValue: number
 }
 
 export interface CollectionPageResult {

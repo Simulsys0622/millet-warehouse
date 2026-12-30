@@ -33,6 +33,17 @@
           <p class="summary-foot">所有收藏款式的数量合计</p>
         </div>
       </div>
+
+      <div class="art-card summary-card">
+        <div class="summary-icon is-green">
+          <ElIcon><Coin /></ElIcon>
+        </div>
+        <div class="summary-body">
+          <p class="summary-label">库存货值</p>
+          <p class="summary-value">{{ formatMoney(summary.totalValue) }}</p>
+          <p class="summary-foot">按商品单价 × 收藏数量估算</p>
+        </div>
+      </div>
     </section>
 
     <div class="art-card filter-card">
@@ -152,6 +163,14 @@
               <div>
                 <small>数量</small>
                 <strong>{{ row.quantity }} 件</strong>
+              </div>
+              <div>
+                <small>单价</small>
+                <strong>{{ formatMoney(row.price) }}</strong>
+              </div>
+              <div>
+                <small>货值</small>
+                <strong class="is-value">{{ formatMoney(row.price * row.quantity) }}</strong>
               </div>
               <div>
                 <small>更新时间</small>
@@ -274,6 +293,18 @@
           </template>
         </ElTableColumn>
 
+        <ElTableColumn label="单价" width="110">
+          <template #default="{ row }">
+            <span class="price-text">{{ formatMoney(row.price) }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn label="货值" width="120">
+          <template #default="{ row }">
+            <span class="value-text">{{ formatMoney(row.price * row.quantity) }}</span>
+          </template>
+        </ElTableColumn>
+
         <ElTableColumn label="备注" min-width="180">
           <template #default="{ row }">
             <span class="note-text" :title="row.note">{{ row.note || '—' }}</span>
@@ -336,7 +367,7 @@
 </template>
 
 <script setup lang="ts">
-  import { Box, Goods, Plus, Search } from '@element-plus/icons-vue'
+  import { Box, Coin, Goods, Plus, Search } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { useMediaQuery } from '@vueuse/core'
   import {
@@ -354,7 +385,7 @@
     getCategoryMeta
   } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
-  import { formatDateTime, formatNumber } from '@/utils/inventory'
+  import { formatDateTime, formatMoney, formatNumber } from '@/utils/inventory'
   import CollectionQuickAdd from './modules/collection-quick-add.vue'
 
   defineOptions({ name: 'Collection' })
@@ -368,7 +399,7 @@
   const total = ref(0)
   const currentPage = ref(1)
   const pageSize = ref(10)
-  const summary = reactive({ totalSku: 0, totalQuantity: 0 })
+  const summary = reactive({ totalSku: 0, totalQuantity: 0, totalValue: 0 })
   const sortBy = ref<CollectionSortField | ''>('category')
   const sortOrder = ref<CollectionSortOrder | ''>('desc')
   const sortableFields: CollectionSortField[] = ['category', 'series', 'quantity']
@@ -583,7 +614,7 @@
 
   .summary-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
   }
 
@@ -613,6 +644,11 @@
   .summary-icon.is-blue {
     color: #3494e6;
     background: rgb(91 184 245 / 16%);
+  }
+
+  .summary-icon.is-green {
+    color: #18a378;
+    background: rgb(63 200 165 / 15%);
   }
 
   .summary-body {
@@ -812,6 +848,18 @@
     color: var(--art-gray-400);
   }
 
+  .price-text {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--art-gray-700);
+  }
+
+  .value-text {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--art-gray-900);
+  }
+
   .note-text {
     display: block;
     max-width: 100%;
@@ -955,6 +1003,10 @@
       font-size: 14px;
       font-weight: 700;
       color: var(--art-gray-900);
+    }
+
+    .mobile-stats strong.is-value {
+      color: #18a378;
     }
 
     .mobile-stats strong.is-text {
