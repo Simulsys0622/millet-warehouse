@@ -4,6 +4,8 @@ import { inventoryRoutes } from './inventory'
 import { merchRoutes } from './merch'
 import { salesRoutes } from './sales'
 import { masterDataRoutes } from './master-data'
+import { usersRoutes } from './users'
+import { rolesRoutes } from './roles'
 import { profileRoutes } from './profile'
 
 /**
@@ -17,5 +19,7 @@ export const routeModules: AppRouteRecord[] = [
   merchRoutes,
   salesRoutes,
   masterDataRoutes,
+  usersRoutes,
+  rolesRoutes,
   profileRoutes
 ]

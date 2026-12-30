@@ -78,6 +78,7 @@ declare namespace Api {
     interface UserInfo {
       buttons: string[]
       roles: string[]
+      roleName?: string
       userId: number
       userName: string
       username?: string

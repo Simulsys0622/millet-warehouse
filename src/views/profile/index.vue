@@ -17,7 +17,7 @@
         <p class="profile-username">@{{ username }}</p>
 
         <div class="role-tags">
-          <span v-for="role in roles" :key="role" class="role-tag">{{ roleLabel(role) }}</span>
+          <span v-for="role in roles" :key="role" class="role-tag">{{ displayRole(role) }}</span>
         </div>
 
         <div class="avatar-actions">
@@ -67,7 +67,9 @@
 
           <ElFormItem label="账号角色">
             <div class="role-tags">
-              <span v-for="role in roles" :key="role" class="role-tag">{{ roleLabel(role) }}</span>
+              <span v-for="role in roles" :key="role" class="role-tag">{{
+                displayRole(role)
+              }}</span>
               <span v-if="roles.length === 0" class="info-text">—</span>
             </div>
           </ElFormItem>
@@ -135,6 +137,8 @@
     if (role === 'R_ADMIN' || role === 'R_SUPER') return '管理员'
     return '普通用户'
   }
+
+  const displayRole = (role: string) => userInfo.value.roleName || roleLabel(role)
 
   const createdAtText = computed(() =>
     userInfo.value.createdAt ? formatDateTime(userInfo.value.createdAt) : '—'

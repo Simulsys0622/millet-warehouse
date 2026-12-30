@@ -658,8 +658,9 @@
     width: 140px;
   }
 
-  .date-range {
-    width: 250px !important;
+  .filter-main :deep(.date-range) {
+    flex: none;
+    width: 280px !important;
   }
 
   .filter-tip {
@@ -971,8 +972,12 @@
       gap: 8px;
     }
 
-    .keyword-input,
-    .date-range {
+    .keyword-input {
+      flex: 1 1 100%;
+      width: 100% !important;
+    }
+
+    .filter-main :deep(.date-range) {
       flex: 1 1 100%;
       width: 100% !important;
     }
