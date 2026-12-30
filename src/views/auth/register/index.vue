@@ -57,17 +57,6 @@
               />
             </ElFormItem>
 
-            <ElFormItem prop="agreement">
-              <ElCheckbox v-model="formData.agreement">
-                {{ $t('register.agreeText') }}
-                <RouterLink
-                  style="color: var(--theme-color); text-decoration: none"
-                  to="/privacy-policy"
-                  >{{ $t('register.privacyPolicy') }}</RouterLink
-                >
-              </ElCheckbox>
-            </ElFormItem>
-
             <div style="margin-top: 15px">
               <ElButton
                 class="w-full custom-height"
@@ -105,7 +94,6 @@
     username: string
     password: string
     confirmPassword: string
-    agreement: boolean
   }
 
   const USERNAME_MIN_LENGTH = 3
@@ -131,8 +119,7 @@
     displayName: '',
     username: '',
     password: '',
-    confirmPassword: '',
-    agreement: false
+    confirmPassword: ''
   })
 
   /**
@@ -174,18 +161,6 @@
     callback()
   }
 
-  /**
-   * 验证用户协议
-   * 确保用户已勾选同意协议
-   */
-  const validateAgreement = (_rule: any, value: boolean, callback: (error?: Error) => void) => {
-    if (!value) {
-      callback(new Error(t('register.rule.agreementRequired')))
-      return
-    }
-    callback()
-  }
-
   const rules = computed<FormRules<RegisterForm>>(() => ({
     displayName: [
       { required: true, message: t('register.placeholder.displayName'), trigger: 'blur' },
@@ -209,8 +184,7 @@
       { required: true, validator: validatePassword, trigger: 'blur' },
       { min: PASSWORD_MIN_LENGTH, message: t('register.rule.passwordLength'), trigger: 'blur' }
     ],
-    confirmPassword: [{ required: true, validator: validateConfirmPassword, trigger: 'blur' }],
-    agreement: [{ validator: validateAgreement, trigger: 'change' }]
+    confirmPassword: [{ required: true, validator: validateConfirmPassword, trigger: 'blur' }]
   }))
 
   /**
