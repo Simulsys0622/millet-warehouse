@@ -21,6 +21,8 @@ export interface SaleRecord {
   series: string | null
   role: string
   itemName: string
+  sellerName: string
+  sellerUsername: string
 }
 
 /** 新增售出表单 */

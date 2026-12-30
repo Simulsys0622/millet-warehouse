@@ -6,7 +6,7 @@
         <h3 class="text-base font-semibold text-g-800">系列字典</h3>
         <p class="mt-1 text-xs leading-5 text-g-500">
           系列挂在所属 IP 下；新增或改名后，关联商品的名称会按「系列 · 品类 ·
-          角色」自动更新，列表顺序可通过「调整顺序」修改。
+          角色」自动更新，列表顺序可通过「调整顺序」修改。「商品款式数」按商品档案款式统计，不是库存件数。
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -45,7 +45,7 @@
             {{ row.partnerName || '-' }}
           </template>
         </ElTableColumn>
-        <ElTableColumn label="商品数">
+        <ElTableColumn label="商品款式数">
           <template #default="{ row }">
             {{ row.itemCount ?? 0 }}
           </template>

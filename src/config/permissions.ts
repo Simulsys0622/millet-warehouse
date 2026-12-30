@@ -70,6 +70,12 @@ export const permissionMenuNodes: PermissionMenuNode[] = [
     label: '角色管理',
     desc: '角色与菜单、操作权限配置',
     actions: []
+  },
+  {
+    key: 'menu:logs',
+    label: '操作日志',
+    desc: '库存、销售、资料与账号权限操作记录',
+    actions: []
   }
 ]
 

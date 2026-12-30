@@ -4,7 +4,7 @@
     <header class="page-heading">
       <div>
         <h2 class="page-title">库存管理</h2>
-        <p class="page-subtitle">二次元周边库存台账 · 每一件谷子的库存与补货预警都一眼看清</p>
+        <p class="page-subtitle">全店共享的可出售库存 · 所有账号看到并操作同一份库存数据</p>
       </div>
       <div class="heading-actions">
         <ElButton v-if="hasAuth('merch:add')" :icon="Plus" @click="goAddMerch">新增周边</ElButton>
@@ -145,7 +145,9 @@
           >
             批量删除（{{ selectedRows.length }}）
           </ElButton>
-          <span class="table-hint">周边档案全账号共享，库存数量按当前登录账号独立保存</span>
+          <span class="table-hint"
+            >周边档案与可出售库存全账号共享，「我的库存」为各账号独立数据</span
+          >
         </div>
       </div>
 
@@ -468,7 +470,7 @@
         : '还没有周边档案，请联系管理员新增'
     }
     if (store.inventoryTotal === 0 && !hasActiveFilters.value) {
-      return '当前账号还没有库存商品，点击「快速入库」添加库存'
+      return '可出售库存为空，点击「快速入库」添加库存'
     }
     return '没有找到匹配的库存商品'
   })
@@ -636,7 +638,7 @@
     if (selectedRows.value.length === 0 || batchRemoving.value) return
     const rows = [...selectedRows.value]
     ElMessageBox.confirm(
-      `将从当前账号的库存列表移除所选的 ${rows.length} 款商品，周边档案仍会保留在「周边管理」，以后还能重新入库。是否继续？`,
+      `将从全店可出售库存中移除所选的 ${rows.length} 款商品（所有账号都会同步变化），周边档案仍会保留在「周边管理」，以后还能重新入库。是否继续？`,
       '批量删除库存',
       {
         confirmButtonText: '确认删除',
@@ -654,7 +656,7 @@
           selectedRows.value = []
           await reloadInventoryData()
           if (okCount === rows.length) {
-            ElMessage.success(`已从当前账号库存移除 ${okCount} 款商品`)
+            ElMessage.success(`已从可出售库存移除 ${okCount} 款商品`)
           } else {
             ElMessage.warning(`已删除 ${okCount} 款，${rows.length - okCount} 款删除失败`)
           }
@@ -670,7 +672,7 @@
 
   const handleRemoveStock = (row: InventoryItem) => {
     ElMessageBox.confirm(
-      `只从当前账号的库存列表移除「${row.name}」（${row.sku}）？周边档案会保留在「周边管理」，以后还能重新入库。`,
+      `从全店可出售库存中移除「${row.name}」（${row.sku}）？所有账号都会同步变化，周边档案仍保留在「周边管理」，以后还能重新入库。`,
       '移除库存',
       {
         confirmButtonText: '确认移除',
@@ -683,7 +685,7 @@
         try {
           await store.removeItem(row.id)
           await reloadInventoryData()
-          ElMessage.success(`已从当前账号库存移除「${row.name}」`)
+          ElMessage.success(`已从可出售库存移除「${row.name}」`)
         } catch (error) {
           ElMessage.error(error instanceof Error ? error.message : '移除失败，请稍后重试')
         }

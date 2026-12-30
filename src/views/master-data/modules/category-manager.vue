@@ -6,7 +6,7 @@
         <h3 class="text-base font-semibold text-g-800">品类字典</h3>
         <p class="mt-1 text-xs leading-5 text-g-500">
           新增品类后会立即出现在库存筛选和新增 /
-          编辑弹窗中；正在被商品使用的品类不能删除，列表顺序可通过「调整顺序」修改。
+          编辑弹窗中；正在被商品使用的品类不能删除，列表顺序可通过「调整顺序」修改。「商品款式数」按商品档案款式统计，不是库存件数。
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -36,7 +36,7 @@
         @pagination:size-change="pageSize = $event"
       >
         <ElTableColumn prop="name" label="品类名称" min-width="200" />
-        <ElTableColumn label="商品数">
+        <ElTableColumn label="商品款式数">
           <template #default="{ row }">
             {{ row.itemCount ?? 0 }}
           </template>
@@ -99,7 +99,7 @@
               <ArtSvgIcon icon="ri:drag-move-2-fill" />
             </span>
             <span class="reorder-name" :title="item.name">{{ item.name }}</span>
-            <span class="reorder-count">{{ item.itemCount ?? 0 }} 件</span>
+            <span class="reorder-count">{{ item.itemCount ?? 0 }} 款</span>
             <ElButton
               v-if="index !== 0"
               link

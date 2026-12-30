@@ -1,11 +1,13 @@
 import { AppRouteRecord } from '@/types/router'
 import { workbenchRoutes } from './workbench'
 import { inventoryRoutes } from './inventory'
+import { collectionRoutes } from './collection'
 import { merchRoutes } from './merch'
 import { salesRoutes } from './sales'
 import { masterDataRoutes } from './master-data'
 import { usersRoutes } from './users'
 import { rolesRoutes } from './roles'
+import { logsRoutes } from './logs'
 import { profileRoutes } from './profile'
 
 /**
@@ -16,10 +18,12 @@ import { profileRoutes } from './profile'
 export const routeModules: AppRouteRecord[] = [
   workbenchRoutes,
   inventoryRoutes,
+  collectionRoutes,
   merchRoutes,
   salesRoutes,
   masterDataRoutes,
   usersRoutes,
   rolesRoutes,
+  logsRoutes,
   profileRoutes
 ]

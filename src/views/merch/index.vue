@@ -1,11 +1,11 @@
-<!-- 周边管理：当前账号的周边档案 -->
+<!-- 周边管理：全账号共享的周边档案 -->
 <template>
   <div class="merch-page">
     <header class="page-heading">
       <div>
         <h2 class="page-title">周边管理</h2>
         <p class="page-subtitle">
-          维护周边的图片、系列、角色、售价与售卖状态；档案全账号共享，库存数量按账号独立
+          维护周边的图片、系列、角色、售价与售卖状态；档案与可出售库存全账号共享，个人收藏按账号独立
         </p>
       </div>
       <ElButton v-if="hasAuth('merch:add')" type="primary" :icon="Plus" @click="openAdd"
@@ -67,7 +67,7 @@
         </ElSelect>
         <ElButton @click="resetFilters">重置筛选</ElButton>
       </div>
-      <span class="filter-tip">周边档案全账号共享；每个账号看到的库存数量独立计算</span>
+      <span class="filter-tip">周边档案全账号共享；展示的库存为全店共享的可出售库存</span>
     </div>
 
     <div v-loading="loading" class="art-card merch-list-card">
@@ -76,7 +76,9 @@
           <span>周边档案</span>
           <span class="count-badge">{{ total }}</span>
         </div>
-        <span class="list-hint">删除档案后，所有账号的库存列表里也会一起移除</span>
+        <span class="list-hint"
+          >删除档案后，可出售库存、个人收藏与销售记录中的该商品也会一起移除</span
+        >
       </div>
 
       <template v-if="total">
@@ -267,7 +269,7 @@
   const emptyDescription = computed(() => {
     if (hasActiveFilters.value) return '没有找到匹配的周边'
     return hasAuth('merch:add')
-      ? '当前账号还没有周边档案，点击「新增周边」开始记录'
+      ? '还没有周边档案，点击「新增周边」开始记录'
       : '还没有周边档案，请联系管理员新增'
   })
 
@@ -358,7 +360,7 @@
 
   const handleDelete = (row: InventoryItem) => {
     ElMessageBox.confirm(
-      `删除周边档案「${row.name}」（${row.sku}）后，所有账号的库存记录和库存列表里的该周边都会一起移除，确定删除吗？`,
+      `删除周边档案「${row.name}」（${row.sku}）后，该商品会从全店可出售库存、各账号的个人收藏和销售记录中一并移除，确定删除吗？`,
       '删除周边档案',
       {
         confirmButtonText: '确认删除',

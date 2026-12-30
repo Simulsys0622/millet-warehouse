@@ -4,7 +4,9 @@
     <header class="page-heading">
       <div>
         <h2 class="page-title">销售记录</h2>
-        <p class="page-subtitle">每一笔售出都会自动扣减库存并计入收入，撤销后自动恢复库存</p>
+        <p class="page-subtitle"
+          >全店共享销售记录 · 每笔售出自动扣减可出售库存并计入收入，撤销后自动恢复库存</p
+        >
       </div>
       <ElButton v-if="hasAuth('sales:edit')" type="primary" :icon="Plus" @click="openSaleDialog">
         记录售出
@@ -191,8 +193,8 @@
                 >
               </div>
               <div>
-                <small>售出时间</small>
-                <span>{{ formatDateTime(row.soldAt) }}</span>
+                <small>销售人 / 售出时间</small>
+                <span>{{ row.sellerName || '—' }} · {{ formatDateTime(row.soldAt) }}</span>
               </div>
             </div>
 
@@ -313,6 +315,15 @@
             <div class="channel-cell">
               <span class="channel-name">{{ row.channel || '—' }}</span>
               <span class="buyer-name" :title="row.buyer">{{ row.buyer || '' }}</span>
+            </div>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn label="销售人" min-width="120">
+          <template #default="{ row }">
+            <div class="seller-cell">
+              <span class="seller-name">{{ row.sellerName || '—' }}</span>
+              <span class="seller-username">@{{ row.sellerUsername || 'unknown' }}</span>
             </div>
           </template>
         </ElTableColumn>
@@ -895,6 +906,24 @@
   .sold-time {
     font-size: 12px;
     color: var(--art-gray-500);
+  }
+
+  .seller-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 100px;
+  }
+
+  .seller-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--art-gray-800);
+  }
+
+  .seller-username {
+    font-size: 11px;
+    color: var(--art-gray-400);
   }
 
   @media (width <= 1100px) {
