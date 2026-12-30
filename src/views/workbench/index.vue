@@ -4,11 +4,11 @@
     <header class="page-heading">
       <div>
         <h2 class="page-title">工作台</h2>
-        <p class="page-subtitle">周边库存与售出收入一目了然</p>
+        <p class="page-subtitle">全店可出售库存、我的库存与售出收入一目了然</p>
       </div>
       <div class="heading-actions">
         <ElButton v-if="hasAuth('merch:add')" :icon="Plus" @click="goAddMerch">新增周边</ElButton>
-        <ElButton v-if="hasAuth('sales:edit')" type="primary" :icon="Money" @click="openSaleDialog">
+        <ElButton v-if="canSell" type="primary" :icon="Money" @click="openSaleDialog">
           记录售出
         </ElButton>
       </div>
@@ -21,7 +21,7 @@
           <ElIcon><Goods /></ElIcon>
         </div>
         <div class="summary-body">
-          <p class="summary-label">在库商品</p>
+          <p class="summary-label">可出售库存</p>
           <p class="summary-value"
             >{{ formatNumber(inventorySummary.totalSku) }}<small> 款</small></p
           >
@@ -37,11 +37,26 @@
           <ElIcon><Box /></ElIcon>
         </div>
         <div class="summary-body">
-          <p class="summary-label">库存件数</p>
+          <p class="summary-label">可出售库存件数</p>
           <p class="summary-value"
             >{{ formatNumber(inventorySummary.totalStock) }}<small> 件</small></p
           >
           <p class="summary-foot">库存货值 {{ formatMoney(inventorySummary.totalValue) }}</p>
+        </div>
+      </div>
+
+      <div v-if="canViewCollection" class="art-card summary-card">
+        <div class="summary-icon is-pink">
+          <ElIcon><Collection /></ElIcon>
+        </div>
+        <div class="summary-body">
+          <p class="summary-label">我的库存</p>
+          <p class="summary-value"
+            >{{ formatNumber(collectionSummary.totalQuantity) }}<small> 件</small></p
+          >
+          <p class="summary-foot">
+            共 {{ formatNumber(collectionSummary.totalSku) }} 款 · 仅自己可见
+          </p>
         </div>
       </div>
 
@@ -77,19 +92,9 @@
           <p class="summary-label">本月收入</p>
           <p class="summary-value">{{ formatMoney(stats?.monthRevenue ?? 0) }}</p>
           <p class="summary-foot">
-            本月 {{ stats?.monthRecords ?? 0 }} 笔 · {{ stats?.monthQuantity ?? 0 }} 件
+            本月利润 {{ formatMoney(stats?.monthProfit ?? 0) }} · {{ stats?.monthRecords ?? 0 }}
+            笔
           </p>
-        </div>
-      </div>
-
-      <div class="art-card summary-card">
-        <div class="summary-icon is-teal">
-          <ElIcon><Histogram /></ElIcon>
-        </div>
-        <div class="summary-body">
-          <p class="summary-label">本月利润</p>
-          <p class="summary-value">{{ formatMoney(stats?.monthProfit ?? 0) }}</p>
-          <p class="summary-foot">本月成本 {{ formatMoney(stats?.monthCost ?? 0) }}</p>
         </div>
       </div>
 
@@ -225,6 +230,7 @@
                 ×{{ row.quantity }} · {{ formatMoney(row.unitPrice) }}
                 <template v-if="row.channel"> · {{ row.channel }}</template>
                 <template v-if="row.buyer"> · {{ row.buyer }}</template>
+                <template v-if="row.sellerName"> · 销售人 {{ row.sellerName }}</template>
               </span>
             </span>
             <span class="sale-right">
@@ -255,8 +261,8 @@
     ArrowRight,
     Box,
     Coin,
+    Collection,
     Goods,
-    Histogram,
     Money,
     Plus,
     TrendCharts,
@@ -271,7 +277,9 @@
   import { useAuth } from '@/hooks/core/useAuth'
   import { formatMoney, formatNumber } from '@/utils/inventory'
   import { fetchInventoryPage } from '@/api/inventory'
+  import { fetchCollectionPage } from '@/api/collection'
   import { fetchSalesStats } from '@/api/sales'
+  import { useUserStore } from '@/store/modules/user'
   import InventoryDialog from '../inventory/modules/inventory-dialog.vue'
   import RecentMerchShowcase from '../inventory/modules/recent-merch-showcase.vue'
   import SaleDialog from '../sales/modules/sale-dialog.vue'
@@ -279,8 +287,13 @@
   defineOptions({ name: 'Workbench' })
 
   const store = useInventoryStore()
+  const userStore = useUserStore()
   const router = useRouter()
   const { hasAuth } = useAuth()
+  const canSell = computed(() => hasAuth('inventory:sell') || hasAuth('sales:edit'))
+  const canViewCollection = computed(
+    () => userStore.info?.menus?.includes('menu:collection') ?? false
+  )
 
   const loading = ref(false)
   const stats = ref<SalesStats | null>(null)
@@ -292,6 +305,7 @@
     totalValue: 0,
     outCount: 0
   })
+  const collectionSummary = reactive({ totalSku: 0, totalQuantity: 0 })
 
   const recentMerch = computed(() =>
     [...store.merchItems].sort((a, b) => {
@@ -346,6 +360,19 @@
     }
   }
 
+  const loadCollectionSummary = async () => {
+    if (!canViewCollection.value) {
+      Object.assign(collectionSummary, { totalSku: 0, totalQuantity: 0 })
+      return
+    }
+    try {
+      const result = await fetchCollectionPage({ current: 1, size: 1 })
+      Object.assign(collectionSummary, result.summary)
+    } catch (error) {
+      handleLoadError(error)
+    }
+  }
+
   const refreshAll = async () => {
     loading.value = true
     try {
@@ -353,7 +380,8 @@
         fetchInventoryPage({ current: 1, size: 1 }),
         store.fetchMerchItems(),
         store.fetchDictionaries(),
-        loadStats()
+        loadStats(),
+        loadCollectionSummary()
       ])
       Object.assign(inventorySummary, inventoryPage.summary)
     } catch (error) {
@@ -497,6 +525,11 @@
   .summary-icon.is-cyan {
     color: #0d9db8;
     background: rgb(64 202 222 / 16%);
+  }
+
+  .summary-icon.is-pink {
+    color: #d65a9b;
+    background: rgb(226 108 168 / 14%);
   }
 
   .summary-icon.is-orange {

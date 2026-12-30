@@ -119,7 +119,7 @@
               <dd class="detail-price">{{ formatMoney(detailItem.price) }}</dd>
             </div>
             <div>
-              <dt>当前库存</dt>
+              <dt>可出售库存</dt>
               <dd>{{ detailItem.stock }} 件</dd>
             </div>
             <div>
