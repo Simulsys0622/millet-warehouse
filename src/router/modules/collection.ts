@@ -7,7 +7,7 @@ export const collectionRoutes: AppRouteRecord = {
   component: '/collection/index',
   meta: {
     title: '我的库存',
-    icon: 'ri:bookmark-heart-line',
+    icon: 'ri:bookmark-3-line',
     menuPermission: 'menu:inventory'
   }
 }

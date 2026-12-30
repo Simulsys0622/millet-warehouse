@@ -1,5 +1,11 @@
 import type { InventoryItem, InventoryStatus, MerchCategory, StockLevel } from '@/types/inventory'
 
+/** 商品表格列排序点击顺序：统一降序优先，不提供取消排序态 */
+export const INVENTORY_SORT_ORDERS: Array<'descending' | 'ascending'> = ['descending', 'ascending']
+
+/** 商品类表格统一默认排序：品类降序（按后台维护顺序） */
+export const DEFAULT_INVENTORY_SORT = { prop: 'category', order: 'descending' as const }
+
 export interface CategoryMeta {
   label: MerchCategory
   emoji: string

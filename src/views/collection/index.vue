@@ -120,9 +120,11 @@
         :border="false"
         :stripe="false"
         :pagination="{ current: currentPage, size: pageSize, total }"
+        :default-sort="DEFAULT_INVENTORY_SORT"
         empty-text="还没有收藏商品"
         @pagination:current-change="currentPage = $event"
         @pagination:size-change="pageSize = $event"
+        @sort-change="handleSortChange"
       >
         <ElTableColumn label="商品" min-width="260">
           <template #default="{ row }">
@@ -156,24 +158,45 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="品类 / 系列" min-width="140">
+        <ElTableColumn
+          label="品类"
+          prop="category"
+          width="150"
+          sortable="custom"
+          :sort-orders="INVENTORY_SORT_ORDERS"
+        >
           <template #default="{ row }">
-            <div class="category-cell">
-              <span
-                class="category-pill"
-                :style="{
-                  color: getCategoryMeta(row.category).color,
-                  backgroundColor: getCategoryMeta(row.category).color + '1a'
-                }"
-              >
-                {{ row.category }}
-              </span>
-              <span class="series-name" :title="row.series || ''">{{ row.series || '—' }}</span>
-            </div>
+            <span
+              class="category-pill"
+              :style="{
+                color: getCategoryMeta(row.category).color,
+                backgroundColor: getCategoryMeta(row.category).color + '1a'
+              }"
+            >
+              {{ row.category }}
+            </span>
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="数量">
+        <ElTableColumn
+          label="系列"
+          prop="series"
+          min-width="140"
+          sortable="custom"
+          :sort-orders="INVENTORY_SORT_ORDERS"
+        >
+          <template #default="{ row }">
+            <span class="series-name" :title="row.series || ''">{{ row.series || '—' }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn
+          label="数量"
+          prop="quantity"
+          width="120"
+          sortable="custom"
+          :sort-orders="INVENTORY_SORT_ORDERS"
+        >
           <template #default="{ row }">
             <span class="quantity-text">{{ row.quantity }}</span>
             <span class="quantity-unit"> 件</span>
@@ -186,13 +209,13 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="更新时间">
+        <ElTableColumn label="更新时间" width="160">
           <template #default="{ row }">
             <span class="time-text">{{ formatDateTime(row.updatedAt) }}</span>
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="操作" fixed="right">
+        <ElTableColumn label="操作" width="120" fixed="right">
           <template #default="{ row }">
             <ElButton link type="primary" size="small" @click="openEdit(row)">编辑</ElButton>
             <ElButton link type="danger" size="small" @click="handleRemove(row)">移除</ElButton>
@@ -298,9 +321,15 @@
     removeCollectionItem,
     updateCollectionItem,
     type CollectionItem,
-    type CollectionQuery
+    type CollectionQuery,
+    type CollectionSortField,
+    type CollectionSortOrder
   } from '@/api/collection'
-  import { getCategoryMeta } from '@/config/inventory'
+  import {
+    DEFAULT_INVENTORY_SORT,
+    INVENTORY_SORT_ORDERS,
+    getCategoryMeta
+  } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
   import { formatDateTime, formatNumber } from '@/utils/inventory'
 
@@ -314,6 +343,9 @@
   const currentPage = ref(1)
   const pageSize = ref(10)
   const summary = reactive({ totalSku: 0, totalQuantity: 0 })
+  const sortBy = ref<CollectionSortField | ''>('category')
+  const sortOrder = ref<CollectionSortOrder | ''>('desc')
+  const sortableFields: CollectionSortField[] = ['category', 'series', 'quantity']
 
   const filters = reactive({
     keyword: '',
@@ -340,6 +372,10 @@
     if (filters.role) query.role = filters.role
     if (filters.category) query.category = filters.category
     if (filters.series) query.series = filters.series
+    if (sortBy.value && sortOrder.value) {
+      query.sortBy = sortBy.value
+      query.sortOrder = sortOrder.value
+    }
     return query
   }
 
@@ -384,6 +420,23 @@
     filters.category = ''
     filters.series = ''
     applyFilters()
+  }
+
+  const handleSortChange = ({
+    prop,
+    order
+  }: {
+    prop?: string
+    order?: 'ascending' | 'descending' | null
+  }) => {
+    if (!order || !prop || !sortableFields.includes(prop as CollectionSortField)) return
+    sortBy.value = prop as CollectionSortField
+    sortOrder.value = order === 'ascending' ? 'asc' : 'desc'
+    if (currentPage.value !== 1) {
+      currentPage.value = 1
+    } else {
+      void loadCollection()
+    }
   }
 
   const handleImageError = (event: Event) => {
@@ -720,8 +773,7 @@
     color: var(--art-gray-400);
   }
 
-  .ip-cell,
-  .category-cell {
+  .ip-cell {
     display: flex;
     flex-direction: column;
     gap: 4px;
@@ -742,6 +794,10 @@
     color: var(--art-gray-500);
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .series-name {
+    display: block;
   }
 
   .category-pill {

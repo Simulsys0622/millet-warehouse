@@ -256,7 +256,7 @@
         :stripe="false"
         :pagination="{ current: currentPage, size: pageSize, total: store.inventoryTotal }"
         :empty-text="tableEmptyText"
-        :default-sort="{ prop: 'category', order: 'descending' }"
+        :default-sort="DEFAULT_INVENTORY_SORT"
         @pagination:current-change="currentPage = $event"
         @pagination:size-change="pageSize = $event"
         @sort-change="handleSortChange"
@@ -300,7 +300,7 @@
           prop="category"
           width="160"
           sortable="custom"
-          :sort-orders="SORT_ORDERS"
+          :sort-orders="INVENTORY_SORT_ORDERS"
         >
           <template #default="{ row }">
             <span
@@ -320,7 +320,7 @@
           prop="price"
           width="150"
           sortable="custom"
-          :sort-orders="SORT_ORDERS"
+          :sort-orders="INVENTORY_SORT_ORDERS"
         >
           <template #default="{ row }">
             <span class="price-text">{{ formatMoney(row.price) }}</span>
@@ -332,7 +332,7 @@
           prop="stock"
           width="150"
           sortable="custom"
-          :sort-orders="SORT_ORDERS"
+          :sort-orders="INVENTORY_SORT_ORDERS"
         >
           <template #default="{ row }">
             <span class="stock-num">{{ row.stock }}</span>
@@ -345,7 +345,7 @@
           prop="status"
           width="150"
           sortable="custom"
-          :sort-orders="SORT_ORDERS"
+          :sort-orders="INVENTORY_SORT_ORDERS"
         >
           <template #default="{ row }">
             <span class="status-badge" :class="{ 'is-off': row.status === 'off_shelf' }">
@@ -409,7 +409,12 @@
     MerchCategory,
     StockLevel
   } from '@/types/inventory'
-  import { getCategoryMeta, getStatusText } from '@/config/inventory'
+  import {
+    DEFAULT_INVENTORY_SORT,
+    INVENTORY_SORT_ORDERS,
+    getCategoryMeta,
+    getStatusText
+  } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
   import { useAuth } from '@/hooks/core/useAuth'
   import { formatMoney, formatNumber } from '@/utils/inventory'
@@ -504,7 +509,6 @@
   }
 
   const sortableFields: InventorySortField[] = ['category', 'price', 'stock', 'status']
-  const SORT_ORDERS: Array<'descending' | 'ascending'> = ['descending', 'ascending']
 
   const handleSortChange = ({
     prop,

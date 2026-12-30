@@ -1,5 +1,11 @@
 import request from '@/utils/http'
 
+/** 我的库存可排序字段 */
+export type CollectionSortField = 'category' | 'series' | 'quantity'
+
+/** 排序方向 */
+export type CollectionSortOrder = 'asc' | 'desc'
+
 export interface CollectionQuery {
   current: number
   size: number
@@ -8,6 +14,8 @@ export interface CollectionQuery {
   role?: string
   category?: string
   series?: string
+  sortBy?: CollectionSortField
+  sortOrder?: CollectionSortOrder
 }
 
 export interface CollectionItem {
