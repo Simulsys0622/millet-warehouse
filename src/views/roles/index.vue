@@ -155,7 +155,21 @@
                 class="tree-section"
                 :class="{ 'is-group': !!section.label }"
               >
-                <div v-if="section.label" class="tree-group-row" :title="section.desc">
+                <div
+                  v-if="section.label"
+                  class="tree-group-row is-expandable"
+                  :title="section.desc"
+                  @click="handleGroupRowClick($event, section)"
+                >
+                  <button
+                    type="button"
+                    class="tree-toggle"
+                    :class="{ 'is-expanded': isGroupExpanded(section) }"
+                    :aria-label="isGroupExpanded(section) ? '收起' : '展开'"
+                    @click.stop="toggleGroupExpand(section.key)"
+                  >
+                    <ElIcon><ArrowRight /></ElIcon>
+                  </button>
                   <ElCheckbox
                     :model-value="isSectionAllSelected(section)"
                     :indeterminate="isSectionIndeterminate(section)"
@@ -171,73 +185,75 @@
                   >
                 </div>
 
-                <div
-                  v-for="node in section.menus"
-                  :key="node.key"
-                  class="tree-node"
-                  :class="{ 'is-expanded': expandedMenus.includes(node.key) }"
-                >
+                <template v-if="!section.label || isGroupExpanded(section)">
                   <div
-                    class="tree-menu-row"
-                    :class="{ 'is-expandable': node.actions.length > 0 }"
-                    :title="node.desc"
-                    @click="handleMenuRowClick($event, node)"
+                    v-for="node in section.menus"
+                    :key="node.key"
+                    class="tree-node"
+                    :class="{ 'is-expanded': expandedMenus.includes(node.key) }"
                   >
-                    <button
-                      type="button"
-                      class="tree-toggle"
-                      :class="{ 'is-placeholder': !node.actions.length }"
-                      :disabled="!node.actions.length"
-                      @click.stop="toggleMenuExpand(node.key)"
+                    <div
+                      class="tree-menu-row"
+                      :class="{ 'is-expandable': node.actions.length > 0 }"
+                      :title="node.desc"
+                      @click="handleMenuRowClick($event, node)"
                     >
-                      <ElIcon v-if="node.actions.length"><ArrowRight /></ElIcon>
-                    </button>
-                    <ElCheckbox
-                      :model-value="form.menus.includes(node.key)"
-                      :disabled="editingSuper"
-                      class="tree-menu-check"
-                      @change="(checked) => toggleMenu(node, !!checked)"
-                    >
-                      {{ node.label }}
-                    </ElCheckbox>
-                    <span class="tree-menu-spacer"></span>
-                    <div v-if="node.actions.length" class="tree-menu-side">
-                      <span class="action-count"
-                        >{{ selectedActionCount(node) }}/{{ node.actions.length }}</span
+                      <button
+                        type="button"
+                        class="tree-toggle"
+                        :class="{ 'is-placeholder': !node.actions.length }"
+                        :disabled="!node.actions.length"
+                        @click.stop="toggleMenuExpand(node.key)"
                       >
+                        <ElIcon v-if="node.actions.length"><ArrowRight /></ElIcon>
+                      </button>
                       <ElCheckbox
-                        :model-value="isMenuAllSelected(node)"
-                        :indeterminate="isMenuIndeterminate(node)"
+                        :model-value="form.menus.includes(node.key)"
                         :disabled="editingSuper"
-                        @change="(checked) => toggleMenuActions(node, !!checked)"
+                        class="tree-menu-check"
+                        @change="(checked) => toggleMenu(node, !!checked)"
                       >
-                        全选
+                        {{ node.label }}
                       </ElCheckbox>
+                      <span class="tree-menu-spacer"></span>
+                      <div v-if="node.actions.length" class="tree-menu-side">
+                        <span class="action-count"
+                          >{{ selectedActionCount(node) }}/{{ node.actions.length }}</span
+                        >
+                        <ElCheckbox
+                          :model-value="isMenuAllSelected(node)"
+                          :indeterminate="isMenuIndeterminate(node)"
+                          :disabled="editingSuper"
+                          @change="(checked) => toggleMenuActions(node, !!checked)"
+                        >
+                          全选
+                        </ElCheckbox>
+                      </div>
+                    </div>
+
+                    <div
+                      v-if="node.actions.length && expandedMenus.includes(node.key)"
+                      class="tree-children"
+                    >
+                      <ElCheckboxGroup
+                        :model-value="selectedActionKeys(node)"
+                        :disabled="editingSuper"
+                        class="tree-action-list"
+                        @change="(keys) => handleActionChange(node, keys)"
+                      >
+                        <ElCheckbox
+                          v-for="action in node.actions"
+                          :key="action.key"
+                          :value="action.key"
+                          :title="action.desc"
+                          class="tree-action-item"
+                        >
+                          {{ action.label }}
+                        </ElCheckbox>
+                      </ElCheckboxGroup>
                     </div>
                   </div>
-
-                  <div
-                    v-if="node.actions.length && expandedMenus.includes(node.key)"
-                    class="tree-children"
-                  >
-                    <ElCheckboxGroup
-                      :model-value="selectedActionKeys(node)"
-                      :disabled="editingSuper"
-                      class="tree-action-list"
-                      @change="(keys) => handleActionChange(node, keys)"
-                    >
-                      <ElCheckbox
-                        v-for="action in node.actions"
-                        :key="action.key"
-                        :value="action.key"
-                        :title="action.desc"
-                        class="tree-action-item"
-                      >
-                        {{ action.label }}
-                      </ElCheckbox>
-                    </ElCheckboxGroup>
-                  </div>
-                </div>
+                </template>
               </div>
             </div>
           </div>
@@ -341,16 +357,37 @@
   /* --------------------------------- 权限树 --------------------------------- */
 
   const expandedMenus = ref<string[]>([])
+  const collapsedGroups = ref<string[]>([])
 
   const actionMenus = permissionMenuNodes.filter((node) => node.actions.length > 0)
+  const groupSections = permissionMenuSections.filter((section) => !!section.label)
+
+  const isGroupExpanded = (section: PermissionMenuSection) =>
+    !collapsedGroups.value.includes(section.key)
 
   const allExpanded = computed(
     () =>
-      actionMenus.length > 0 && actionMenus.every((node) => expandedMenus.value.includes(node.key))
+      actionMenus.length > 0 &&
+      actionMenus.every((node) => expandedMenus.value.includes(node.key)) &&
+      groupSections.every((section) => isGroupExpanded(section))
   )
 
   const defaultExpandedMenus = () => {
     expandedMenus.value = actionMenus.map((node) => node.key)
+    collapsedGroups.value = []
+  }
+
+  const toggleGroupExpand = (key: string) => {
+    collapsedGroups.value = collapsedGroups.value.includes(key)
+      ? collapsedGroups.value.filter((item) => item !== key)
+      : [...collapsedGroups.value, key]
+  }
+
+  const handleGroupRowClick = (event: MouseEvent, section: PermissionMenuSection) => {
+    if (!section.label) return
+    const target = event.target as HTMLElement | null
+    if (target?.closest('.el-checkbox')) return
+    toggleGroupExpand(section.key)
   }
 
   const toggleMenuExpand = (key: string) => {
@@ -367,7 +404,13 @@
   }
 
   const toggleExpandAll = () => {
-    expandedMenus.value = allExpanded.value ? [] : actionMenus.map((node) => node.key)
+    if (allExpanded.value) {
+      expandedMenus.value = []
+      collapsedGroups.value = groupSections.map((section) => section.key)
+      return
+    }
+    expandedMenus.value = actionMenus.map((node) => node.key)
+    collapsedGroups.value = []
   }
 
   const nodeActionKeys = (node: PermissionMenuNode) => node.actions.map((action) => action.key)
@@ -795,9 +838,17 @@
     gap: 8px;
     align-items: center;
     min-height: 38px;
-    padding: 4px 10px 4px 14px;
+    padding: 4px 10px 4px 24px;
     background: var(--art-gray-50);
     border-bottom: 1px solid var(--art-gray-100);
+  }
+
+  .tree-group-row.is-expandable {
+    cursor: pointer;
+  }
+
+  .tree-group-row:hover {
+    background: color-mix(in srgb, var(--el-color-primary) 3%, var(--art-gray-50));
   }
 
   .tree-group-check {
@@ -869,7 +920,8 @@
     transition: transform 0.2s ease;
   }
 
-  .tree-node.is-expanded .tree-toggle .el-icon {
+  .tree-node.is-expanded .tree-toggle .el-icon,
+  .tree-toggle.is-expanded .el-icon {
     transform: rotate(90deg);
   }
 

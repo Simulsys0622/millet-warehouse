@@ -109,7 +109,78 @@
         <span class="toolbar-hint">收藏数据按账号独立保存，仅自己可见</span>
       </div>
 
+      <div v-if="isMobile" class="mobile-collection">
+        <div v-if="items.length" class="mobile-collection-list">
+          <article v-for="row in items" :key="row.inventoryItemId" class="mobile-card">
+            <div class="mobile-card-head">
+              <div class="goods-cover">
+                <span>{{ getCategoryMeta(row.category).emoji }}</span>
+                <img
+                  v-if="row.imageUrl"
+                  :key="row.imageUrl"
+                  :src="row.imageUrl"
+                  :alt="row.name"
+                  data-preview-image
+                  loading="lazy"
+                  @error="handleImageError"
+                />
+              </div>
+              <div class="goods-info">
+                <div class="goods-name" :title="row.name">{{ row.name }}</div>
+                <div class="goods-sku">{{ row.sku }}</div>
+                <div class="mobile-tags">
+                  <span
+                    class="category-pill"
+                    :style="{
+                      color: getCategoryMeta(row.category).color,
+                      backgroundColor: getCategoryMeta(row.category).color + '1a'
+                    }"
+                  >
+                    {{ row.category }}
+                  </span>
+                  <span v-if="row.series" class="mobile-series" :title="row.series">
+                    {{ row.series }}
+                  </span>
+                  <span class="mobile-role"
+                    >{{ row.ip }}<template v-if="row.role"> · {{ row.role }}</template></span
+                  >
+                </div>
+              </div>
+            </div>
+
+            <div class="mobile-stats">
+              <div>
+                <small>数量</small>
+                <strong>{{ row.quantity }} 件</strong>
+              </div>
+              <div>
+                <small>更新时间</small>
+                <strong class="is-text">{{ formatDateTime(row.updatedAt) }}</strong>
+              </div>
+            </div>
+
+            <div v-if="row.note" class="mobile-note">备注：{{ row.note }}</div>
+
+            <div class="mobile-actions">
+              <ElButton size="small" type="primary" plain @click="openEdit(row)">编辑</ElButton>
+              <ElButton size="small" type="danger" plain @click="handleRemove(row)">移除</ElButton>
+            </div>
+          </article>
+        </div>
+        <ElEmpty v-else description="还没有收藏商品" :image-size="80" />
+        <div v-if="total > 0" class="mobile-pagination">
+          <ElPagination
+            v-model:current-page="currentPage"
+            v-model:page-size="pageSize"
+            :total="total"
+            layout="total, prev, pager, next"
+            :pager-count="5"
+          />
+        </div>
+      </div>
+
       <ArtTable
+        v-else
         :data="items"
         row-key="inventoryItemId"
         class="w-full"
@@ -224,55 +295,7 @@
       </ArtTable>
     </div>
 
-    <!-- 添加收藏 -->
-    <ElDialog
-      v-model="addVisible"
-      title="添加收藏"
-      width="min(520px, 94vw)"
-      align-center
-      destroy-on-close
-      :close-on-click-modal="false"
-    >
-      <ElForm label-position="top">
-        <ElFormItem label="选择商品" required>
-          <ElSelect
-            v-model="addForm.inventoryItemId"
-            filterable
-            placeholder="搜索并选择周边档案中的商品"
-            style="width: 100%"
-          >
-            <ElOption
-              v-for="item in store.merchItems"
-              :key="item.id"
-              :label="`${item.name}（${item.sku}）`"
-              :value="item.id"
-            />
-          </ElSelect>
-        </ElFormItem>
-        <ElFormItem label="数量" required>
-          <ElInputNumber
-            v-model="addForm.quantity"
-            :min="1"
-            :max="99999"
-            :precision="0"
-            controls-position="right"
-            style="width: 100%"
-          />
-        </ElFormItem>
-        <ElFormItem label="收藏备注">
-          <ElInput
-            v-model="addForm.note"
-            maxlength="200"
-            show-word-limit
-            placeholder="选填，例如：入手渠道、品相、摆放位置等"
-          />
-        </ElFormItem>
-      </ElForm>
-      <template #footer>
-        <ElButton @click="addVisible = false">取消</ElButton>
-        <ElButton type="primary" :loading="addSaving" @click="submitAdd">确认添加</ElButton>
-      </template>
-    </ElDialog>
+    <CollectionQuickAdd v-model="addVisible" @saved="loadCollection" @create="goAddMerch" />
 
     <!-- 编辑收藏 -->
     <ElDialog
@@ -315,8 +338,8 @@
 <script setup lang="ts">
   import { Box, Goods, Plus, Search } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
+  import { useMediaQuery } from '@vueuse/core'
   import {
-    addCollectionItem,
     fetchCollectionPage,
     removeCollectionItem,
     updateCollectionItem,
@@ -332,10 +355,13 @@
   } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
   import { formatDateTime, formatNumber } from '@/utils/inventory'
+  import CollectionQuickAdd from './modules/collection-quick-add.vue'
 
   defineOptions({ name: 'Collection' })
 
   const store = useInventoryStore()
+  const router = useRouter()
+  const isMobile = useMediaQuery('(max-width: 760px)')
 
   const loading = ref(false)
   const items = ref<CollectionItem[]>([])
@@ -446,48 +472,13 @@
   /* --------------------------------- 添加收藏 -------------------------------- */
 
   const addVisible = ref(false)
-  const addSaving = ref(false)
-  const addForm = reactive<{ inventoryItemId: number | undefined; quantity: number; note: string }>(
-    {
-      inventoryItemId: undefined,
-      quantity: 1,
-      note: ''
-    }
-  )
 
   const openAdd = () => {
-    if (store.merchItems.length === 0) void store.fetchMerchItems().catch(() => {})
-    addForm.inventoryItemId = undefined
-    addForm.quantity = 1
-    addForm.note = ''
     addVisible.value = true
   }
 
-  const submitAdd = async () => {
-    if (addSaving.value) return
-    if (!addForm.inventoryItemId) {
-      ElMessage.warning('请选择要收藏的商品')
-      return
-    }
-    if (!addForm.quantity || addForm.quantity < 1) {
-      ElMessage.warning('数量至少为 1')
-      return
-    }
-    addSaving.value = true
-    try {
-      await addCollectionItem({
-        inventoryItemId: addForm.inventoryItemId,
-        quantity: addForm.quantity,
-        note: addForm.note.trim()
-      })
-      ElMessage.success('已加入收藏')
-      addVisible.value = false
-      await loadCollection()
-    } catch (error) {
-      ElMessage.error(error instanceof Error ? error.message : '添加收藏失败，请稍后重试')
-    } finally {
-      addSaving.value = false
-    }
+  const goAddMerch = () => {
+    router.push({ name: 'Merch', query: { action: 'add' } })
   }
 
   /* --------------------------------- 编辑收藏 -------------------------------- */
@@ -864,6 +855,150 @@
 
     .table-card {
       padding: 14px 12px 12px;
+    }
+
+    .toolbar-hint {
+      display: none;
+    }
+
+    .mobile-collection-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mobile-card {
+      padding: 12px;
+      background: var(--default-box-color);
+      border: 1px solid var(--art-gray-200);
+      border-radius: 12px;
+    }
+
+    .mobile-card-head {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .mobile-card-head .goods-cover {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+    }
+
+    .mobile-card-head .goods-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mobile-card-head .goods-name {
+      display: -webkit-box;
+      font-size: 13px;
+      line-height: 1.35;
+      white-space: normal;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .mobile-card-head .goods-sku {
+      font-size: 11px;
+      white-space: normal;
+    }
+
+    .mobile-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    .mobile-tags .category-pill {
+      height: 20px;
+      padding: 0 7px;
+      font-size: 11px;
+    }
+
+    .mobile-series,
+    .mobile-role {
+      max-width: 100%;
+      overflow: hidden;
+      font-size: 11px;
+      color: var(--art-gray-500);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mobile-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      background: var(--art-gray-50);
+      border-radius: 10px;
+    }
+
+    .mobile-stats div {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .mobile-stats small {
+      font-size: 10px;
+      color: var(--art-gray-400);
+    }
+
+    .mobile-stats strong {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--art-gray-900);
+    }
+
+    .mobile-stats strong.is-text {
+      overflow: hidden;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.4;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mobile-note {
+      padding: 8px 10px;
+      margin-top: 8px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--art-gray-600);
+      word-break: break-word;
+      background: var(--art-gray-50);
+      border-radius: 8px;
+    }
+
+    .mobile-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      margin-top: 10px;
+    }
+
+    .mobile-actions .el-button {
+      flex: 1;
+      margin-left: 0;
+    }
+
+    .mobile-pagination {
+      display: flex;
+      justify-content: center;
+      padding-top: 12px;
+    }
+
+    .mobile-pagination :deep(.el-pagination) {
+      flex-wrap: wrap;
+      row-gap: 6px;
+      justify-content: center;
     }
   }
 </style>
