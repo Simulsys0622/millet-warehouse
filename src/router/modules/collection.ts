@@ -8,6 +8,6 @@ export const collectionRoutes: AppRouteRecord = {
   meta: {
     title: '我的库存',
     icon: 'ri:bookmark-3-line',
-    menuPermission: 'menu:inventory'
+    menuPermission: 'menu:collection'
   }
 }
