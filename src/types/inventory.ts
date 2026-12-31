@@ -33,6 +33,8 @@ export interface InventoryItem {
   seriesId: number | null
   /** 所属系列名称（由后端 JOIN 返回） */
   series: string | null
+  /** 款式（选填，用于区分同系列同角色不同版本） */
+  style: string
   /** 参考售价（元） */
   price: number
   /** 当前库存件数 */

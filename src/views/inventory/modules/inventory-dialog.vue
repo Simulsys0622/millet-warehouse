@@ -115,6 +115,15 @@
           </ElSelect>
         </ElFormItem>
 
+        <ElFormItem label="款式">
+          <ElInput
+            v-model="form.style"
+            maxlength="40"
+            clearable
+            placeholder="选填，例如：原版 / 第一弹"
+          />
+        </ElFormItem>
+
         <ElFormItem label="成本价（元）" prop="price">
           <ElInputNumber
             v-model="form.price"
@@ -215,6 +224,7 @@
       store.categories[0]?.name ??
       '吧唧',
     seriesId: null,
+    style: '',
     price: 0,
     stock: 0,
     status: 'on_sale',
@@ -266,6 +276,7 @@
         role: props.item.role,
         category: props.item.category,
         seriesId: props.item.seriesId ?? null,
+        style: props.item.style ?? '',
         price: props.item.price,
         stock: props.item.stock,
         status: props.item.status,
@@ -337,6 +348,7 @@
         role: form.role.trim(),
         category: form.category,
         seriesId: form.seriesId ?? null,
+        style: form.style.trim(),
         price: Number(form.price),
         stock: Number(form.stock),
         status: form.status,
