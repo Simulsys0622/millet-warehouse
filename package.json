@@ -59,6 +59,7 @@
     "@vueuse/core": "^13.9.0",
     "axios": "^1.12.2",
     "crypto-js": "^4.2.0",
+    "echarts": "^6.1.0",
     "element-plus": "^2.11.2",
     "highlight.js": "^11.10.0",
     "mitt": "^3.0.1",

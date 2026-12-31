@@ -18,6 +18,7 @@ import {
   fetchMerchList,
   removeInventoryStock,
   stockInInventoryItem,
+  stockInInventoryItems,
   updateInventoryItem
 } from '@/api/inventory'
 
@@ -118,6 +119,11 @@ export const useInventoryStore = defineStore('milletInventory', {
     /** 快捷入库：把商品库存直接增加 quantity，后端返回更新后的商品 */
     async addStock(id: number, quantity: number): Promise<InventoryItem> {
       return stockInInventoryItem(id, quantity)
+    },
+
+    /** 批量一键入库：多选商品，每款统一增加 quantity */
+    async addStockBatch(ids: number[], quantity: number): Promise<InventoryItem[]> {
+      return stockInInventoryItems(ids, quantity)
     },
 
     /** 用户在「所属 IP」里输入了新 IP 时，把它补进下拉字典，避免筛选 / 编辑时看不到 */

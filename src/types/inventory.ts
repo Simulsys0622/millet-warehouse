@@ -131,6 +131,22 @@ export interface InventoryPageResult {
   summary: InventorySummary
 }
 
+/** 货值统计分组项（按系列 / 按角色） */
+export interface ValueStatItem {
+  name: string
+  value: number
+  quantity: number
+  skuCount: number
+}
+
+export interface ValueStats {
+  totalValue: number
+  byIp: ValueStatItem[]
+  byCategory: ValueStatItem[]
+  bySeries: ValueStatItem[]
+  byRole: ValueStatItem[]
+}
+
 export interface CategoryForm {
   name: string
   sortOrder: number

@@ -72,6 +72,11 @@
       </div>
     </section>
 
+    <ValueStatsCard
+      :stats="valueStats"
+      subtitle="按当前可出售库存货值汇总，方便查看各品类压货情况"
+    />
+
     <!-- 搜索筛选 -->
     <div class="art-card filter-card">
       <div class="filter-main">
@@ -407,8 +412,10 @@
     InventorySortField,
     InventorySortOrder,
     MerchCategory,
-    StockLevel
+    StockLevel,
+    ValueStats
   } from '@/types/inventory'
+  import { fetchInventoryValueStats } from '@/api/inventory'
   import {
     DEFAULT_INVENTORY_SORT,
     INVENTORY_SORT_ORDERS,
@@ -420,6 +427,7 @@
   import { formatMoney, formatNumber } from '@/utils/inventory'
   import InventoryDialog from './modules/inventory-dialog.vue'
   import InventoryQuickAdd from './modules/inventory-quick-add.vue'
+  import ValueStatsCard from './modules/value-stats-card.vue'
   import SaleDialog from '@/views/sales/modules/sale-dialog.vue'
 
   defineOptions({ name: 'Inventory' })
@@ -552,9 +560,24 @@
     }
   }
 
+  const valueStats = ref<ValueStats>({
+    totalValue: 0,
+    byIp: [],
+    byCategory: [],
+    bySeries: [],
+    byRole: []
+  })
+  const loadValueStats = async () => {
+    try {
+      valueStats.value = await fetchInventoryValueStats()
+    } catch {
+      // 货值统计失败不影响库存列表展示
+    }
+  }
+
   const reloadInventoryData = async () => {
     try {
-      await Promise.all([reloadInventory(), store.fetchMerchItems()])
+      await Promise.all([reloadInventory(), loadValueStats(), store.fetchMerchItems()])
     } catch (error) {
       handleLoadError(error)
     }
@@ -704,7 +727,12 @@
   onMounted(async () => {
     try {
       // 字典只在页面初始化时加载；之后筛选 / 新增只刷新库存列表
-      await Promise.all([reloadInventory(), store.fetchMerchItems(), store.fetchDictionaries()])
+      await Promise.all([
+        reloadInventory(),
+        loadValueStats(),
+        store.fetchMerchItems(),
+        store.fetchDictionaries()
+      ])
     } catch (error) {
       handleLoadError(error)
     }
@@ -1097,6 +1125,15 @@
       height: 38px;
       margin-left: 0;
       border-radius: 10px;
+    }
+
+    .value-stats-grid {
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .value-stat-list {
+      max-height: 220px;
     }
 
     .summary-grid {

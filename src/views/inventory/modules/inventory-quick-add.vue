@@ -58,8 +58,26 @@
       </div>
 
       <div class="quick-summary">
-        <span>共 {{ filteredItems.length }} 款周边</span>
-        <span class="quick-tip">选中后填数量，可连续入库多款</span>
+        <div class="quick-summary-left">
+          <span>共 {{ filteredItems.length }} 款周边</span>
+          <span v-if="selectedIds.length" class="quick-selected-count"
+            >已选 {{ selectedIds.length }} 款</span
+          >
+        </div>
+        <div class="quick-summary-actions">
+          <ElButton
+            v-if="filteredItems.length"
+            link
+            type="primary"
+            size="small"
+            @click="selectAllFiltered"
+            >全选当前结果</ElButton
+          >
+          <ElButton v-if="selectedIds.length" link size="small" @click="clearSelection"
+            >清空已选</ElButton
+          >
+          <span class="quick-tip">可多选（最多 200 款），统一填写数量后一键入库</span>
+        </div>
       </div>
 
       <div v-if="filteredItems.length" class="quick-list">
@@ -68,8 +86,9 @@
           :key="item.id"
           type="button"
           class="quick-item"
-          :class="{ 'is-selected': item.id === selectedId }"
-          @click="selectItem(item.id)"
+          :class="{ 'is-selected': isSelected(item.id) }"
+          :aria-pressed="isSelected(item.id)"
+          @click="toggleItem(item.id)"
         >
           <span class="quick-cover">
             <span class="quick-emoji">{{ getCategoryMeta(item.category).emoji }}</span>
@@ -81,7 +100,7 @@
               loading="lazy"
               @error="handleImageError"
             />
-            <span v-if="item.id === selectedId" class="quick-check">✓</span>
+            <span v-if="isSelected(item.id)" class="quick-check">✓</span>
           </span>
           <span class="quick-name" :title="item.name">{{ item.name }}</span>
           <span class="quick-meta">{{ item.ip }} · {{ item.category }}</span>
@@ -108,17 +127,17 @@
     <template #footer>
       <div class="quick-footer">
         <div class="quick-picked">
-          <template v-if="selectedItem">
-            <span class="picked-name">{{ selectedItem.name }}</span>
+          <template v-if="selectedItems.length">
+            <span class="picked-name">已选 {{ selectedItems.length }} 款</span>
             <span class="picked-stock">
-              当前 {{ selectedItem.stock }} 件 → 入库后 {{ selectedItem.stock + safeQuantity }} 件
+              每款 +{{ safeQuantity }} 件，共入库 {{ selectedItems.length * safeQuantity }} 件
             </span>
           </template>
-          <span v-else class="picked-empty">请先在上方选择一款周边</span>
+          <span v-else class="picked-empty">请在上方选择一款或多款周边</span>
         </div>
 
         <div class="quick-actions">
-          <label class="qty-label" for="quick-stock-qty">入库数量</label>
+          <label class="qty-label" for="quick-stock-qty">每款入库数量</label>
           <ElInputNumber
             id="quick-stock-qty"
             v-model="quantity"
@@ -133,10 +152,10 @@
           <ElButton
             type="primary"
             :loading="submitting"
-            :disabled="!selectedItem"
+            :disabled="!selectedItems.length"
             @click="handleConfirm"
           >
-            确认入库
+            {{ selectedItems.length ? `一键入库（${selectedItems.length}）` : '一键入库' }}
           </ElButton>
         </div>
       </div>
@@ -146,7 +165,7 @@
 
 <script setup lang="ts">
   import { Search } from '@element-plus/icons-vue'
-  import { ElMessage } from 'element-plus'
+  import { ElMessage, ElMessageBox } from 'element-plus'
   import type { InventoryItem } from '@/types/inventory'
   import { getCategoryMeta } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
@@ -179,7 +198,7 @@
     category: '',
     series: ''
   })
-  const selectedId = ref<number | null>(null)
+  const selectedIds = ref<number[]>([])
   const quantity = ref(1)
   const submitting = ref(false)
 
@@ -201,14 +220,6 @@
     () => {
       if (filters.role && !roleOptions.value.includes(filters.role)) filters.role = ''
     }
-  )
-
-  watch(
-    filters,
-    () => {
-      selectedId.value = null
-    },
-    { deep: true }
   )
 
   const filteredItems = computed(() => {
@@ -233,10 +244,40 @@
     })
   })
 
-  const selectedItem = computed<InventoryItem | undefined>(() =>
-    store.merchItems.find((item) => item.id === selectedId.value)
-  )
+  const selectedItems = computed<InventoryItem[]>(() => {
+    const ids = new Set(selectedIds.value)
+    return store.merchItems.filter((item) => ids.has(item.id))
+  })
   const safeQuantity = computed(() => Math.max(1, Number(quantity.value) || 1))
+
+  const MAX_BATCH_SELECTION = 200
+  const isSelected = (id: number) => selectedIds.value.includes(id)
+
+  const toggleItem = (id: number) => {
+    if (selectedIds.value.includes(id)) {
+      selectedIds.value = selectedIds.value.filter((itemId) => itemId !== id)
+    } else {
+      if (selectedIds.value.length >= MAX_BATCH_SELECTION) {
+        ElMessage.warning(`一次最多选择 ${MAX_BATCH_SELECTION} 款商品`)
+        return
+      }
+      selectedIds.value = [...selectedIds.value, id]
+    }
+  }
+
+  const selectAllFiltered = () => {
+    const existing = new Set(selectedIds.value)
+    for (const item of filteredItems.value) existing.add(item.id)
+    if (existing.size > MAX_BATCH_SELECTION) {
+      ElMessage.warning(`一次最多选择 ${MAX_BATCH_SELECTION} 款商品，请先筛选后再全选`)
+      return
+    }
+    selectedIds.value = [...existing]
+  }
+
+  const clearSelection = () => {
+    selectedIds.value = []
+  }
 
   const resetFilters = () => {
     filters.keyword = ''
@@ -251,17 +292,13 @@
     (open) => {
       if (open) {
         resetFilters()
-        selectedId.value = null
+        selectedIds.value = []
         quantity.value = 1
         submitting.value = false
         void store.fetchMerchItems().catch(() => undefined)
       }
     }
   )
-
-  const selectItem = (id: number) => {
-    selectedId.value = selectedId.value === id ? null : id
-  }
 
   const handleImageError = (event: Event) => {
     ;(event.target as HTMLImageElement).style.display = 'none'
@@ -273,19 +310,34 @@
   }
 
   const handleConfirm = async () => {
-    if (!selectedItem.value || submitting.value) return
+    if (!selectedItems.value.length || submitting.value) return
     const qty = Number(quantity.value)
     if (!Number.isInteger(qty) || qty < 1) {
       ElMessage.warning('请填写正确的入库数量')
       return
     }
+    const ids = selectedItems.value.map((item) => item.id)
+    try {
+      await ElMessageBox.confirm(
+        `确定为已选中的 ${ids.length} 款商品各入库 ${qty} 件吗？`,
+        '确认一键入库',
+        {
+          confirmButtonText: '确认入库',
+          cancelButtonText: '取消',
+          type: 'warning'
+        }
+      )
+    } catch {
+      return
+    }
     submitting.value = true
     try {
-      const saved = await store.addStock(selectedItem.value.id, qty)
-      emit('saved', saved)
-      ElMessage.success(`「${saved.name}」已入库 ${qty} 件，当前库存 ${saved.stock} 件`)
-      selectedId.value = null
+      const saved = await store.addStockBatch(ids, qty)
+      emit('saved', saved[0])
+      ElMessage.success(`已为 ${saved.length} 款商品各入库 ${qty} 件`)
+      selectedIds.value = []
       quantity.value = 1
+      void store.fetchMerchItems().catch(() => undefined)
     } catch (error) {
       ElMessage.error(error instanceof Error ? error.message : '入库失败，请稍后重试')
     } finally {
@@ -320,6 +372,26 @@
     margin-bottom: 10px;
     font-size: 12px;
     color: var(--art-gray-600);
+  }
+
+  .quick-summary-left,
+  .quick-summary-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    align-items: center;
+  }
+
+  .quick-selected-count {
+    padding: 1px 8px;
+    font-weight: 600;
+    color: var(--el-color-primary);
+    background: color-mix(in srgb, var(--el-color-primary) 12%, transparent);
+    border-radius: 999px;
+  }
+
+  .quick-summary-actions :deep(.el-button + .el-button) {
+    margin-left: 0;
   }
 
   .quick-tip {

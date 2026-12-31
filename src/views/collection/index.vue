@@ -46,6 +46,8 @@
       </div>
     </section>
 
+    <ValueStatsCard :stats="valueStats" subtitle="按当前筛选条件下的收藏货值汇总" />
+
     <div class="art-card filter-card">
       <div class="filter-main">
         <ElInput
@@ -117,13 +119,46 @@
           <span>收藏列表</span>
           <span class="count-badge">{{ total }}</span>
         </div>
-        <span class="toolbar-hint">收藏数据按账号独立保存，仅自己可见</span>
+        <div class="table-toolbar-right">
+          <ElCheckbox
+            v-if="isMobile && items.length"
+            :model-value="allPageSelected"
+            @change="toggleSelectAllPage"
+            >全选本页</ElCheckbox
+          >
+          <div v-if="selectedRows.length" class="batch-bar">
+            <span class="batch-count"
+              >已选 <strong>{{ selectedRows.length }}</strong> 项</span
+            >
+            <ElButton
+              class="batch-action is-note"
+              size="small"
+              :icon="EditPen"
+              @click="openBatchNote"
+              >批量改备注</ElButton
+            >
+            <ElButton
+              class="batch-action is-remove"
+              size="small"
+              :icon="Delete"
+              :loading="batchRemoving"
+              @click="handleBatchRemove"
+              >批量移除</ElButton
+            >
+          </div>
+          <span v-else class="table-hint toolbar-hint">收藏数据按账号独立保存，仅自己可见</span>
+        </div>
       </div>
 
       <div v-if="isMobile" class="mobile-collection">
         <div v-if="items.length" class="mobile-collection-list">
           <article v-for="row in items" :key="row.inventoryItemId" class="mobile-card">
             <div class="mobile-card-head">
+              <ElCheckbox
+                class="mobile-check"
+                :model-value="isRowSelected(row.inventoryItemId)"
+                @change="toggleRowSelection(row.inventoryItemId)"
+              />
               <div class="goods-cover">
                 <span>{{ getCategoryMeta(row.category).emoji }}</span>
                 <img
@@ -200,6 +235,7 @@
 
       <ArtTable
         v-else
+        ref="tableRef"
         :data="items"
         row-key="inventoryItemId"
         class="w-full"
@@ -215,7 +251,9 @@
         @pagination:current-change="currentPage = $event"
         @pagination:size-change="pageSize = $event"
         @sort-change="handleSortChange"
+        @selection-change="handleSelectionChange"
       >
+        <ElTableColumn type="selection" width="46" align="center" />
         <ElTableColumn label="商品" min-width="260">
           <template #default="{ row }">
             <div class="goods-cell">
@@ -363,22 +401,56 @@
         <ElButton type="primary" :loading="editSaving" @click="submitEdit">保存修改</ElButton>
       </template>
     </ElDialog>
+
+    <!-- 批量修改备注 -->
+    <ElDialog
+      v-model="batchNoteVisible"
+      title="批量修改备注"
+      width="min(480px, 94vw)"
+      align-center
+      destroy-on-close
+      :close-on-click-modal="false"
+    >
+      <div class="edit-item-name">已选 {{ selectedRows.length }} 款收藏，将统一修改备注</div>
+      <ElForm label-position="top">
+        <ElFormItem label="统一备注">
+          <ElInput
+            v-model="batchNote"
+            type="textarea"
+            :rows="3"
+            maxlength="200"
+            show-word-limit
+            placeholder="输入统一备注，留空则清空所选商品的备注"
+          />
+        </ElFormItem>
+      </ElForm>
+      <template #footer>
+        <ElButton @click="batchNoteVisible = false">取消</ElButton>
+        <ElButton type="primary" :loading="batchNoteSaving" @click="submitBatchNote"
+          >保存备注</ElButton
+        >
+      </template>
+    </ElDialog>
   </div>
 </template>
 
 <script setup lang="ts">
-  import { Box, Coin, Goods, Plus, Search } from '@element-plus/icons-vue'
+  import { Box, Coin, Delete, EditPen, Goods, Plus, Search } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { useMediaQuery } from '@vueuse/core'
   import {
     fetchCollectionPage,
+    fetchCollectionValueStats,
     removeCollectionItem,
+    removeCollectionItems,
     updateCollectionItem,
+    updateCollectionItemsNote,
     type CollectionItem,
     type CollectionQuery,
     type CollectionSortField,
     type CollectionSortOrder
   } from '@/api/collection'
+  import type { ValueStats } from '@/types/inventory'
   import {
     DEFAULT_INVENTORY_SORT,
     INVENTORY_SORT_ORDERS,
@@ -387,6 +459,7 @@
   import { useInventoryStore } from '@/store/modules/inventory'
   import { formatDateTime, formatMoney, formatNumber } from '@/utils/inventory'
   import CollectionQuickAdd from './modules/collection-quick-add.vue'
+  import ValueStatsCard from '../inventory/modules/value-stats-card.vue'
 
   defineOptions({ name: 'Collection' })
 
@@ -400,6 +473,13 @@
   const currentPage = ref(1)
   const pageSize = ref(10)
   const summary = reactive({ totalSku: 0, totalQuantity: 0, totalValue: 0 })
+  const valueStats = ref<ValueStats>({
+    totalValue: 0,
+    byIp: [],
+    byCategory: [],
+    bySeries: [],
+    byRole: []
+  })
   const sortBy = ref<CollectionSortField | ''>('category')
   const sortOrder = ref<CollectionSortOrder | ''>('desc')
   const sortableFields: CollectionSortField[] = ['category', 'series', 'quantity']
@@ -439,13 +519,19 @@
   const loadCollection = async () => {
     loading.value = true
     try {
-      const result = await fetchCollectionPage(buildQuery())
+      const query = buildQuery()
+      const [result, stats] = await Promise.all([
+        fetchCollectionPage(query),
+        fetchCollectionValueStats(query).catch(() => null)
+      ])
       items.value = result.items
       total.value = result.total
       Object.assign(summary, result.summary)
+      if (stats) valueStats.value = stats
       if (currentPage.value > 1 && result.items.length === 0) {
         currentPage.value = Math.max(1, Math.ceil(result.total / pageSize.value))
       }
+      clearSelection()
     } catch (error) {
       ElMessage.error(error instanceof Error ? error.message : '加载收藏失败，请稍后重试')
     } finally {
@@ -456,6 +542,42 @@
   watch([currentPage, pageSize], () => {
     void loadCollection()
   })
+
+  /* -------------------------------- 批量选择 -------------------------------- */
+
+  const tableRef = ref<{ elTableRef?: { clearSelection?: () => void } } | null>(null)
+  const selectedIds = ref<number[]>([])
+  const batchRemoving = ref(false)
+  const selectedRows = computed(() =>
+    items.value.filter((row) => selectedIds.value.includes(row.inventoryItemId))
+  )
+  const allPageSelected = computed(
+    () =>
+      items.value.length > 0 &&
+      items.value.every((row) => selectedIds.value.includes(row.inventoryItemId))
+  )
+  const isRowSelected = (id: number) => selectedIds.value.includes(id)
+
+  const toggleRowSelection = (id: number) => {
+    if (selectedIds.value.includes(id)) {
+      selectedIds.value = selectedIds.value.filter((itemId) => itemId !== id)
+    } else {
+      selectedIds.value = [...selectedIds.value, id]
+    }
+  }
+
+  const toggleSelectAllPage = (checked: boolean | string | number) => {
+    selectedIds.value = checked ? items.value.map((row) => row.inventoryItemId) : []
+  }
+
+  const handleSelectionChange = (rows: CollectionItem[]) => {
+    selectedIds.value = rows.map((row) => row.inventoryItemId)
+  }
+
+  const clearSelection = () => {
+    tableRef.value?.elTableRef?.clearSelection?.()
+    selectedIds.value = []
+  }
 
   const applyFilters = () => {
     if (currentPage.value !== 1) {
@@ -545,6 +667,62 @@
       ElMessage.error(error instanceof Error ? error.message : '保存收藏失败，请稍后重试')
     } finally {
       editSaving.value = false
+    }
+  }
+
+  /* --------------------------------- 批量操作 -------------------------------- */
+
+  const handleBatchRemove = () => {
+    if (!selectedRows.value.length || batchRemoving.value) return
+    const ids = selectedRows.value.map((row) => row.inventoryItemId)
+    ElMessageBox.confirm(
+      `确定将选中的 ${ids.length} 款商品移出收藏吗？移出后不影响公共商品档案和可出售库存。`,
+      '批量移除收藏',
+      {
+        confirmButtonText: '确认移除',
+        cancelButtonText: '取消',
+        type: 'warning',
+        confirmButtonClass: 'el-button--danger'
+      }
+    )
+      .then(async () => {
+        batchRemoving.value = true
+        try {
+          await removeCollectionItems(ids)
+          ElMessage.success(`已移除 ${ids.length} 款收藏`)
+          await loadCollection()
+        } catch (error) {
+          ElMessage.error(error instanceof Error ? error.message : '批量移除失败，请稍后重试')
+        } finally {
+          batchRemoving.value = false
+        }
+      })
+      .catch(() => {})
+  }
+
+  const batchNoteVisible = ref(false)
+  const batchNoteSaving = ref(false)
+  const batchNote = ref('')
+
+  const openBatchNote = () => {
+    if (!selectedRows.value.length) return
+    batchNote.value = ''
+    batchNoteVisible.value = true
+  }
+
+  const submitBatchNote = async () => {
+    if (!selectedRows.value.length || batchNoteSaving.value) return
+    const ids = selectedRows.value.map((row) => row.inventoryItemId)
+    batchNoteSaving.value = true
+    try {
+      await updateCollectionItemsNote({ ids, note: batchNote.value.trim() })
+      ElMessage.success(`已修改 ${ids.length} 款收藏的备注`)
+      batchNoteVisible.value = false
+      await loadCollection()
+    } catch (error) {
+      ElMessage.error(error instanceof Error ? error.message : '批量修改备注失败，请稍后重试')
+    } finally {
+      batchNoteSaving.value = false
     }
   }
 
@@ -746,9 +924,93 @@
     border-radius: 999px;
   }
 
+  .table-toolbar-right {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .batch-bar {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+    padding: 3px 4px 3px 10px;
+    background: var(--art-gray-50, #f7f8fa);
+    border: 1px solid var(--art-gray-200, #e5e9f0);
+    border-radius: 999px;
+  }
+
+  .batch-count {
+    padding-right: 2px;
+    font-size: 12px;
+    color: var(--art-gray-500);
+    white-space: nowrap;
+  }
+
+  .batch-count strong {
+    font-weight: 700;
+    color: var(--el-color-primary);
+  }
+
+  .batch-action {
+    height: 28px;
+    padding: 0 12px;
+    margin-left: 0;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 999px;
+  }
+
+  .batch-action.is-note {
+    --el-button-text-color: #4b6fe8;
+    --el-button-bg-color: rgb(91 143 249 / 11%);
+    --el-button-border-color: rgb(91 143 249 / 22%);
+    --el-button-hover-text-color: #3b5cd6;
+    --el-button-hover-bg-color: rgb(91 143 249 / 18%);
+    --el-button-hover-border-color: rgb(91 143 249 / 36%);
+    --el-button-active-bg-color: rgb(91 143 249 / 24%);
+    --el-button-active-border-color: rgb(91 143 249 / 44%);
+  }
+
+  .batch-action.is-remove {
+    --el-button-text-color: #df5f68;
+    --el-button-bg-color: rgb(239 125 143 / 11%);
+    --el-button-border-color: rgb(239 125 143 / 24%);
+    --el-button-hover-text-color: #cf4853;
+    --el-button-hover-bg-color: rgb(239 125 143 / 18%);
+    --el-button-hover-border-color: rgb(239 125 143 / 38%);
+    --el-button-active-bg-color: rgb(239 125 143 / 24%);
+    --el-button-active-border-color: rgb(239 125 143 / 46%);
+  }
+
+  .batch-action :deep(.el-icon) {
+    margin-right: 3px;
+  }
+
+  .table-toolbar-right :deep(.el-button + .el-button) {
+    margin-left: 0;
+  }
+
+  .table-toolbar-right .el-checkbox {
+    margin-right: 0;
+  }
+
+  .table-hint {
+    font-size: 12px;
+    color: var(--art-gray-400);
+  }
+
   .toolbar-hint {
     font-size: 12px;
     color: var(--art-gray-400);
+  }
+
+  .mobile-check {
+    flex: none;
+    height: auto;
+    margin-top: 9px;
   }
 
   .goods-cell {
@@ -889,6 +1151,10 @@
   @media (width <= 760px) {
     .summary-grid {
       grid-template-columns: 1fr;
+    }
+
+    .table-toolbar-right {
+      gap: 6px;
     }
 
     .keyword-input,

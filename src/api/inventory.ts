@@ -12,7 +12,8 @@ import type {
   InventoryReferenceData,
   InventorySeries,
   InventoryStatus,
-  SeriesForm
+  SeriesForm,
+  ValueStats
 } from '@/types/inventory'
 
 /**
@@ -25,6 +26,14 @@ export function fetchInventoryPage(params: InventoryPageQuery) {
   return request.get<InventoryPageResult>({
     url: '/api/inventory',
     params,
+    showErrorMessage: false
+  })
+}
+
+/** 库存货值按系列 / 角色统计 */
+export function fetchInventoryValueStats() {
+  return request.get<ValueStats>({
+    url: '/api/inventory/value-stats',
     showErrorMessage: false
   })
 }
@@ -228,6 +237,15 @@ export function stockInInventoryItem(id: number, quantity: number) {
   return request.post<InventoryItem>({
     url: `/api/inventory/${id}/stock-in`,
     data: { quantity },
+    showErrorMessage: false
+  })
+}
+
+/** 批量一键入库：多选商品统一累加相同数量 */
+export function stockInInventoryItems(ids: number[], quantity: number) {
+  return request.post<InventoryItem[]>({
+    url: '/api/inventory/batch-stock-in',
+    data: { ids, quantity },
     showErrorMessage: false
   })
 }

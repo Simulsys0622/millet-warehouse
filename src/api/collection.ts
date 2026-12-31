@@ -1,4 +1,5 @@
 import request from '@/utils/http'
+import type { ValueStats } from '@/types/inventory'
 
 /** 我的库存可排序字段 */
 export type CollectionSortField = 'category' | 'series' | 'quantity'
@@ -65,6 +66,42 @@ export function addCollectionItem(data: {
   return request.post<CollectionItem>({
     url: '/api/collection',
     data,
+    showErrorMessage: false
+  })
+}
+
+/** 批量添加收藏：多选商品统一数量与备注 */
+export function addCollectionItems(data: { ids: number[]; quantity: number; note?: string }) {
+  return request.post<CollectionItem[]>({
+    url: '/api/collection/batch',
+    data,
+    showErrorMessage: false
+  })
+}
+
+/** 批量修改收藏备注 */
+export function updateCollectionItemsNote(data: { ids: number[]; note: string }) {
+  return request.put<CollectionItem[]>({
+    url: '/api/collection/batch-note',
+    data,
+    showErrorMessage: false
+  })
+}
+
+/** 批量移除收藏 */
+export function removeCollectionItems(ids: number[]) {
+  return request.post<null>({
+    url: '/api/collection/batch-remove',
+    data: { ids },
+    showErrorMessage: false
+  })
+}
+
+/** 个人库存货值统计（跟随当前筛选） */
+export function fetchCollectionValueStats(params: CollectionQuery) {
+  return request.get<ValueStats>({
+    url: '/api/collection/value-stats',
+    params,
     showErrorMessage: false
   })
 }
