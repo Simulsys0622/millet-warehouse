@@ -97,6 +97,14 @@ export function removeCollectionItems(ids: number[]) {
   })
 }
 
+/** 当前账号个人库存数量映射 */
+export function fetchCollectionQuantities() {
+  return request.get<Array<{ inventoryItemId: number; quantity: number }>>({
+    url: '/api/collection/quantities',
+    showErrorMessage: false
+  })
+}
+
 /** 个人库存货值统计（跟随当前筛选） */
 export function fetchCollectionValueStats(params: CollectionQuery) {
   return request.get<ValueStats>({

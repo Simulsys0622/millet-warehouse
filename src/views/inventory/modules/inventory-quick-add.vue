@@ -103,7 +103,11 @@
             <span v-if="isSelected(item.id)" class="quick-check">✓</span>
           </span>
           <span class="quick-name" :title="item.name">{{ item.name }}</span>
-          <span class="quick-meta">{{ item.ip }} · {{ item.category }}</span>
+          <span class="quick-info-line">
+            <span class="quick-meta">{{ item.ip }} · {{ item.category }}</span>
+            <span class="quick-info-dot">·</span>
+            <span class="quick-extra">{{ item.series || item.role || item.sku }}</span>
+          </span>
           <span class="quick-stock">当前库存 {{ item.stock }} 件</span>
         </button>
       </div>
@@ -487,19 +491,49 @@
     white-space: nowrap;
   }
 
-  .quick-meta {
+  .quick-info-line {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    min-width: 0;
     margin-top: 4px;
     overflow: hidden;
-    font-size: 11px;
+    font-size: 12px;
+    line-height: 18px;
     color: var(--art-gray-500);
+    white-space: nowrap;
+  }
+
+  .quick-meta,
+  .quick-extra {
+    min-width: 0;
+    overflow: hidden;
+    color: inherit;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
+  .quick-meta {
+    flex: none;
+  }
+
+  .quick-extra {
+    flex: 1;
+  }
+
+  .quick-info-dot {
+    flex: none;
+    color: inherit;
+    opacity: 0.6;
+  }
+
   .quick-stock {
+    display: block;
+    flex: none;
     margin-top: 2px;
-    font-size: 11px;
-    color: var(--art-gray-400);
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--art-gray-500);
   }
 
   .quick-footer {

@@ -103,8 +103,12 @@
             <span v-if="isSelected(item.id)" class="quick-check">✓</span>
           </span>
           <span class="quick-name" :title="item.name">{{ item.name }}</span>
-          <span class="quick-meta">{{ item.ip }} · {{ item.category }}</span>
-          <span class="quick-extra">{{ item.series || item.role || item.sku }}</span>
+          <span class="quick-info-line">
+            <span class="quick-meta">{{ item.ip }} · {{ item.category }}</span>
+            <span class="quick-info-dot">·</span>
+            <span class="quick-extra">{{ item.series || item.role || item.sku }}</span>
+          </span>
+          <span class="quick-stock">我的库存 {{ myQuantities[item.id] ?? 0 }} 件</span>
         </button>
       </div>
       <ElEmpty v-else description="没有找到匹配的周边" :image-size="72">
@@ -173,7 +177,7 @@
 <script setup lang="ts">
   import { Search } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
-  import { addCollectionItems } from '@/api/collection'
+  import { addCollectionItems, fetchCollectionQuantities } from '@/api/collection'
   import { getCategoryMeta } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
   import { useAuth } from '@/hooks/core/useAuth'
@@ -206,9 +210,21 @@
     series: ''
   })
   const selectedIds = ref<number[]>([])
+  const myQuantities = ref<Record<number, number>>({})
   const quantity = ref(1)
   const note = ref('')
   const submitting = ref(false)
+
+  const loadMyQuantities = async () => {
+    try {
+      const rows = await fetchCollectionQuantities()
+      myQuantities.value = Object.fromEntries(
+        rows.map((row) => [row.inventoryItemId, row.quantity])
+      )
+    } catch {
+      myQuantities.value = {}
+    }
+  }
 
   const hasActiveFilters = computed(
     () =>
@@ -303,9 +319,11 @@
         quantity.value = 1
         note.value = ''
         submitting.value = false
-        void Promise.all([store.fetchMerchItems(), store.fetchDictionaries()]).catch(
-          () => undefined
-        )
+        void Promise.all([
+          store.fetchMerchItems(),
+          store.fetchDictionaries(),
+          loadMyQuantities()
+        ]).catch(() => undefined)
       }
     }
   )
@@ -351,6 +369,7 @@
       selectedIds.value = []
       quantity.value = 1
       note.value = ''
+      void loadMyQuantities()
     } catch (error) {
       ElMessage.error(error instanceof Error ? error.message : '添加收藏失败，请稍后重试')
     } finally {
@@ -500,22 +519,49 @@
     white-space: nowrap;
   }
 
+  .quick-info-line {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    min-width: 0;
+    margin-top: 4px;
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--art-gray-500);
+    white-space: nowrap;
+  }
+
   .quick-meta,
   .quick-extra {
+    min-width: 0;
     overflow: hidden;
-    font-size: 11px;
+    color: inherit;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .quick-meta {
-    margin-top: 4px;
-    color: var(--art-gray-500);
+    flex: none;
   }
 
   .quick-extra {
+    flex: 1;
+  }
+
+  .quick-info-dot {
+    flex: none;
+    color: inherit;
+    opacity: 0.6;
+  }
+
+  .quick-stock {
+    display: block;
+    flex: none;
     margin-top: 2px;
-    color: var(--art-gray-400);
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--art-gray-500);
   }
 
   .quick-footer {
