@@ -539,14 +539,35 @@
       : store.themes.filter((item) => item.ipId === batchIpId.value)
   )
 
+  const getCommonValue = <T,>(
+    items: InventoryItem[],
+    getter: (item: InventoryItem) => T
+  ): { same: boolean; value?: T } => {
+    if (!items.length) return { same: false }
+    const first = getter(items[0])
+    return items.every((item) => Object.is(getter(item), first))
+      ? { same: true, value: first }
+      : { same: false }
+  }
+
   const openBatchEdit = () => {
-    if (!selectedIds.value.length) return
-    batchForm.useCategory = false
-    batchForm.category = ''
-    batchForm.useSeries = false
-    batchForm.seriesId = null
-    batchForm.useTheme = false
-    batchForm.themeId = null
+    const items = selectedItems.value
+    if (!items.length) return
+
+    const commonCategory = getCommonValue(items, (item) => item.category || '')
+    const commonSeries = getCommonValue(items, (item) => item.seriesId)
+    const commonTheme = getCommonValue(items, (item) => item.themeId)
+
+    batchForm.useCategory = commonCategory.same && !!commonCategory.value
+    batchForm.category = commonCategory.same && commonCategory.value ? commonCategory.value : ''
+    batchForm.useSeries = batchSameIp.value && commonSeries.same && commonSeries.value != null
+    batchForm.seriesId =
+      batchSameIp.value && commonSeries.same && commonSeries.value != null
+        ? commonSeries.value
+        : null
+    batchForm.useTheme = batchSameIp.value && commonTheme.same && commonTheme.value != null
+    batchForm.themeId =
+      batchSameIp.value && commonTheme.same && commonTheme.value != null ? commonTheme.value : null
     batchVisible.value = true
   }
 

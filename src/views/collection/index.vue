@@ -390,7 +390,12 @@
       </ArtTable>
     </div>
 
-    <CollectionQuickAdd v-model="addVisible" @saved="loadCollection" @create="goAddMerch" />
+    <MerchQuickPickDialog
+      v-model="addVisible"
+      mode="collection"
+      @saved="loadCollection"
+      @create="goAddMerch"
+    />
 
     <!-- 编辑收藏 -->
     <ElDialog
@@ -486,7 +491,7 @@
   } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
   import { formatDateTime, formatMoney, formatNumber } from '@/utils/inventory'
-  import CollectionQuickAdd from './modules/collection-quick-add.vue'
+  import MerchQuickPickDialog from '../inventory/modules/merch-quick-pick-dialog.vue'
   import ValueStatsCard from '../inventory/modules/value-stats-card.vue'
 
   defineOptions({ name: 'Collection' })

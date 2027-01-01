@@ -439,7 +439,12 @@
       :item="editingItem"
       @saved="reloadInventoryData"
     />
-    <InventoryQuickAdd v-model="quickVisible" @create="goAddMerch" @saved="reloadInventoryData" />
+    <MerchQuickPickDialog
+      v-model="quickVisible"
+      mode="stock"
+      @create="goAddMerch"
+      @saved="reloadInventoryData"
+    />
     <SaleDialog v-model="saleVisible" :item="saleItem" @saved="handleSaleSaved" />
   </div>
 </template>
@@ -469,7 +474,7 @@
   import { useAuth } from '@/hooks/core/useAuth'
   import { formatMoney, formatNumber } from '@/utils/inventory'
   import InventoryDialog from './modules/inventory-dialog.vue'
-  import InventoryQuickAdd from './modules/inventory-quick-add.vue'
+  import MerchQuickPickDialog from './modules/merch-quick-pick-dialog.vue'
   import ValueStatsCard from './modules/value-stats-card.vue'
   import SaleDialog from '@/views/sales/modules/sale-dialog.vue'
 

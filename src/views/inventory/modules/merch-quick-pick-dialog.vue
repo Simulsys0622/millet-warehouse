@@ -1,8 +1,8 @@
-<!-- 添加收藏：从周边列表里筛选并选一款，填写数量和备注 -->
+<!-- 周边快速选择弹窗：库存快速入库与添加收藏共用同一套筛选、选择与提交逻辑 -->
 <template>
   <ElDialog
     v-model="visible"
-    title="添加收藏"
+    :title="text.title"
     width="min(1080px, 96vw)"
     align-center
     append-to-body
@@ -15,7 +15,7 @@
           v-model="filters.keyword"
           class="quick-keyword"
           clearable
-          placeholder="搜索周边名称 / SKU / IP / 角色 / 款型"
+          placeholder="搜索周边名称 / SKU / IP / 角色 / 款型 / 主题"
           :prefix-icon="Search"
         />
         <ElSelect v-model="filters.ip" class="quick-select" clearable placeholder="全部 IP">
@@ -54,6 +54,20 @@
             :value="item.name"
           />
         </ElSelect>
+        <ElSelect
+          v-model="filters.theme"
+          class="quick-select"
+          clearable
+          filterable
+          placeholder="全部主题"
+        >
+          <ElOption
+            v-for="item in store.themes"
+            :key="item.id"
+            :label="item.name"
+            :value="item.name"
+          />
+        </ElSelect>
         <ElButton v-if="hasActiveFilters" link type="primary" @click="resetFilters"
           >重置筛选</ElButton
         >
@@ -78,7 +92,7 @@
           <ElButton v-if="selectedIds.length" link size="small" @click="clearSelection"
             >清空已选</ElButton
           >
-          <span class="quick-tip">可多选（最多 200 款），统一数量和备注后批量添加</span>
+          <span class="quick-tip">{{ text.tip }}</span>
         </div>
       </div>
 
@@ -110,7 +124,7 @@
             <span class="quick-info-dot">·</span>
             <span class="quick-extra">{{ item.series || item.role || item.sku }}</span>
           </span>
-          <span class="quick-stock">我的库存 {{ myQuantities[item.id] ?? 0 }} 件</span>
+          <span class="quick-stock">{{ text.stockLabel }} {{ itemStock(item) }} 件</span>
         </button>
       </div>
       <ElEmpty v-else description="没有找到匹配的周边" :image-size="72">
@@ -120,11 +134,7 @@
 
     <ElEmpty
       v-else
-      :description="
-        hasAuth('merch:add')
-          ? '还没有周边档案，请先新增一个周边再来添加收藏'
-          : '还没有周边档案，请联系管理员新增'
-      "
+      :description="hasAuth('merch:add') ? text.emptyDescAuth : '还没有周边档案，请联系管理员新增'"
       :image-size="96"
     >
       <ElButton v-if="hasAuth('merch:add')" type="primary" @click="goCreate">去新增周边</ElButton>
@@ -136,16 +146,17 @@
           <template v-if="selectedItems.length">
             <span class="picked-name">已选 {{ selectedItems.length }} 款</span>
             <span class="picked-stock">
-              每款 +{{ safeQuantity }} 件，共添加 {{ selectedItems.length * safeQuantity }} 件
+              每款 +{{ safeQuantity }} 件，共{{ text.actionVerb }}
+              {{ selectedItems.length * safeQuantity }} 件
             </span>
           </template>
           <span v-else class="picked-empty">请在上方选择一款或多款周边</span>
         </div>
 
         <div class="quick-actions">
-          <label class="qty-label" for="collection-qty">每款数量</label>
+          <label class="qty-label" :for="text.qtyInputId">{{ text.qtyLabel }}</label>
           <ElInputNumber
-            id="collection-qty"
+            :id="text.qtyInputId"
             v-model="quantity"
             :min="1"
             :max="99999"
@@ -155,6 +166,7 @@
             class="quick-qty"
           />
           <ElInput
+            v-if="isCollection"
             v-model="note"
             class="quick-note"
             maxlength="200"
@@ -168,7 +180,11 @@
             :disabled="!selectedItems.length"
             @click="handleConfirm"
           >
-            {{ selectedItems.length ? `批量添加（${selectedItems.length}）` : '批量添加' }}
+            {{
+              selectedItems.length
+                ? `${text.confirmText}（${selectedItems.length}）`
+                : text.confirmText
+            }}
           </ElButton>
         </div>
       </div>
@@ -180,6 +196,7 @@
   import { Search } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { addCollectionItems, fetchCollectionQuantities } from '@/api/collection'
+  import type { InventoryItem } from '@/types/inventory'
   import {
     buildCategoryCascaderOptions,
     getCategoryMeta,
@@ -188,10 +205,13 @@
   import { useInventoryStore } from '@/store/modules/inventory'
   import { useAuth } from '@/hooks/core/useAuth'
 
-  defineOptions({ name: 'CollectionQuickAdd' })
+  defineOptions({ name: 'MerchQuickPickDialog' })
+
+  type QuickPickMode = 'stock' | 'collection'
 
   interface Props {
     modelValue: boolean
+    mode: QuickPickMode
   }
 
   const props = defineProps<Props>()
@@ -203,17 +223,53 @@
 
   const store = useInventoryStore()
   const { hasAuth } = useAuth()
+  const isCollection = computed(() => props.mode === 'collection')
   const visible = computed({
     get: () => props.modelValue,
     set: (value: boolean) => emit('update:modelValue', value)
   })
+
+  const text = computed(() =>
+    isCollection.value
+      ? {
+          title: '添加收藏',
+          tip: '可多选（最多 200 款），统一数量和备注后批量添加',
+          emptyDescAuth: '还没有周边档案，请先新增一个周边再来添加收藏',
+          stockLabel: '我的库存',
+          actionVerb: '添加',
+          qtyLabel: '每款数量',
+          qtyInputId: 'collection-qty',
+          confirmText: '批量添加',
+          qtyError: '请填写正确的数量',
+          confirmTitle: '确认批量添加',
+          confirmButton: '确认添加',
+          successVerb: '添加',
+          failMessage: '添加收藏失败，请稍后重试'
+        }
+      : {
+          title: '快速入库',
+          tip: '可多选（最多 200 款），统一填写数量后一键入库',
+          emptyDescAuth: '还没有周边档案，请先新增一个周边再来入库',
+          stockLabel: '当前库存',
+          actionVerb: '入库',
+          qtyLabel: '每款入库数量',
+          qtyInputId: 'quick-stock-qty',
+          confirmText: '一键入库',
+          qtyError: '请填写正确的入库数量',
+          confirmTitle: '确认一键入库',
+          confirmButton: '确认入库',
+          successVerb: '入库',
+          failMessage: '入库失败，请稍后重试'
+        }
+  )
 
   const filters = reactive({
     keyword: '',
     ip: '',
     role: '',
     category: '',
-    series: ''
+    series: '',
+    theme: ''
   })
   const categoryOptions = computed(() => buildCategoryCascaderOptions(store.categories))
   const seriesOptions = computed(() => {
@@ -249,7 +305,14 @@
 
   const hasActiveFilters = computed(
     () =>
-      !!(filters.keyword.trim() || filters.ip || filters.role || filters.category || filters.series)
+      !!(
+        filters.keyword.trim() ||
+        filters.ip ||
+        filters.role ||
+        filters.category ||
+        filters.series ||
+        filters.theme
+      )
   )
 
   const roleOptions = computed(() => {
@@ -270,6 +333,7 @@
       if (filters.ip && item.ip !== filters.ip) return false
       if (filters.category && item.category !== filters.category) return false
       if (filters.series && (item.series || '') !== filters.series) return false
+      if (filters.theme && (item.theme || '') !== filters.theme) return false
       if (filters.role) {
         const roles = (item.role || '')
           .split(' / ')
@@ -286,13 +350,15 @@
     })
   })
 
-  const selectedItems = computed(() => {
+  const selectedItems = computed<InventoryItem[]>(() => {
     const ids = new Set(selectedIds.value)
     return store.merchItems.filter((item) => ids.has(item.id))
   })
   const safeQuantity = computed(() => Math.max(1, Number(quantity.value) || 1))
   const MAX_BATCH_SELECTION = 200
   const isSelected = (id: number) => selectedIds.value.includes(id)
+  const itemStock = (item: InventoryItem) =>
+    isCollection.value ? (myQuantities.value[item.id] ?? 0) : item.stock
 
   const toggleItem = (id: number) => {
     if (selectedIds.value.includes(id)) {
@@ -326,6 +392,7 @@
     filters.role = ''
     filters.category = ''
     filters.series = ''
+    filters.theme = ''
   }
 
   watch(
@@ -337,11 +404,15 @@
         quantity.value = 1
         note.value = ''
         submitting.value = false
-        void Promise.all([
-          store.fetchMerchItems(),
-          store.fetchDictionaries(),
-          loadMyQuantities()
-        ]).catch(() => undefined)
+        if (isCollection.value) {
+          void Promise.all([
+            store.fetchMerchItems(),
+            store.fetchDictionaries(),
+            loadMyQuantities()
+          ]).catch(() => undefined)
+        } else {
+          void store.fetchMerchItems().catch(() => undefined)
+        }
       }
     }
   )
@@ -359,19 +430,21 @@
     if (!selectedItems.value.length || submitting.value) return
     const qty = Number(quantity.value)
     if (!Number.isInteger(qty) || qty < 1) {
-      ElMessage.warning('请填写正确的数量')
+      ElMessage.warning(text.value.qtyError)
       return
     }
     const ids = selectedItems.value.map((item) => item.id)
     const trimmedNote = note.value.trim()
     try {
       await ElMessageBox.confirm(
-        `确定为已选中的 ${ids.length} 款商品各添加 ${qty} 件${
-          trimmedNote ? `，并统一备注「${trimmedNote}」` : ''
-        }吗？`,
-        '确认批量添加',
+        isCollection.value
+          ? `确定为已选中的 ${ids.length} 款商品各添加 ${qty} 件${
+              trimmedNote ? `，并统一备注「${trimmedNote}」` : ''
+            }吗？`
+          : `确定为已选中的 ${ids.length} 款商品各入库 ${qty} 件吗？`,
+        text.value.confirmTitle,
         {
-          confirmButtonText: '确认添加',
+          confirmButtonText: text.value.confirmButton,
           cancelButtonText: '取消',
           type: 'warning'
         }
@@ -381,15 +454,24 @@
     }
     submitting.value = true
     try {
-      const saved = await addCollectionItems({ ids, quantity: qty, note: trimmedNote })
-      ElMessage.success(`已为 ${saved.length} 款商品各添加 ${qty} 件`)
-      emit('saved')
-      selectedIds.value = []
-      quantity.value = 1
-      note.value = ''
-      void loadMyQuantities()
+      if (isCollection.value) {
+        const saved = await addCollectionItems({ ids, quantity: qty, note: trimmedNote })
+        ElMessage.success(`已为 ${saved.length} 款商品各添加 ${qty} 件`)
+        emit('saved')
+        selectedIds.value = []
+        quantity.value = 1
+        note.value = ''
+        void loadMyQuantities()
+      } else {
+        const saved = await store.addStockBatch(ids, qty)
+        emit('saved')
+        ElMessage.success(`已为 ${saved.length} 款商品各入库 ${qty} 件`)
+        selectedIds.value = []
+        quantity.value = 1
+        void store.fetchMerchItems().catch(() => undefined)
+      }
     } catch (error) {
-      ElMessage.error(error instanceof Error ? error.message : '添加收藏失败，请稍后重试')
+      ElMessage.error(error instanceof Error ? error.message : text.value.failMessage)
     } finally {
       submitting.value = false
     }
@@ -399,18 +481,36 @@
 <style scoped>
   .quick-toolbar {
     display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
+    flex-wrap: nowrap;
+    gap: 8px;
     align-items: center;
     margin-bottom: 12px;
   }
 
   .quick-keyword {
-    width: 270px;
+    flex: 1 1 220px;
+    width: auto;
+    min-width: 180px;
   }
 
   .quick-select {
-    width: 140px;
+    flex: 0 0 128px;
+    width: 128px;
+  }
+
+  @media (width <= 900px) {
+    .quick-toolbar {
+      flex-wrap: wrap;
+    }
+
+    .quick-keyword {
+      flex: 1 1 100%;
+    }
+
+    .quick-select {
+      flex: 1 1 calc(50% - 8px);
+      width: auto;
+    }
   }
 
   .quick-summary {
