@@ -73,9 +73,9 @@ const merchMenu: PermissionMenuNode = {
 const masterDataMenu: PermissionMenuNode = {
   key: 'menu:master-data',
   label: '资料管理',
-  desc: '系列 / 品类 / 角色字典',
+  desc: '款型 / 品类 / 主题 / 角色字典',
   actions: [
-    { key: 'master-data:add', label: '新增资料', desc: '新增系列、品类与角色' },
+    { key: 'master-data:add', label: '新增资料', desc: '新增款型、品类与角色' },
     { key: 'master-data:edit', label: '编辑与排序', desc: '修改名称、排序与资料信息' },
     { key: 'master-data:delete', label: '删除资料', desc: '删除未使用的资料' }
   ]

@@ -15,7 +15,7 @@
           v-model="filters.keyword"
           class="quick-keyword"
           clearable
-          placeholder="搜索周边名称 / SKU / IP / 角色 / 系列"
+          placeholder="搜索周边名称 / SKU / IP / 角色 / 款型"
           :prefix-icon="Search"
         />
         <ElSelect v-model="filters.ip" class="quick-select" clearable placeholder="全部 IP">
@@ -30,23 +30,25 @@
         >
           <ElOption v-for="role in roleOptions" :key="role" :label="role" :value="role" />
         </ElSelect>
-        <ElSelect v-model="filters.category" class="quick-select" clearable placeholder="全部品类">
-          <ElOption
-            v-for="item in store.categories"
-            :key="item.id"
-            :label="item.name"
-            :value="item.name"
-          />
-        </ElSelect>
+        <ElCascader
+          v-model="filters.category"
+          class="quick-select"
+          :options="categoryOptions"
+          :props="{ emitPath: false, expandTrigger: 'hover' }"
+          clearable
+          filterable
+          placeholder="全部品类"
+          @change="handleCategoryChange"
+        />
         <ElSelect
           v-model="filters.series"
           class="quick-select"
           clearable
           filterable
-          placeholder="全部系列"
+          placeholder="全部款型"
         >
           <ElOption
-            v-for="item in store.series"
+            v-for="item in seriesOptions"
             :key="item.id"
             :label="item.name"
             :value="item.name"
@@ -171,7 +173,7 @@
   import { Search } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import type { InventoryItem } from '@/types/inventory'
-  import { getCategoryMeta } from '@/config/inventory'
+  import { buildCategoryCascaderOptions, getCategoryMeta } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
   import { useAuth } from '@/hooks/core/useAuth'
 
@@ -202,6 +204,21 @@
     category: '',
     series: ''
   })
+  const categoryOptions = computed(() => buildCategoryCascaderOptions(store.categories))
+  const seriesOptions = computed(() => {
+    if (!filters.category) return store.series
+    const names = new Set(
+      store.merchItems
+        .filter((item) => item.category === filters.category && item.series)
+        .map((item) => item.series as string)
+    )
+    return store.series.filter((item) => names.has(item.name))
+  })
+  const handleCategoryChange = () => {
+    if (filters.series && !seriesOptions.value.some((item) => item.name === filters.series)) {
+      filters.series = ''
+    }
+  }
   const selectedIds = ref<number[]>([])
   const quantity = ref(1)
   const submitting = ref(false)
@@ -241,7 +258,7 @@
       }
       if (kw) {
         const haystack =
-          `${item.name} ${item.sku} ${item.ip} ${item.role} ${item.category} ${item.series || ''}`.toLowerCase()
+          `${item.name} ${item.sku} ${item.ip} ${item.role} ${item.category} ${item.series || ''} ${item.theme || ''}`.toLowerCase()
         if (!haystack.includes(kw)) return false
       }
       return true

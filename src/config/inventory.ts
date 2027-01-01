@@ -1,4 +1,10 @@
-import type { InventoryItem, InventoryStatus, MerchCategory, StockLevel } from '@/types/inventory'
+import type {
+  InventoryCategory,
+  InventoryItem,
+  InventoryStatus,
+  MerchCategory,
+  StockLevel
+} from '@/types/inventory'
 
 /** 商品表格列排序点击顺序：统一降序优先，不提供取消排序态 */
 export const INVENTORY_SORT_ORDERS: Array<'descending' | 'ascending'> = ['descending', 'ascending']
@@ -16,7 +22,7 @@ export interface CategoryMeta {
 /** 周边品类视觉配置：列表、筛选、统计共用一套配色 */
 export const INVENTORY_CATEGORIES: CategoryMeta[] = [
   {
-    label: '吧唧',
+    label: '徽章',
     emoji: '🪙',
     color: '#FF7FAE',
     gradient: 'linear-gradient(135deg, #FFB0CE 0%, #FF77A9 100%)'
@@ -101,4 +107,90 @@ export function getInventoryDisplayStatus(
   if (!item.inInventory) return { state: 'untracked', label: '未入库' }
   if (item.stock <= 0) return { state: 'out', label: STOCK_LEVEL_TEXT.out }
   return { state: 'ok', label: STOCK_LEVEL_TEXT.ok }
+}
+
+export interface CategoryOptionGroup {
+  label: string
+  options: InventoryCategory[]
+}
+
+/** 把品类字典整理成「一级分组 → 二级品类」的级联结构 */
+export function buildCategoryGroups(categories: InventoryCategory[]): CategoryOptionGroup[] {
+  const parentIds = new Set(
+    categories.filter((item) => item.parentId == null).map((item) => item.id)
+  )
+  const childParentIds = new Set(
+    categories
+      .map((item) => item.parentId)
+      .filter((id): id is number => id != null && parentIds.has(id))
+  )
+  const groups: CategoryOptionGroup[] = []
+  for (const category of categories) {
+    if (category.parentId == null && childParentIds.has(category.id)) {
+      groups.push({
+        label: category.name,
+        options: categories.filter((child) => child.parentId === category.id)
+      })
+    }
+  }
+  const ungrouped = categories.filter(
+    (item) => item.parentId == null && !childParentIds.has(item.id)
+  )
+  if (ungrouped.length > 0) {
+    groups.push({ label: '未分组', options: ungrouped })
+  }
+  return groups
+}
+
+export interface CategoryCascaderOption {
+  label: string
+  value: string
+  children?: CategoryCascaderOption[]
+  [key: string]: unknown
+}
+
+/** 品类级联选择器选项：一级分组 → 二级品类；无上级的末级品类直接作为一级选项 */
+export function buildCategoryCascaderOptions(
+  categories: InventoryCategory[]
+): CategoryCascaderOption[] {
+  const parentIds = new Set(
+    categories.filter((item) => item.parentId == null).map((item) => item.id)
+  )
+  const childrenByParent = new Map<number, InventoryCategory[]>()
+  for (const category of categories) {
+    if (category.parentId == null || !parentIds.has(category.parentId)) continue
+    const children = childrenByParent.get(category.parentId) ?? []
+    children.push(category)
+    childrenByParent.set(category.parentId, children)
+  }
+  // 按接口返回的排序顺序输出；未分组的一级品类保留原始位置，不再统一排到末尾
+  const options: CategoryCascaderOption[] = []
+  for (const category of categories) {
+    if (category.parentId != null) continue
+    const children = childrenByParent.get(category.id)
+    if (children?.length) {
+      options.push({
+        label: category.name,
+        value: category.name,
+        children: children.map((child) => ({ label: child.name, value: child.name }))
+      })
+    } else {
+      options.push({ label: category.name, value: category.name })
+    }
+  }
+  return options
+}
+
+/** 商品实际可挂接的末级品类（排除带子品类的一级分组） */
+export function getLeafCategories(categories: InventoryCategory[]): InventoryCategory[] {
+  return buildCategoryGroups(categories).flatMap((group) => group.options)
+}
+
+/** 取某个品类的一级分组名称；没有上级时返回空字符串 */
+export function getCategoryParentName(
+  categories: InventoryCategory[],
+  category: InventoryCategory
+): string {
+  if (category.parentId == null) return ''
+  return categories.find((item) => item.id === category.parentId)?.name ?? ''
 }

@@ -100,23 +100,39 @@
         >
           <ElOption v-for="role in roleOptions" :key="role" :label="role" :value="role" />
         </ElSelect>
-        <ElSelect v-model="filters.category" class="filter-select" clearable placeholder="全部品类">
+        <ElCascader
+          v-model="filters.category"
+          class="filter-select"
+          :options="categoryOptions"
+          :props="{ emitPath: false, expandTrigger: 'hover' }"
+          clearable
+          filterable
+          placeholder="全部品类"
+          @change="handleCategoryChange"
+        />
+        <ElSelect
+          v-model="filters.series"
+          class="filter-select"
+          clearable
+          filterable
+          placeholder="全部款型"
+        >
           <ElOption
-            v-for="item in store.categories"
+            v-for="item in seriesOptions"
             :key="item.id"
             :label="item.name"
             :value="item.name"
           />
         </ElSelect>
         <ElSelect
-          v-model="filters.series"
+          v-model="filters.theme"
           class="filter-select"
           clearable
           filterable
-          placeholder="全部系列"
+          placeholder="全部主题"
         >
           <ElOption
-            v-for="item in store.series"
+            v-for="item in store.themes"
             :key="item.id"
             :label="item.name"
             :value="item.name"
@@ -188,6 +204,7 @@
                   <span class="mobile-role"
                     >{{ row.ip }}<template v-if="row.role"> · {{ row.role }}</template></span
                   >
+                  <span v-if="row.theme" class="mobile-theme">{{ row.theme }}</span>
                 </div>
               </div>
               <span class="status-badge" :class="{ 'is-off': row.status === 'off_shelf' }">
@@ -285,7 +302,10 @@
               </div>
               <div class="goods-info">
                 <div class="goods-name" :title="row.name">{{ row.name }}</div>
-                <div class="goods-sku">{{ row.sku }}</div>
+                <div class="goods-sku">
+                  {{ row.sku }}
+                  <span v-if="row.theme" class="theme-inline-tag">{{ row.theme }}</span>
+                </div>
               </div>
             </div>
           </template>
@@ -411,7 +431,6 @@
     InventoryPageQuery,
     InventorySortField,
     InventorySortOrder,
-    MerchCategory,
     StockLevel,
     ValueStats
   } from '@/types/inventory'
@@ -419,6 +438,7 @@
   import {
     DEFAULT_INVENTORY_SORT,
     INVENTORY_SORT_ORDERS,
+    buildCategoryCascaderOptions,
     getCategoryMeta,
     getStatusText
   } from '@/config/inventory'
@@ -446,8 +466,9 @@
     keyword: string
     ip: string
     role: string
-    category: MerchCategory | ''
+    category: string
     series: string
+    theme: string
     level: StockLevel | ''
   }>({
     keyword: '',
@@ -455,8 +476,24 @@
     role: '',
     category: '',
     series: '',
+    theme: '',
     level: ''
   })
+  const categoryOptions = computed(() => buildCategoryCascaderOptions(store.categories))
+  const seriesOptions = computed(() => {
+    if (!filters.category) return store.series
+    const names = new Set(
+      store.merchItems
+        .filter((item) => item.category === filters.category && item.series)
+        .map((item) => item.series as string)
+    )
+    return store.series.filter((item) => names.has(item.name))
+  })
+  const handleCategoryChange = () => {
+    if (filters.series && !seriesOptions.value.some((item) => item.name === filters.series)) {
+      filters.series = ''
+    }
+  }
 
   const roleOptions = computed(() => {
     const currentIp = store.ips.find((ip) => ip.name === filters.ip)
@@ -475,6 +512,7 @@
       !!filters.role ||
       !!filters.category ||
       !!filters.series ||
+      !!filters.theme ||
       !!filters.level
   )
 
@@ -496,6 +534,7 @@
     filters.role = ''
     filters.category = ''
     filters.series = ''
+    filters.theme = ''
     filters.level = ''
   }
 
@@ -541,6 +580,7 @@
     if (filters.role) query.role = filters.role
     if (filters.category) query.category = filters.category
     if (filters.series) query.series = filters.series
+    if (filters.theme) query.theme = filters.theme
     if (filters.level) query.level = filters.level
     if (sortBy.value && sortOrder.value) {
       query.sortBy = sortBy.value
@@ -1330,5 +1370,17 @@
       row-gap: 6px;
       justify-content: center;
     }
+  }
+
+  .theme-inline-tag,
+  .mobile-theme {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    margin-left: 6px;
+    font-size: 11px;
+    color: #8a6a2f;
+    background: #fbf3df;
+    border-radius: 999px;
   }
 </style>

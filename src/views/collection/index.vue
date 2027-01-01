@@ -79,30 +79,41 @@
         >
           <ElOption v-for="role in roleOptions" :key="role" :label="role" :value="role" />
         </ElSelect>
-        <ElSelect
+        <ElCascader
           v-model="filters.category"
           class="filter-select"
+          :options="categoryOptions"
+          :props="{ emitPath: false, expandTrigger: 'hover' }"
           clearable
+          filterable
           placeholder="全部品类"
+          @change="handleCategoryChange"
+        />
+        <ElSelect
+          v-model="filters.series"
+          class="filter-select"
+          clearable
+          filterable
+          placeholder="全部款型"
           @change="applyFilters"
         >
           <ElOption
-            v-for="item in store.categories"
+            v-for="item in seriesOptions"
             :key="item.id"
             :label="item.name"
             :value="item.name"
           />
         </ElSelect>
         <ElSelect
-          v-model="filters.series"
+          v-model="filters.theme"
           class="filter-select"
           clearable
           filterable
-          placeholder="全部系列"
+          placeholder="全部主题"
           @change="applyFilters"
         >
           <ElOption
-            v-for="item in store.series"
+            v-for="item in store.themes"
             :key="item.id"
             :label="item.name"
             :value="item.name"
@@ -186,6 +197,9 @@
                   </span>
                   <span v-if="row.series" class="mobile-series" :title="row.series">
                     {{ row.series }}
+                  </span>
+                  <span v-if="row.theme" class="mobile-theme" :title="row.theme">
+                    {{ row.theme }}
                   </span>
                   <span class="mobile-role"
                     >{{ row.ip }}<template v-if="row.role"> · {{ row.role }}</template></span
@@ -307,14 +321,20 @@
         </ElTableColumn>
 
         <ElTableColumn
-          label="系列"
+          label="款型"
           prop="series"
-          min-width="140"
+          min-width="130"
           sortable="custom"
           :sort-orders="INVENTORY_SORT_ORDERS"
         >
           <template #default="{ row }">
             <span class="series-name" :title="row.series || ''">{{ row.series || '—' }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn label="主题" min-width="130">
+          <template #default="{ row }">
+            <span class="series-name" :title="row.theme || ''">{{ row.theme || '—' }}</span>
           </template>
         </ElTableColumn>
 
@@ -454,6 +474,7 @@
   import {
     DEFAULT_INVENTORY_SORT,
     INVENTORY_SORT_ORDERS,
+    buildCategoryCascaderOptions,
     getCategoryMeta
   } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
@@ -489,8 +510,25 @@
     ip: '',
     role: '',
     category: '',
-    series: ''
+    series: '',
+    theme: ''
   })
+  const categoryOptions = computed(() => buildCategoryCascaderOptions(store.categories))
+  const seriesOptions = computed(() => {
+    if (!filters.category) return store.series
+    const names = new Set(
+      store.merchItems
+        .filter((item) => item.category === filters.category && item.series)
+        .map((item) => item.series as string)
+    )
+    return store.series.filter((item) => names.has(item.name))
+  })
+  const handleCategoryChange = () => {
+    if (filters.series && !seriesOptions.value.some((item) => item.name === filters.series)) {
+      filters.series = ''
+    }
+    applyFilters()
+  }
 
   const roleOptions = computed(() => {
     const currentIp = store.ips.find((ip) => ip.name === filters.ip)
@@ -509,6 +547,7 @@
     if (filters.role) query.role = filters.role
     if (filters.category) query.category = filters.category
     if (filters.series) query.series = filters.series
+    if (filters.theme) query.theme = filters.theme
     if (sortBy.value && sortOrder.value) {
       query.sortBy = sortBy.value
       query.sortOrder = sortOrder.value
@@ -598,6 +637,7 @@
     filters.role = ''
     filters.category = ''
     filters.series = ''
+    filters.theme = ''
     applyFilters()
   }
 
@@ -1318,5 +1358,10 @@
       row-gap: 6px;
       justify-content: center;
     }
+  }
+
+  .mobile-theme {
+    color: #8a6a2f;
+    background: #fbf3df;
   }
 </style>

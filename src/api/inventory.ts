@@ -12,7 +12,9 @@ import type {
   InventoryReferenceData,
   InventorySeries,
   InventoryStatus,
+  InventoryTheme,
   SeriesForm,
+  ThemeForm,
   ValueStats
 } from '@/types/inventory'
 
@@ -54,6 +56,7 @@ export interface MerchPageQuery {
   role?: string
   category?: string
   series?: string
+  theme?: string
   status?: InventoryStatus
 }
 
@@ -81,10 +84,18 @@ export function fetchInventoryIps() {
   })
 }
 
-/** 系列 / 主题 / 联动字典（头像双闪、鎏金浮影、深空映像…） */
+/** 系列 / 款型字典（编队立绘、头像双闪…） */
 export function fetchInventorySeries() {
   return request.get<InventorySeries[]>({
     url: '/api/series',
+    showErrorMessage: false
+  })
+}
+
+/** 主题字典（琉光彩影、深空映像、玄方万象…） */
+export function fetchInventoryThemes() {
+  return request.get<InventoryTheme[]>({
+    url: '/api/themes',
     showErrorMessage: false
   })
 }
@@ -105,7 +116,7 @@ export function fetchInventoryCharacters() {
   })
 }
 
-/** 一次取回 IP / 系列 / 品类 / 角色四本公共字典 */
+/** 一次取回 IP / 款型 / 主题 / 品类 / 角色字典 */
 export function fetchInventoryReferenceData() {
   return request.get<InventoryReferenceData>({
     url: '/api/reference-data',
@@ -138,6 +149,17 @@ export function reorderInventoryCategories(ids: number[]) {
   })
 }
 
+/** 保存两级品类树顺序与归属：节点顺序即展示顺序，parentId 表示所属一级分组 */
+export function reorderInventoryCategoryTree(
+  nodes: Array<{ id: number; parentId: number | null }>
+) {
+  return request.put<InventoryCategory[]>({
+    url: '/api/categories/reorder',
+    data: { nodes },
+    showErrorMessage: false
+  })
+}
+
 export function deleteInventoryCategory(id: number) {
   return request.del<null>({
     url: `/api/categories/${id}`,
@@ -161,7 +183,7 @@ export function updateInventorySeries(id: number, data: SeriesForm) {
   })
 }
 
-/** 按传入的系列 id 顺序整体重排系列字典 */
+/** 按传入的款型 id 顺序整体重排款型字典 */
 export function reorderInventorySeries(ids: number[]) {
   return request.put<InventorySeries[]>({
     url: '/api/series/reorder',
@@ -173,6 +195,37 @@ export function reorderInventorySeries(ids: number[]) {
 export function deleteInventorySeries(id: number) {
   return request.del<null>({
     url: `/api/series/${id}`,
+    showErrorMessage: false
+  })
+}
+
+export function createInventoryTheme(data: ThemeForm) {
+  return request.post<InventoryTheme>({
+    url: '/api/themes',
+    data,
+    showErrorMessage: false
+  })
+}
+
+export function updateInventoryTheme(id: number, data: ThemeForm) {
+  return request.put<InventoryTheme>({
+    url: `/api/themes/${id}`,
+    data,
+    showErrorMessage: false
+  })
+}
+
+export function reorderInventoryThemes(ids: number[]) {
+  return request.put<InventoryTheme[]>({
+    url: '/api/themes/reorder',
+    data: { ids },
+    showErrorMessage: false
+  })
+}
+
+export function deleteInventoryTheme(id: number) {
+  return request.del<null>({
+    url: `/api/themes/${id}`,
     showErrorMessage: false
   })
 }
@@ -220,6 +273,22 @@ export function updateInventoryItem(id: number, data: InventoryForm) {
 export function removeInventoryStock(id: number) {
   return request.del<null>({
     url: `/api/inventory/${id}`,
+    showErrorMessage: false
+  })
+}
+
+export interface BatchUpdateMerchPayload {
+  ids: number[]
+  category?: string
+  seriesId?: number | null
+  themeId?: number | null
+}
+
+/** 批量修改周边档案的品类 / 款型 / 主题；款型 / 主题传 null 表示清空 */
+export function batchUpdateMerch(data: BatchUpdateMerchPayload) {
+  return request.post<InventoryItem[]>({
+    url: '/api/merch/batch-update',
+    data,
     showErrorMessage: false
   })
 }

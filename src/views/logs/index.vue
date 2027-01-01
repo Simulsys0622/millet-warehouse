@@ -244,7 +244,7 @@
     ip: 'IP',
     category: '品类',
     role: '角色',
-    seriesId: '系列',
+    seriesId: '款型',
     name: '名称',
     description: '描述',
     menus: '菜单权限',

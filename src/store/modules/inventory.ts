@@ -7,7 +7,8 @@ import type {
   InventoryItem,
   InventoryPageQuery,
   InventorySummary,
-  InventorySeries
+  InventorySeries,
+  InventoryTheme
 } from '@/types/inventory'
 import {
   createInventoryItem,
@@ -44,8 +45,10 @@ export const useInventoryStore = defineStore('milletInventory', {
     merchItems: [] as InventoryItem[],
     /** IP 字典：筛选和新增商品下拉共用；新增 IP 时后端自动建档并回写 */
     ips: [] as InventoryIp[],
-    /** 系列字典：筛选和新增/编辑商品下拉共用 */
+    /** 系列 / 款型字典：筛选和新增/编辑商品下拉共用 */
     series: [] as InventorySeries[],
+    /** 主题字典：筛选、新增/编辑商品和资料管理共用 */
+    themes: [] as InventoryTheme[],
     /** 品类字典：库存表单 / 筛选与资料管理共用 */
     categories: [] as InventoryCategory[],
     /** 角色字典：新增 / 编辑周边的角色选择器使用 */
@@ -85,6 +88,7 @@ export const useInventoryStore = defineStore('milletInventory', {
       const reference = await fetchInventoryReferenceData()
       this.ips = reference.ips
       this.series = reference.series
+      this.themes = reference.themes ?? []
       this.categories = reference.categories
       this.characters = reference.characters
     },

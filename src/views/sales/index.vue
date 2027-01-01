@@ -95,7 +95,7 @@
           v-model="filters.keyword"
           class="keyword-input"
           clearable
-          placeholder="搜索商品名称 / SKU / 角色 / 系列"
+          placeholder="搜索商品名称 / SKU / 角色 / 款型"
           :prefix-icon="Search"
         />
         <ElSelect v-model="filters.channel" class="filter-select" clearable placeholder="全部渠道">
@@ -264,7 +264,7 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="品类 / 系列" min-width="130">
+        <ElTableColumn label="品类 / 款型" min-width="130">
           <template #default="{ row }">
             <div class="category-cell">
               <span

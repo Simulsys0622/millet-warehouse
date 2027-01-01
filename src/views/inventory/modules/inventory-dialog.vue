@@ -87,27 +87,47 @@
         </ElFormItem>
 
         <ElFormItem label="品类" prop="category">
-          <ElSelect v-model="form.category" filterable placeholder="选择品类" style="width: 100%">
-            <ElOption
-              v-for="item in store.categories"
-              :key="item.id"
-              :label="item.name"
-              :value="item.name"
-            />
-          </ElSelect>
+          <ElCascader
+            v-model="form.category"
+            :options="categoryOptions"
+            :props="{ emitPath: false, expandTrigger: 'hover' }"
+            filterable
+            placeholder="选择品类"
+            style="width: 100%"
+          />
         </ElFormItem>
 
-        <ElFormItem label="系列">
+        <ElFormItem label="款型">
           <ElSelect
             v-model="form.seriesId"
             clearable
             filterable
             :disabled="currentIpId == null"
-            :placeholder="currentIpId == null ? '请先选择所属 IP' : '可选：选择所属系列'"
+            :placeholder="currentIpId == null ? '请先选择所属 IP' : '可选：选择所属款型'"
             style="width: 100%"
           >
             <ElOption
               v-for="item in availableSeries"
+              :key="item.id"
+              :label="item.name"
+              :value="item.id"
+            />
+          </ElSelect>
+        </ElFormItem>
+
+        <ElFormItem label="主题">
+          <ElSelect
+            v-model="form.themeId"
+            clearable
+            filterable
+            :disabled="currentIpId == null"
+            :placeholder="
+              currentIpId == null ? '请先选择所属 IP' : '可选：选择官方主题（如 琉光彩影）'
+            "
+            style="width: 100%"
+          >
+            <ElOption
+              v-for="item in availableThemes"
               :key="item.id"
               :label="item.name"
               :value="item.id"
@@ -122,6 +142,18 @@
             clearable
             placeholder="选填，例如：原版 / 第一弹"
           />
+        </ElFormItem>
+
+        <ElFormItem label="商品名称（选填）" class="span-2">
+          <ElInput
+            v-model="form.customName"
+            maxlength="80"
+            clearable
+            :placeholder="`留空自动生成：${autoNamePreview}`"
+          />
+          <div class="name-preview">
+            当前展示名称：<strong>{{ displayNamePreview }}</strong>
+          </div>
         </ElFormItem>
 
         <ElFormItem label="成本价（元）" prop="price">
@@ -185,6 +217,7 @@
 <script setup lang="ts">
   import { ElMessage, type FormInstance, type FormRules, type UploadProps } from 'element-plus'
   import { uploadInventoryImage } from '@/api/inventory'
+  import { buildCategoryCascaderOptions, getLeafCategories } from '@/config/inventory'
   import type { InventoryForm, InventoryItem } from '@/types/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
 
@@ -215,27 +248,47 @@
   const submitting = ref(false)
   const uploadingImage = ref(false)
 
-  const createDefaultForm = (): InventoryForm => ({
-    imageUrl: '',
-    ip: '',
-    role: '',
-    category:
-      store.categories.find((item) => item.name === '吧唧')?.name ??
-      store.categories[0]?.name ??
-      '吧唧',
-    seriesId: null,
-    style: '',
-    price: 0,
-    stock: 0,
-    status: 'on_sale',
-    note: ''
-  })
+  const createDefaultForm = (): InventoryForm => {
+    const leafCategories = getLeafCategories(store.categories)
+    return {
+      imageUrl: '',
+      ip: '',
+      role: '',
+      category:
+        leafCategories.find((item) => item.name === '徽章')?.name ??
+        leafCategories[0]?.name ??
+        '徽章',
+      seriesId: null,
+      themeId: null,
+      style: '',
+      customName: '',
+      price: 0,
+      stock: 0,
+      status: 'on_sale',
+      note: ''
+    }
+  }
 
   const form = reactive<InventoryForm>(createDefaultForm())
+  const categoryOptions = computed(() => buildCategoryCascaderOptions(store.categories))
+
+  const autoNamePreview = computed(() => {
+    const seriesName = store.series.find((item) => item.id === form.seriesId)?.name ?? ''
+    const themeName = store.themes.find((item) => item.id === form.themeId)?.name ?? ''
+    const lead = themeName || seriesName
+    const parts = [lead, form.category, form.role.trim()].filter(Boolean)
+    const style = form.style.trim()
+    const name = `${parts.join(' · ')}${style ? `（${style}）` : ''}`
+    return name || '主题/款型 · 品类 · 角色（款式）'
+  })
+  const displayNamePreview = computed(() => form.customName.trim() || autoNamePreview.value)
 
   const currentIpId = computed(() => store.ips.find((ip) => ip.name === form.ip)?.id ?? null)
   const availableSeries = computed(() =>
     currentIpId.value == null ? [] : store.series.filter((item) => item.ipId === currentIpId.value)
+  )
+  const availableThemes = computed(() =>
+    currentIpId.value == null ? [] : store.themes.filter((item) => item.ipId === currentIpId.value)
   )
   const availableCharacters = computed(() =>
     currentIpId.value == null
@@ -256,9 +309,14 @@
   watch(
     () => form.ip,
     () => {
-      if (form.seriesId == null) return
-      const selected = store.series.find((item) => item.id === form.seriesId)
-      if (!selected || selected.ipId !== currentIpId.value) form.seriesId = null
+      if (form.seriesId != null) {
+        const selected = store.series.find((item) => item.id === form.seriesId)
+        if (!selected || selected.ipId !== currentIpId.value) form.seriesId = null
+      }
+      if (form.themeId != null) {
+        const selected = store.themes.find((item) => item.id === form.themeId)
+        if (!selected || selected.ipId !== currentIpId.value) form.themeId = null
+      }
     }
   )
 
@@ -276,7 +334,9 @@
         role: props.item.role,
         category: props.item.category,
         seriesId: props.item.seriesId ?? null,
+        themeId: props.item.themeId ?? null,
         style: props.item.style ?? '',
+        customName: props.item.customName ?? '',
         price: props.item.price,
         stock: props.item.stock,
         status: props.item.status,
@@ -348,7 +408,9 @@
         role: form.role.trim(),
         category: form.category,
         seriesId: form.seriesId ?? null,
+        themeId: form.themeId ?? null,
         style: form.style.trim(),
+        customName: form.customName.trim(),
         price: Number(form.price),
         stock: Number(form.stock),
         status: form.status,
@@ -385,6 +447,19 @@
 
   .span-2 {
     grid-column: span 2 / span 2;
+  }
+
+  .name-preview {
+    width: 100%;
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 18px;
+    color: var(--art-gray-400);
+  }
+
+  .name-preview strong {
+    font-weight: 500;
+    color: var(--art-gray-600);
   }
 
   .image-uploader {

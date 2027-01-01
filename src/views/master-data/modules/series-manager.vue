@@ -3,9 +3,9 @@
   <div class="flex flex-col">
     <div class="flex shrink-0 flex-wrap items-start justify-between gap-3">
       <div>
-        <h3 class="text-base font-semibold text-g-800">系列字典</h3>
+        <h3 class="text-base font-semibold text-g-800">款型字典</h3>
         <p class="mt-1 text-xs leading-5 text-g-500">
-          系列挂在所属 IP 下；新增或改名后，关联商品的名称会按「系列 · 品类 ·
+          款型挂在所属 IP 下；新增或改名后，关联商品的名称会按「款型 · 品类 ·
           角色」自动更新，列表顺序可通过「调整顺序」修改。「商品款式数」按商品档案款式统计，不是库存件数。
         </p>
       </div>
@@ -14,7 +14,7 @@
           >调整顺序</ElButton
         >
         <ElButton v-if="hasAuth('master-data:add')" type="primary" :icon="Plus" @click="openCreate"
-          >新增系列</ElButton
+          >新增款型</ElButton
         >
       </div>
     </div>
@@ -30,11 +30,11 @@
         :border="false"
         :stripe="false"
         :pagination="{ current: currentPage, size: pageSize, total: store.series.length }"
-        empty-text="暂无系列"
+        empty-text="暂无款型"
         @pagination:current-change="currentPage = $event"
         @pagination:size-change="pageSize = $event"
       >
-        <ElTableColumn prop="name" label="系列名称" min-width="180" />
+        <ElTableColumn prop="name" label="款型名称" min-width="180" />
         <ElTableColumn label="所属 IP">
           <template #default="{ row }">
             {{ ipName(row.ipId) }}
@@ -69,13 +69,13 @@
 
     <ElDialog
       v-model="dialogVisible"
-      :title="editingId == null ? '新增系列' : '编辑系列'"
+      :title="editingId == null ? '新增款型' : '编辑款型'"
       width="min(560px, 94vw)"
       destroy-on-close
     >
       <ElForm ref="formRef" :model="form" :rules="rules" label-position="top">
         <div class="grid grid-cols-2 gap-x-4 max-sm:grid-cols-1">
-          <ElFormItem label="系列名称" prop="name">
+          <ElFormItem label="款型名称" prop="name">
             <ElInput v-model="form.name" maxlength="60" placeholder="例如：深空映像" />
           </ElFormItem>
           <ElFormItem label="所属 IP" prop="ipId">
@@ -96,8 +96,9 @@
 
     <ElDialog
       v-model="reorderVisible"
-      title="调整系列顺序"
+      title="调整款型顺序"
       width="min(460px, 94vw)"
+      body-class="dialog-body-no-top"
       destroy-on-close
       append-to-body
     >
@@ -138,7 +139,7 @@
             <span v-else class="reorder-top-placeholder"></span>
           </div>
         </VueDraggable>
-        <div v-if="reorderList.length === 0" class="reorder-empty">暂无系列</div>
+        <div v-if="reorderList.length === 0" class="reorder-empty">暂无款型</div>
       </div>
       <template #footer>
         <ElButton :disabled="savingReorder" @click="reorderVisible = false">取消</ElButton>
@@ -201,7 +202,7 @@
   )
 
   const rules: FormRules = {
-    name: [{ required: true, message: '请输入系列名称', trigger: 'blur' }],
+    name: [{ required: true, message: '请输入款型名称', trigger: 'blur' }],
     ipId: [{ required: true, message: '请选择所属 IP', trigger: 'change' }]
   }
 
@@ -247,10 +248,10 @@
       }
       if (editingId.value == null) {
         await createInventorySeries(payload)
-        ElMessage.success('系列已新增')
+        ElMessage.success('款型已新增')
       } else {
         await updateInventorySeries(editingId.value, payload)
-        ElMessage.success('系列已保存')
+        ElMessage.success('款型已保存')
       }
       await refreshData()
       dialogVisible.value = false
@@ -287,7 +288,7 @@
       await reorderInventorySeries(ids)
       await refreshData()
       reorderVisible.value = false
-      ElMessage.success('系列排序已保存')
+      ElMessage.success('款型排序已保存')
     } catch (error) {
       ElMessage.error(error instanceof Error ? error.message : '排序保存失败，请稍后重试')
       await refreshData()
@@ -297,7 +298,7 @@
   }
 
   const remove = (row: InventorySeries) => {
-    ElMessageBox.confirm(`确定删除系列「${row.name}」吗？`, '删除系列', {
+    ElMessageBox.confirm(`确定删除款型「${row.name}」吗？`, '删除款型', {
       confirmButtonText: '确认删除',
       cancelButtonText: '取消',
       type: 'warning'
@@ -306,7 +307,7 @@
         try {
           await deleteInventorySeries(row.id)
           await refreshData()
-          ElMessage.success(`系列「${row.name}」已删除`)
+          ElMessage.success(`款型「${row.name}」已删除`)
         } catch (error) {
           ElMessage.error(error instanceof Error ? error.message : '删除失败，请稍后重试')
         }

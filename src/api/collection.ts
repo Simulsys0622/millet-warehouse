@@ -15,6 +15,7 @@ export interface CollectionQuery {
   role?: string
   category?: string
   series?: string
+  theme?: string
   sortBy?: CollectionSortField
   sortOrder?: CollectionSortOrder
 }
@@ -30,6 +31,7 @@ export interface CollectionItem {
   ip: string
   category: string
   series: string | null
+  theme: string | null
   role: string
   quantity: number
   note: string

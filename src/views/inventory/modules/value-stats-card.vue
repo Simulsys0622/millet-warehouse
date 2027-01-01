@@ -1,4 +1,4 @@
-<!-- 库存货值分布：IP / 品类 / 系列 / 角色四维环形图 -->
+<!-- 库存货值分布：IP / 品类 / 款型 / 角色四维环形图 -->
 <template>
   <section class="art-card value-stats-card">
     <div class="value-stats-head">
@@ -28,10 +28,10 @@
         :total-value="displayTotal"
       />
       <ValuePiePanel
-        title="按系列"
-        hint="全部系列 · 货值与占比"
+        title="按款型"
+        hint="全部款型 · 货值与占比"
         :items="stats.bySeries"
-        center-label="系列"
+        center-label="款型"
         :total-value="displayTotal"
       />
       <ValuePiePanel
