@@ -152,7 +152,7 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
-    padding: 12px 14px;
+    padding: 10px 12px;
     background: var(--art-gray-50, #f7f8fa);
     border: 1px solid var(--art-gray-100, #eef1f5);
     border-radius: 14px;
@@ -179,7 +179,7 @@
 
   .value-panel-body {
     display: flex;
-    gap: 10px;
+    gap: 8px;
     align-items: center;
     min-width: 0;
   }
@@ -187,8 +187,8 @@
   .value-chart-wrap {
     position: relative;
     flex: none;
-    width: 136px;
-    height: 136px;
+    width: 120px;
+    height: 120px;
   }
 
   .value-chart {
@@ -225,7 +225,7 @@
     flex-direction: column;
     gap: 4px;
     min-width: 0;
-    max-height: 136px;
+    max-height: 120px;
     padding-right: 8px;
     overflow-y: auto;
     overscroll-behavior: contain;

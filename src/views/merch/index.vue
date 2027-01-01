@@ -369,6 +369,7 @@
     buildCategoryCascaderOptions,
     getCategoryMeta,
     getInventoryDisplayStatus,
+    getRoleNamesByVersionDesc,
     INVENTORY_STATUS_OPTIONS
   } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
@@ -425,11 +426,7 @@
   const roleOptions = computed(() => {
     const currentIp = store.ips.find((ip) => ip.name === filters.ip)
     if (!currentIp) return []
-    return [
-      ...new Set(
-        store.characters.filter((item) => item.ipId === currentIp.id).map((item) => item.name)
-      )
-    ]
+    return getRoleNamesByVersionDesc(store.characters, currentIp.id)
   })
 
   const hasActiveFilters = computed(

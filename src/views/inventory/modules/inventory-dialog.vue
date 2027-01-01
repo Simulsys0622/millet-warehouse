@@ -217,7 +217,11 @@
 <script setup lang="ts">
   import { ElMessage, type FormInstance, type FormRules, type UploadProps } from 'element-plus'
   import { uploadInventoryImage } from '@/api/inventory'
-  import { buildCategoryCascaderOptions, getLeafCategories } from '@/config/inventory'
+  import {
+    buildCategoryCascaderOptions,
+    getLeafCategories,
+    sortCharactersByVersionDesc
+  } from '@/config/inventory'
   import type { InventoryForm, InventoryItem } from '@/types/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
 
@@ -293,7 +297,9 @@
   const availableCharacters = computed(() =>
     currentIpId.value == null
       ? []
-      : store.characters.filter((item) => item.ipId === currentIpId.value)
+      : sortCharactersByVersionDesc(
+          store.characters.filter((item) => item.ipId === currentIpId.value)
+        )
   )
   const roleNames = computed<string[]>({
     get: () =>

@@ -173,7 +173,11 @@
   import { Search } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import type { InventoryItem } from '@/types/inventory'
-  import { buildCategoryCascaderOptions, getCategoryMeta } from '@/config/inventory'
+  import {
+    buildCategoryCascaderOptions,
+    getCategoryMeta,
+    getRoleNamesByVersionDesc
+  } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
   import { useAuth } from '@/hooks/core/useAuth'
 
@@ -230,10 +234,7 @@
 
   const roleOptions = computed(() => {
     const currentIp = store.ips.find((ip) => ip.name === filters.ip)
-    const list = currentIp
-      ? store.characters.filter((item) => item.ipId === currentIp.id)
-      : store.characters
-    return [...new Set(list.map((item) => item.name))]
+    return getRoleNamesByVersionDesc(store.characters, currentIp?.id ?? null)
   })
 
   watch(

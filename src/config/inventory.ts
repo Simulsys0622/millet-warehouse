@@ -1,5 +1,6 @@
 import type {
   InventoryCategory,
+  InventoryCharacter,
   InventoryItem,
   InventoryStatus,
   MerchCategory,
@@ -92,6 +93,22 @@ export function getStockLevel(item: Pick<InventoryItem, 'stock' | 'status'>): St
 
 export function getStatusText(status: InventoryStatus): string {
   return status === 'on_sale' ? '在售' : '已停售'
+}
+
+/** 角色按实装版本倒序排列（新版本在最上面），与表格角色排序规则一致 */
+export function sortCharactersByVersionDesc(
+  characters: InventoryCharacter[]
+): InventoryCharacter[] {
+  return [...characters].sort((a, b) => b.sortOrder - a.sortOrder || b.id - a.id)
+}
+
+/** 角色筛选 / 选择器的选项：按实装版本倒序，可按 IP 过滤并去重 */
+export function getRoleNamesByVersionDesc(
+  characters: InventoryCharacter[],
+  ipId?: number | null
+): string[] {
+  const list = ipId == null ? characters : characters.filter((item) => item.ipId === ipId)
+  return [...new Set(sortCharactersByVersionDesc(list).map((item) => item.name))]
 }
 
 export interface InventoryDisplayStatus {

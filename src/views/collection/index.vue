@@ -332,7 +332,13 @@
           </template>
         </ElTableColumn>
 
-        <ElTableColumn label="主题" min-width="130">
+        <ElTableColumn
+          label="主题"
+          prop="theme"
+          min-width="130"
+          sortable="custom"
+          :sort-orders="INVENTORY_SORT_ORDERS"
+        >
           <template #default="{ row }">
             <span class="series-name" :title="row.theme || ''">{{ row.theme || '—' }}</span>
           </template>
@@ -475,7 +481,8 @@
     DEFAULT_INVENTORY_SORT,
     INVENTORY_SORT_ORDERS,
     buildCategoryCascaderOptions,
-    getCategoryMeta
+    getCategoryMeta,
+    getRoleNamesByVersionDesc
   } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
   import { formatDateTime, formatMoney, formatNumber } from '@/utils/inventory'
@@ -499,11 +506,12 @@
     byIp: [],
     byCategory: [],
     bySeries: [],
+    byTheme: [],
     byRole: []
   })
   const sortBy = ref<CollectionSortField | ''>('category')
   const sortOrder = ref<CollectionSortOrder | ''>('desc')
-  const sortableFields: CollectionSortField[] = ['category', 'series', 'quantity']
+  const sortableFields: CollectionSortField[] = ['category', 'series', 'theme', 'quantity']
 
   const filters = reactive({
     keyword: '',
@@ -533,11 +541,7 @@
   const roleOptions = computed(() => {
     const currentIp = store.ips.find((ip) => ip.name === filters.ip)
     if (!currentIp) return []
-    return [
-      ...new Set(
-        store.characters.filter((item) => item.ipId === currentIp.id).map((item) => item.name)
-      )
-    ]
+    return getRoleNamesByVersionDesc(store.characters, currentIp.id)
   })
 
   const buildQuery = (): CollectionQuery => {

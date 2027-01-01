@@ -2,7 +2,7 @@ import request from '@/utils/http'
 import type { ValueStats } from '@/types/inventory'
 
 /** 我的库存可排序字段 */
-export type CollectionSortField = 'category' | 'series' | 'quantity'
+export type CollectionSortField = 'category' | 'series' | 'theme' | 'quantity'
 
 /** 排序方向 */
 export type CollectionSortOrder = 'asc' | 'desc'

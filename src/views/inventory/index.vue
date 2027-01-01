@@ -204,6 +204,7 @@
                   <span class="mobile-role"
                     >{{ row.ip }}<template v-if="row.role"> · {{ row.role }}</template></span
                   >
+                  <span v-if="row.series" class="mobile-series">{{ row.series }}</span>
                   <span v-if="row.theme" class="mobile-theme">{{ row.theme }}</span>
                 </div>
               </div>
@@ -302,10 +303,7 @@
               </div>
               <div class="goods-info">
                 <div class="goods-name" :title="row.name">{{ row.name }}</div>
-                <div class="goods-sku">
-                  {{ row.sku }}
-                  <span v-if="row.theme" class="theme-inline-tag">{{ row.theme }}</span>
-                </div>
+                <div class="goods-sku">{{ row.sku }}</div>
               </div>
             </div>
           </template>
@@ -337,6 +335,30 @@
             >
               {{ row.category }}
             </span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn
+          label="款型"
+          prop="series"
+          width="130"
+          sortable="custom"
+          :sort-orders="INVENTORY_SORT_ORDERS"
+        >
+          <template #default="{ row }">
+            <span class="series-name" :title="row.series || ''">{{ row.series || '—' }}</span>
+          </template>
+        </ElTableColumn>
+
+        <ElTableColumn
+          label="主题"
+          prop="theme"
+          width="130"
+          sortable="custom"
+          :sort-orders="INVENTORY_SORT_ORDERS"
+        >
+          <template #default="{ row }">
+            <span class="series-name" :title="row.theme || ''">{{ row.theme || '—' }}</span>
           </template>
         </ElTableColumn>
 
@@ -440,6 +462,7 @@
     INVENTORY_SORT_ORDERS,
     buildCategoryCascaderOptions,
     getCategoryMeta,
+    getRoleNamesByVersionDesc,
     getStatusText
   } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
@@ -498,11 +521,7 @@
   const roleOptions = computed(() => {
     const currentIp = store.ips.find((ip) => ip.name === filters.ip)
     if (!currentIp) return []
-    return [
-      ...new Set(
-        store.characters.filter((item) => item.ipId === currentIp.id).map((item) => item.name)
-      )
-    ]
+    return getRoleNamesByVersionDesc(store.characters, currentIp.id)
   })
 
   const hasActiveFilters = computed(
@@ -557,7 +576,14 @@
     selectedRows.value = rows
   }
 
-  const sortableFields: InventorySortField[] = ['category', 'price', 'stock', 'status']
+  const sortableFields: InventorySortField[] = [
+    'category',
+    'series',
+    'theme',
+    'price',
+    'stock',
+    'status'
+  ]
 
   const handleSortChange = ({
     prop,
@@ -605,6 +631,7 @@
     byIp: [],
     byCategory: [],
     bySeries: [],
+    byTheme: [],
     byRole: []
   })
   const loadValueStats = async () => {
@@ -1370,6 +1397,26 @@
       row-gap: 6px;
       justify-content: center;
     }
+  }
+
+  .series-name {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--art-gray-600);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  .mobile-series {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    font-size: 11px;
+    color: var(--art-gray-500);
+    background: var(--art-gray-100);
+    border-radius: 999px;
   }
 
   .theme-inline-tag,

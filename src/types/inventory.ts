@@ -8,7 +8,7 @@ export type InventoryStatus = 'on_sale' | 'off_shelf'
 export type StockLevel = 'ok' | 'out' | 'off'
 
 /** 库存列表可排序字段 */
-export type InventorySortField = 'category' | 'price' | 'stock' | 'status'
+export type InventorySortField = 'category' | 'series' | 'theme' | 'price' | 'stock' | 'status'
 
 /** 排序方向 */
 export type InventorySortOrder = 'asc' | 'desc'
@@ -167,6 +167,7 @@ export interface ValueStats {
   byIp: ValueStatItem[]
   byCategory: ValueStatItem[]
   bySeries: ValueStatItem[]
+  byTheme: ValueStatItem[]
   byRole: ValueStatItem[]
 }
 
