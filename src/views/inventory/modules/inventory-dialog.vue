@@ -86,33 +86,22 @@
           </ElSelect>
         </ElFormItem>
 
-        <ElFormItem label="品类" prop="category">
+        <ElFormItem label="品类 / 款型" prop="category">
           <ElCascader
             v-model="form.category"
             :options="categoryOptions"
-            :props="{ emitPath: false, expandTrigger: 'hover' }"
+            :props="{
+              emitPath: false,
+              expandTrigger: 'hover',
+              checkStrictly: true,
+              checkOnClickNode: true,
+              showPrefix: false
+            }"
             filterable
-            placeholder="选择品类"
+            placeholder="选择品类（可细选到款型）"
             style="width: 100%"
+            @change="handleCategoryChange"
           />
-        </ElFormItem>
-
-        <ElFormItem label="款型">
-          <ElSelect
-            v-model="form.seriesId"
-            clearable
-            filterable
-            :disabled="currentIpId == null"
-            :placeholder="currentIpId == null ? '请先选择所属 IP' : '可选：选择所属款型'"
-            style="width: 100%"
-          >
-            <ElOption
-              v-for="item in availableSeries"
-              :key="item.id"
-              :label="item.name"
-              :value="item.id"
-            />
-          </ElSelect>
         </ElFormItem>
 
         <ElFormItem label="主题">
@@ -219,7 +208,8 @@
   import { uploadInventoryImage } from '@/api/inventory'
   import {
     buildCategoryCascaderOptions,
-    getLeafCategories,
+    getSelectableCategories,
+    isCategoryGroup,
     sortCharactersByVersionDesc
   } from '@/config/inventory'
   import type { InventoryForm, InventoryItem } from '@/types/inventory'
@@ -253,16 +243,15 @@
   const uploadingImage = ref(false)
 
   const createDefaultForm = (): InventoryForm => {
-    const leafCategories = getLeafCategories(store.categories)
+    const selectableCategories = getSelectableCategories(store.categories)
     return {
       imageUrl: '',
       ip: '',
       role: '',
       category:
-        leafCategories.find((item) => item.name === '徽章')?.name ??
-        leafCategories[0]?.name ??
+        selectableCategories.find((item) => item.name === '徽章')?.name ??
+        selectableCategories[0]?.name ??
         '徽章',
-      seriesId: null,
       themeId: null,
       style: '',
       customName: '',
@@ -277,20 +266,24 @@
   const categoryOptions = computed(() => buildCategoryCascaderOptions(store.categories))
 
   const autoNamePreview = computed(() => {
-    const seriesName = store.series.find((item) => item.id === form.seriesId)?.name ?? ''
     const themeName = store.themes.find((item) => item.id === form.themeId)?.name ?? ''
-    const lead = themeName || seriesName
-    const parts = [lead, form.category, form.role.trim()].filter(Boolean)
+    const parts = [themeName, form.category, form.role.trim()].filter(Boolean)
     const style = form.style.trim()
     const name = `${parts.join(' · ')}${style ? `（${style}）` : ''}`
-    return name || '主题/款型 · 品类 · 角色（款式）'
+    return name || '主题 · 品类 · 角色（款式）'
   })
+
+  const handleCategoryChange = (value: unknown) => {
+    if (typeof value !== 'string' || !value) return
+    const selected = store.categories.find((item) => item.name === value)
+    if (selected && isCategoryGroup(store.categories, selected)) {
+      ElMessage.warning('该层级是品类分组，请选择更具体的品类或款型')
+      form.category = ''
+    }
+  }
   const displayNamePreview = computed(() => form.customName.trim() || autoNamePreview.value)
 
   const currentIpId = computed(() => store.ips.find((ip) => ip.name === form.ip)?.id ?? null)
-  const availableSeries = computed(() =>
-    currentIpId.value == null ? [] : store.series.filter((item) => item.ipId === currentIpId.value)
-  )
   const availableThemes = computed(() =>
     currentIpId.value == null ? [] : store.themes.filter((item) => item.ipId === currentIpId.value)
   )
@@ -315,10 +308,6 @@
   watch(
     () => form.ip,
     () => {
-      if (form.seriesId != null) {
-        const selected = store.series.find((item) => item.id === form.seriesId)
-        if (!selected || selected.ipId !== currentIpId.value) form.seriesId = null
-      }
       if (form.themeId != null) {
         const selected = store.themes.find((item) => item.id === form.themeId)
         if (!selected || selected.ipId !== currentIpId.value) form.themeId = null
@@ -339,7 +328,6 @@
         ip: props.item.ip,
         role: props.item.role,
         category: props.item.category,
-        seriesId: props.item.seriesId ?? null,
         themeId: props.item.themeId ?? null,
         style: props.item.style ?? '',
         customName: props.item.customName ?? '',
@@ -413,7 +401,6 @@
         ip: form.ip.trim(),
         role: form.role.trim(),
         category: form.category,
-        seriesId: form.seriesId ?? null,
         themeId: form.themeId ?? null,
         style: form.style.trim(),
         customName: form.customName.trim(),

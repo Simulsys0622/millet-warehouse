@@ -48,8 +48,8 @@
             >
               {{ item.category }}
             </span>
-            <span v-if="item.series" class="item-series" :title="item.series">
-              {{ item.series }}
+            <span v-if="item.theme" class="item-series" :title="item.theme">
+              {{ item.theme }}
             </span>
           </span>
           <span class="item-bottom">
@@ -102,7 +102,7 @@
             >
               {{ detailItem.category }}
             </span>
-            <span v-if="detailItem.series" class="detail-series">{{ detailItem.series }}</span>
+            <span v-if="detailItem.theme" class="detail-series">{{ detailItem.theme }}</span>
           </div>
 
           <dl class="detail-grid">

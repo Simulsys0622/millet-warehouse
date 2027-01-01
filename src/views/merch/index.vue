@@ -5,7 +5,7 @@
       <div>
         <h2 class="page-title">周边管理</h2>
         <p class="page-subtitle">
-          维护周边的图片、款型、主题、角色、售价与售卖状态；档案与可出售库存全账号共享，个人收藏按账号独立
+          维护周边的图片、品类、主题、角色、售价与售卖状态；档案与可出售库存全账号共享，个人收藏按账号独立
         </p>
       </div>
       <ElButton v-if="hasAuth('merch:add')" type="primary" :icon="Plus" @click="openAdd"
@@ -39,26 +39,17 @@
           v-model="filters.category"
           class="filter-select"
           :options="categoryOptions"
-          :props="{ emitPath: false, expandTrigger: 'hover' }"
+          :props="{
+            emitPath: false,
+            expandTrigger: 'hover',
+            checkStrictly: true,
+            checkOnClickNode: true,
+            showPrefix: false
+          }"
           clearable
           filterable
           placeholder="全部品类"
-          @change="handleCategoryChange"
         />
-        <ElSelect
-          v-model="filters.series"
-          class="filter-select"
-          clearable
-          filterable
-          placeholder="全部款型"
-        >
-          <ElOption
-            v-for="item in seriesOptions"
-            :key="item.id"
-            :label="item.name"
-            :value="item.name"
-          />
-        </ElSelect>
         <ElSelect
           v-model="filters.theme"
           class="filter-select"
@@ -181,7 +172,6 @@
                 >
                   {{ item.category }}
                 </span>
-                <span v-if="item.series" class="series-tag">{{ item.series }}</span>
                 <span v-if="item.theme" class="theme-tag">{{ item.theme }}</span>
               </div>
 
@@ -270,7 +260,7 @@
         type="warning"
         :closable="false"
         show-icon
-        title="所选商品不属于同一个 IP，款型和主题只能在同一个 IP 内批量修改；品类不受影响。"
+        title="所选商品不属于同一个 IP，主题只能在同一个 IP 内批量修改；品类不受影响。"
       />
       <div class="batch-fields">
         <div class="batch-field" :class="{ 'is-active': batchForm.useCategory }">
@@ -285,41 +275,19 @@
             v-model="batchForm.category"
             class="batch-control"
             :options="categoryOptions"
-            :props="{ emitPath: false, expandTrigger: 'hover' }"
+            :props="{
+              emitPath: false,
+              expandTrigger: 'hover',
+              checkStrictly: true,
+              checkOnClickNode: true,
+              showPrefix: false
+            }"
             :disabled="!batchForm.useCategory"
             clearable
             filterable
             placeholder="选择要修改的品类"
+            @change="handleBatchCategoryChange"
           />
-        </div>
-        <div
-          class="batch-field"
-          :class="{ 'is-active': batchForm.useSeries, 'is-disabled': !batchSameIp }"
-        >
-          <div class="batch-field-head">
-            <div class="batch-field-title">
-              <span class="batch-field-name">款型</span>
-              <span class="batch-field-hint">
-                {{ batchSameIp ? '不选择则清空款型' : '所选商品跨 IP，无法统一修改' }}
-              </span>
-            </div>
-            <ElSwitch v-model="batchForm.useSeries" :disabled="!batchSameIp" />
-          </div>
-          <ElSelect
-            v-model="batchForm.seriesId"
-            class="batch-control"
-            :disabled="!batchForm.useSeries || !batchSameIp"
-            clearable
-            filterable
-            placeholder="留空表示清空款型"
-          >
-            <ElOption
-              v-for="item in batchSeriesOptions"
-              :key="item.id"
-              :label="item.name"
-              :value="item.id"
-            />
-          </ElSelect>
         </div>
         <div
           class="batch-field"
@@ -370,7 +338,8 @@
     getCategoryMeta,
     getInventoryDisplayStatus,
     getRoleNamesByVersionDesc,
-    INVENTORY_STATUS_OPTIONS
+    INVENTORY_STATUS_OPTIONS,
+    isCategoryGroup
   } from '@/config/inventory'
   import { useInventoryStore } from '@/store/modules/inventory'
   import { useAuth } from '@/hooks/core/useAuth'
@@ -395,7 +364,6 @@
     ip: string
     role: string
     category: string
-    series: string
     theme: string
     status: InventoryStatus | ''
   }>({
@@ -403,25 +371,10 @@
     ip: '',
     role: '',
     category: '',
-    series: '',
     theme: '',
     status: ''
   })
   const categoryOptions = computed(() => buildCategoryCascaderOptions(store.categories))
-  const seriesOptions = computed(() => {
-    if (!filters.category) return store.series
-    const names = new Set(
-      store.merchItems
-        .filter((item) => item.category === filters.category && item.series)
-        .map((item) => item.series as string)
-    )
-    return store.series.filter((item) => names.has(item.name))
-  })
-  const handleCategoryChange = () => {
-    if (filters.series && !seriesOptions.value.some((item) => item.name === filters.series)) {
-      filters.series = ''
-    }
-  }
 
   const roleOptions = computed(() => {
     const currentIp = store.ips.find((ip) => ip.name === filters.ip)
@@ -435,7 +388,6 @@
       !!filters.ip ||
       !!filters.role ||
       !!filters.category ||
-      !!filters.series ||
       !!filters.theme ||
       !!filters.status
   )
@@ -445,7 +397,6 @@
     filters.ip = ''
     filters.role = ''
     filters.category = ''
-    filters.series = ''
     filters.theme = ''
     filters.status = ''
   }
@@ -506,15 +457,11 @@
   const batchForm = reactive<{
     useCategory: boolean
     category: string
-    useSeries: boolean
-    seriesId: number | null
     useTheme: boolean
     themeId: number | null
   }>({
     useCategory: false,
     category: '',
-    useSeries: false,
-    seriesId: null,
     useTheme: false,
     themeId: null
   })
@@ -528,11 +475,6 @@
     if (!batchSameIp.value || selectedItems.value.length === 0) return null
     return selectedItems.value[0].ipId
   })
-  const batchSeriesOptions = computed(() =>
-    batchIpId.value == null
-      ? store.series
-      : store.series.filter((item) => item.ipId === batchIpId.value)
-  )
   const batchThemeOptions = computed(() =>
     batchIpId.value == null
       ? store.themes
@@ -555,20 +497,23 @@
     if (!items.length) return
 
     const commonCategory = getCommonValue(items, (item) => item.category || '')
-    const commonSeries = getCommonValue(items, (item) => item.seriesId)
     const commonTheme = getCommonValue(items, (item) => item.themeId)
 
     batchForm.useCategory = commonCategory.same && !!commonCategory.value
     batchForm.category = commonCategory.same && commonCategory.value ? commonCategory.value : ''
-    batchForm.useSeries = batchSameIp.value && commonSeries.same && commonSeries.value != null
-    batchForm.seriesId =
-      batchSameIp.value && commonSeries.same && commonSeries.value != null
-        ? commonSeries.value
-        : null
     batchForm.useTheme = batchSameIp.value && commonTheme.same && commonTheme.value != null
     batchForm.themeId =
       batchSameIp.value && commonTheme.same && commonTheme.value != null ? commonTheme.value : null
     batchVisible.value = true
+  }
+
+  const handleBatchCategoryChange = (value: unknown) => {
+    if (typeof value !== 'string' || !value) return
+    const selected = store.categories.find((item) => item.name === value)
+    if (selected && isCategoryGroup(store.categories, selected)) {
+      ElMessage.warning('该层级是品类分组，请选择更具体的品类或款型')
+      batchForm.category = ''
+    }
   }
 
   const normalizeBatchId = (value: unknown) =>
@@ -576,7 +521,7 @@
 
   const submitBatchEdit = async () => {
     if (batchSaving.value) return
-    if (!batchForm.useCategory && !batchForm.useSeries && !batchForm.useTheme) {
+    if (!batchForm.useCategory && !batchForm.useTheme) {
       ElMessage.warning('请至少勾选一项要修改的内容')
       return
     }
@@ -584,11 +529,15 @@
       ElMessage.warning('请选择要修改的品类')
       return
     }
+    if (batchForm.useCategory) {
+      const selected = store.categories.find((item) => item.name === batchForm.category)
+      if (selected && isCategoryGroup(store.categories, selected)) {
+        ElMessage.warning('该层级是品类分组，请选择更具体的品类或款型')
+        return
+      }
+    }
     const payload: BatchUpdateMerchPayload = { ids: [...selectedIds.value] }
     if (batchForm.useCategory) payload.category = batchForm.category
-    if (batchForm.useSeries && batchSameIp.value) {
-      payload.seriesId = normalizeBatchId(batchForm.seriesId)
-    }
     if (batchForm.useTheme && batchSameIp.value) {
       payload.themeId = normalizeBatchId(batchForm.themeId)
     }
@@ -629,7 +578,6 @@
       if (filters.ip) query.ip = filters.ip
       if (filters.role) query.role = filters.role
       if (filters.category) query.category = filters.category
-      if (filters.series) query.series = filters.series
       if (filters.theme) query.theme = filters.theme
       if (filters.status) query.status = filters.status
 

@@ -1,13 +1,13 @@
-<!-- 资料管理：品类字典（两级：一级分组 → 二级品类） -->
+<!-- 资料管理：品类字典（最多三级：一级分组 → 二级品类 → 三级款型） -->
 <template>
   <div class="flex flex-col">
     <div class="flex shrink-0 flex-wrap items-start justify-between gap-3">
       <div>
         <h3 class="text-base font-semibold text-g-800">品类字典</h3>
         <p class="mt-1 text-xs leading-5 text-g-500">
-          品类支持两级：一级分组（如 亚克力 / 纸品）和二级品类（如 亚克力立牌 /
-          色纸），没有子品类的直接作为一级品类（如 徽章）。 新增或改名后会立即同步到库存筛选和新增 /
-          编辑弹窗；正在被商品使用的品类不能删除。
+          品类最多支持三级：一级分组（如 亚克力 / 纸品）、二级品类（如 亚克力立牌 /
+          色纸）和三级款型（如 编队立牌 / 场景立绘立牌）；没有子品类的可直接作为商品品类（如
+          徽章）。 新增或改名后会立即同步到库存筛选和新增 / 编辑弹窗；正在被商品使用的品类不能删除。
         </p>
       </div>
       <div class="flex flex-wrap gap-2">
@@ -42,7 +42,7 @@
           <template #default="{ row }">
             <span class="cat-cell" :class="{ 'is-group': row.childCount > 0 }">
               <span class="cat-name">{{ row.name }}</span>
-              <span v-if="row.childCount > 0" class="cat-group-tag">一级分组</span>
+              <span v-if="row.childCount > 0" class="cat-group-tag">分组</span>
             </span>
           </template>
         </ElTableColumn>
@@ -50,7 +50,7 @@
           <template #default="{ row }">
             <span class="cat-count">{{ row.totalCount }}</span>
             <span v-if="row.childCount > 0" class="cat-count-note">
-              含 {{ row.childCount }} 个二级品类
+              含 {{ row.childCount }} 个子品类
             </span>
           </template>
         </ElTableColumn>
@@ -66,7 +66,7 @@
         >
           <template #default="{ row }">
             <ElButton
-              v-if="hasAuth('master-data:add') && row.childCount > 0"
+              v-if="hasAuth('master-data:add') && row.depth < 3"
               type="primary"
               link
               @click.stop="openCreate(row)"
@@ -109,12 +109,12 @@
             @keyup.enter="save"
           />
         </ElFormItem>
-        <ElFormItem label="上级分组（选填）">
+        <ElFormItem label="上级品类（选填，最多三级）">
           <ElSelect
             v-model="form.parentId"
             clearable
             filterable
-            placeholder="不选则作为一级分组"
+            placeholder="不选则作为一级品类"
             style="width: 100%"
           >
             <ElOption
@@ -143,7 +143,7 @@
     >
       <div class="reorder-tip">
         <span class="reorder-tip-dot"></span>
-        拖动左侧手柄调整顺序：一级分组可在顶层拖动，二级品类可拖到其他分组或拖出分组
+        拖动左侧手柄调整顺序：最多三级，可拖到其他品类下或拖出分组（不能移动到自己的子品类下）
       </div>
       <div class="reorder-tree-wrap">
         <ElTree
@@ -165,11 +165,11 @@
               </span>
               <span class="reorder-tree-name">{{ node.data.name }}</span>
               <span v-if="(node.data.children?.length ?? 0) > 0" class="reorder-group-tag">
-                一级分组
+                分组
               </span>
               <span class="reorder-tree-count">
                 <template v-if="(node.data.children?.length ?? 0) > 0">
-                  {{ getTreeNodeTotal(node.data) }} 款 · {{ node.data.children.length }} 个二级品类
+                  {{ getTreeNodeTotal(node.data) }} 款 · {{ node.data.children.length }} 个子品类
                 </template>
                 <template v-else>{{ node.data.itemCount ?? 0 }} 款</template>
               </span>
@@ -216,6 +216,7 @@
 
   interface CategoryTreeNode extends InventoryCategory {
     children?: CategoryTreeNode[]
+    depth: number
     childCount: number
     totalCount: number
   }
@@ -234,33 +235,93 @@
   const editingId = ref<number | null>(null)
   const form = reactive<CategoryForm>({ name: '', parentId: null, sortOrder: 0 })
 
-  const parentOptions = computed(() =>
-    store.categories.filter(
-      (item) => item.parentId == null && (editingId.value == null || item.id !== editingId.value)
-    )
-  )
+  const MAX_CATEGORY_DEPTH = 3
+
+  const categoryDepth = (id: number) => {
+    const byId = new Map(store.categories.map((item) => [item.id, item]))
+    let depth = 0
+    let current = byId.get(id)
+    const seen = new Set<number>()
+    while (current && !seen.has(current.id)) {
+      seen.add(current.id)
+      depth++
+      current = current.parentId == null ? undefined : byId.get(current.parentId)
+    }
+    return depth
+  }
+
+  const isDescendant = (ancestorId: number, id: number) => {
+    const byId = new Map(store.categories.map((item) => [item.id, item]))
+    let current = byId.get(id)
+    const seen = new Set<number>()
+    while (current?.parentId != null && !seen.has(current.id)) {
+      if (current.parentId === ancestorId) return true
+      seen.add(current.id)
+      current = byId.get(current.parentId)
+    }
+    return false
+  }
+
+  const subtreeHeight = (rootId: number): number => {
+    const childrenByParent = new Map<number, number[]>()
+    for (const item of store.categories) {
+      if (item.parentId == null) continue
+      const children = childrenByParent.get(item.parentId) ?? []
+      children.push(item.id)
+      childrenByParent.set(item.parentId, children)
+    }
+    const height = (id: number, seen: Set<number>): number => {
+      if (seen.has(id)) return 0
+      const next = new Set(seen)
+      next.add(id)
+      return (childrenByParent.get(id) ?? []).reduce(
+        (max, childId) => Math.max(max, 1 + height(childId, next)),
+        0
+      )
+    }
+    return height(rootId, new Set())
+  }
+
+  const parentOptions = computed(() => {
+    const maxParentDepth =
+      MAX_CATEGORY_DEPTH - 1 - (editingId.value == null ? 0 : subtreeHeight(editingId.value))
+    return store.categories.filter((item) => {
+      if (
+        editingId.value != null &&
+        (item.id === editingId.value || isDescendant(editingId.value, item.id))
+      ) {
+        return false
+      }
+      return categoryDepth(item.id) <= maxParentDepth
+    })
+  })
 
   const categoryTree = computed<CategoryTreeNode[]>(() => {
-    const parents = store.categories.filter((item) => item.parentId == null)
-    return parents.map((parent) => {
-      const children = store.categories
-        .filter((item) => item.parentId === parent.id)
-        .map<CategoryTreeNode>((child) => ({
-          ...child,
-          childCount: 0,
-          totalCount: child.itemCount ?? 0
-        }))
-      if (children.length > 0) {
-        return {
-          ...parent,
-          children,
-          childCount: children.length,
-          totalCount:
-            (parent.itemCount ?? 0) + children.reduce((sum, item) => sum + item.totalCount, 0)
-        }
+    const idSet = new Set(store.categories.map((item) => item.id))
+    const childrenByParent = new Map<number, InventoryCategory[]>()
+    for (const item of store.categories) {
+      if (item.parentId == null || !idSet.has(item.parentId)) continue
+      const children = childrenByParent.get(item.parentId) ?? []
+      children.push(item)
+      childrenByParent.set(item.parentId, children)
+    }
+    const build = (category: InventoryCategory, depth: number): CategoryTreeNode => {
+      const children = (childrenByParent.get(category.id) ?? []).map((child) =>
+        build(child, depth + 1)
+      )
+      const node: CategoryTreeNode = {
+        ...category,
+        depth,
+        childCount: children.length,
+        totalCount:
+          (category.itemCount ?? 0) + children.reduce((sum, child) => sum + child.totalCount, 0)
       }
-      return { ...parent, childCount: 0, totalCount: parent.itemCount ?? 0 }
-    })
+      if (children.length > 0) node.children = children
+      return node
+    }
+    return store.categories
+      .filter((item) => item.parentId == null || !idSet.has(item.parentId))
+      .map((item) => build(item, 1))
   })
 
   const tableRowClassName = ({ row }: { row: CategoryTreeNode }) =>
@@ -279,10 +340,12 @@
     await store.fetchDictionaries()
   }
 
-  const openCreate = (parent?: InventoryCategory) => {
+  const openCreate = (parent?: InventoryCategory & { depth?: number }) => {
     editingId.value = null
     form.name = ''
-    form.parentId = parent && parent.parentId == null ? parent.id : null
+    const parentDepth = parent ? categoryDepth(parent.id) : null
+    form.parentId =
+      parent && parentDepth != null && parentDepth < MAX_CATEGORY_DEPTH ? parent.id : null
     form.sortOrder = Math.max(0, ...store.categories.map((item) => item.sortOrder)) + 1
     dialogVisible.value = true
     nextTick(() => formRef.value?.clearValidate())
@@ -331,10 +394,13 @@
   /** 按当前树结构拍平出完整品类 id 顺序（父级后紧跟自己的子级） */
   const flattenCurrentTreeIds = () => {
     const ids: number[] = []
-    for (const node of categoryTree.value) {
-      ids.push(node.id)
-      if (node.children?.length) ids.push(...node.children.map((child) => child.id))
+    const walk = (nodes: CategoryTreeNode[]) => {
+      for (const node of nodes) {
+        ids.push(node.id)
+        if (node.children?.length) walk(node.children)
+      }
     }
+    walk(categoryTree.value)
     return ids
   }
 
@@ -347,30 +413,39 @@
   const reorderChangeTick = ref(0)
 
   const buildReorderTree = (): ReorderTreeNode[] => {
-    const parents = store.categories.filter((item) => item.parentId == null)
-    return parents.map((parent) => {
-      const children = store.categories
-        .filter((item) => item.parentId === parent.id)
-        .map<ReorderTreeNode>((item) => ({ ...item }))
-      return children.length > 0 ? { ...parent, children } : { ...parent }
-    })
+    const idSet = new Set(store.categories.map((item) => item.id))
+    const childrenByParent = new Map<number, InventoryCategory[]>()
+    for (const item of store.categories) {
+      if (item.parentId == null || !idSet.has(item.parentId)) continue
+      const children = childrenByParent.get(item.parentId) ?? []
+      children.push(item)
+      childrenByParent.set(item.parentId, children)
+    }
+    const build = (item: InventoryCategory): ReorderTreeNode => {
+      const children = (childrenByParent.get(item.id) ?? []).map(build)
+      return children.length > 0 ? { ...item, children } : { ...item }
+    }
+    return store.categories
+      .filter((item) => item.parentId == null || !idSet.has(item.parentId))
+      .map(build)
   }
 
   const flattenReorderTree = (tree: ReorderTreeNode[]) => {
     const nodes: Array<{ id: number; parentId: number | null }> = []
-    for (const group of tree) {
-      nodes.push({ id: group.id, parentId: null })
-      for (const child of group.children ?? []) {
-        nodes.push({ id: child.id, parentId: group.id })
+    const walk = (items: ReorderTreeNode[], parentId: number | null) => {
+      for (const item of items) {
+        nodes.push({ id: item.id, parentId })
+        if (item.children?.length) walk(item.children, item.id)
       }
     }
+    walk(tree, null)
     return nodes
   }
 
-  const getTreeNodeTotal = (node: ReorderTreeNode) => {
+  const getTreeNodeTotal = (node: ReorderTreeNode): number => {
     if (!node.children?.length) return node.itemCount ?? 0
     return (
-      (node.itemCount ?? 0) + node.children.reduce((sum, child) => sum + (child.itemCount ?? 0), 0)
+      (node.itemCount ?? 0) + node.children.reduce((sum, child) => sum + getTreeNodeTotal(child), 0)
     )
   }
 
@@ -383,20 +458,23 @@
     )
   })
 
-  /** 一级分组只能在顶层前后移动；一级叶子可移入分组或顶层；二级品类可跨分组移动或移出到顶层 */
+  const nodeHeight = (node: any): number => {
+    const children: any[] = node?.data?.children ?? []
+    if (!children.length) return 0
+    return 1 + Math.max(...children.map((child) => nodeHeight(child)))
+  }
+  const nodeContains = (ancestor: any, target: any): boolean => {
+    if (ancestor === target || ancestor?.data?.id === target?.data?.id) return true
+    return (ancestor?.childNodes ?? []).some((child: any) => nodeContains(child, target))
+  }
+
+  /** 拖动后整体层级不能超过三级，且不能移动到自己的子品类下 */
   const allowDrag = () => true
   const allowDrop = (draggingNode: any, dropNode: any, type: 'prev' | 'inner' | 'next') => {
-    const dragHasChildren = (draggingNode.data.children?.length ?? 0) > 0
-    if (draggingNode.level === 1) {
-      // 已经是一级分组（带子级）的节点不能在顶层以外移动，避免出现三级
-      if (dragHasChildren) return dropNode.level === 1 && type !== 'inner'
-      // 一级叶子：可以拖进分组成为二级，也可以放回顶层
-      if (dropNode.level === 1) return true
-      return type !== 'inner'
-    }
-    // 二级品类
-    if (dropNode.level === 1) return true
-    return type !== 'inner'
+    if (nodeContains(draggingNode, dropNode)) return false
+    const height = nodeHeight(draggingNode)
+    const newDepth = type === 'inner' ? dropNode.level + 1 : dropNode.level
+    return newDepth + height <= MAX_CATEGORY_DEPTH
   }
   const handleNodeDrop = () => {
     reorderChangeTick.value++
@@ -433,7 +511,7 @@
   const remove = (row: InventoryCategory & { childCount?: number }) => {
     const hasChildren = (row.childCount ?? 0) > 0
     const message = hasChildren
-      ? `一级分组「${row.name}」下有 ${row.childCount} 个二级品类，删除分组后这些二级品类会保留并变成未分组，确定删除吗？`
+      ? `「${row.name}」下有 ${row.childCount} 个子品类，删除后这些子品类会保留并变成未分组，确定删除吗？`
       : `确定删除品类「${row.name}」吗？`
     ElMessageBox.confirm(message, '删除品类', {
       confirmButtonText: '确认删除',

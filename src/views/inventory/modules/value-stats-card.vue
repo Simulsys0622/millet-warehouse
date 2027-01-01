@@ -1,4 +1,4 @@
-<!-- 库存货值分布：IP / 品类 / 款型 / 主题 / 角色五维环形图 -->
+<!-- 库存货值分布：IP / 品类 / 主题 / 角色四维环形图 -->
 <template>
   <section class="art-card value-stats-card">
     <div class="value-stats-head">
@@ -25,13 +25,6 @@
         hint="全部品类 · 货值与占比"
         :items="stats.byCategory"
         center-label="品类"
-        :total-value="displayTotal"
-      />
-      <ValuePiePanel
-        title="按款型"
-        hint="全部款型 · 货值与占比"
-        :items="stats.bySeries"
-        center-label="款型"
         :total-value="displayTotal"
       />
       <ValuePiePanel
@@ -73,7 +66,6 @@
     () =>
       props.stats.byIp.length > 0 ||
       props.stats.byCategory.length > 0 ||
-      props.stats.bySeries.length > 0 ||
       props.stats.byTheme.length > 0 ||
       props.stats.byRole.length > 0
   )
@@ -133,7 +125,7 @@
 
   .value-stats-panels {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px;
     align-items: start;
   }

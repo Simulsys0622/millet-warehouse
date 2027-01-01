@@ -5,9 +5,8 @@
       <div>
         <h3 class="text-base font-semibold text-g-800">主题字典</h3>
         <p class="mt-1 text-xs leading-5 text-g-500">
-          主题用于记录官方企划、活动或联动（如 琉光彩影、深空映像、玄方万象）；
-          款型用于跨主题的商品分组（如
-          编队立绘、头像双闪）。两者互相独立，可以同时挂在同一个商品上。
+          主题用于记录官方企划、活动或联动（如 琉光彩影、深空映像、玄方万象）， 可以挂在同 IP
+          的商品上。
         </p>
       </div>
       <div class="flex flex-wrap gap-2">

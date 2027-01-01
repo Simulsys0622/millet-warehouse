@@ -15,7 +15,7 @@
           v-model="filters.keyword"
           class="quick-keyword"
           clearable
-          placeholder="搜索周边名称 / SKU / IP / 角色 / 款型 / 主题"
+          placeholder="搜索周边名称 / SKU / IP / 角色 / 品类 / 主题"
           :prefix-icon="Search"
         />
         <ElSelect v-model="filters.ip" class="quick-select" clearable placeholder="全部 IP">
@@ -34,26 +34,17 @@
           v-model="filters.category"
           class="quick-select"
           :options="categoryOptions"
-          :props="{ emitPath: false, expandTrigger: 'hover' }"
+          :props="{
+            emitPath: false,
+            expandTrigger: 'hover',
+            checkStrictly: true,
+            checkOnClickNode: true,
+            showPrefix: false
+          }"
           clearable
           filterable
           placeholder="全部品类"
-          @change="handleCategoryChange"
         />
-        <ElSelect
-          v-model="filters.series"
-          class="quick-select"
-          clearable
-          filterable
-          placeholder="全部款型"
-        >
-          <ElOption
-            v-for="item in seriesOptions"
-            :key="item.id"
-            :label="item.name"
-            :value="item.name"
-          />
-        </ElSelect>
         <ElSelect
           v-model="filters.theme"
           class="quick-select"
@@ -122,7 +113,7 @@
           <span class="quick-info-line">
             <span class="quick-meta">{{ item.ip }} · {{ item.category }}</span>
             <span class="quick-info-dot">·</span>
-            <span class="quick-extra">{{ item.series || item.role || item.sku }}</span>
+            <span class="quick-extra">{{ item.theme || item.role || item.sku }}</span>
           </span>
           <span class="quick-stock">{{ text.stockLabel }} {{ itemStock(item) }} 件</span>
         </button>
@@ -199,6 +190,7 @@
   import type { InventoryItem } from '@/types/inventory'
   import {
     buildCategoryCascaderOptions,
+    getCategoryDescendantNames,
     getCategoryMeta,
     getRoleNamesByVersionDesc
   } from '@/config/inventory'
@@ -268,24 +260,13 @@
     ip: '',
     role: '',
     category: '',
-    series: '',
     theme: ''
   })
   const categoryOptions = computed(() => buildCategoryCascaderOptions(store.categories))
-  const seriesOptions = computed(() => {
-    if (!filters.category) return store.series
-    const names = new Set(
-      store.merchItems
-        .filter((item) => item.category === filters.category && item.series)
-        .map((item) => item.series as string)
-    )
-    return store.series.filter((item) => names.has(item.name))
+  const categoryFilterNames = computed<Set<string> | null>(() => {
+    if (!filters.category) return null
+    return new Set(getCategoryDescendantNames(store.categories, filters.category))
   })
-  const handleCategoryChange = () => {
-    if (filters.series && !seriesOptions.value.some((item) => item.name === filters.series)) {
-      filters.series = ''
-    }
-  }
   const selectedIds = ref<number[]>([])
   const myQuantities = ref<Record<number, number>>({})
   const quantity = ref(1)
@@ -305,14 +286,7 @@
 
   const hasActiveFilters = computed(
     () =>
-      !!(
-        filters.keyword.trim() ||
-        filters.ip ||
-        filters.role ||
-        filters.category ||
-        filters.series ||
-        filters.theme
-      )
+      !!(filters.keyword.trim() || filters.ip || filters.role || filters.category || filters.theme)
   )
 
   const roleOptions = computed(() => {
@@ -331,8 +305,7 @@
     const kw = filters.keyword.trim().toLowerCase()
     return store.merchItems.filter((item) => {
       if (filters.ip && item.ip !== filters.ip) return false
-      if (filters.category && item.category !== filters.category) return false
-      if (filters.series && (item.series || '') !== filters.series) return false
+      if (categoryFilterNames.value && !categoryFilterNames.value.has(item.category)) return false
       if (filters.theme && (item.theme || '') !== filters.theme) return false
       if (filters.role) {
         const roles = (item.role || '')
@@ -343,7 +316,7 @@
       }
       if (kw) {
         const haystack =
-          `${item.name} ${item.sku} ${item.ip} ${item.role} ${item.category} ${item.series || ''} ${item.theme || ''}`.toLowerCase()
+          `${item.name} ${item.sku} ${item.ip} ${item.role} ${item.category} ${item.theme || ''}`.toLowerCase()
         if (!haystack.includes(kw)) return false
       }
       return true
@@ -391,7 +364,6 @@
     filters.ip = ''
     filters.role = ''
     filters.category = ''
-    filters.series = ''
     filters.theme = ''
   }
 

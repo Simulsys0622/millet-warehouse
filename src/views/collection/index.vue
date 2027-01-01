@@ -83,27 +83,18 @@
           v-model="filters.category"
           class="filter-select"
           :options="categoryOptions"
-          :props="{ emitPath: false, expandTrigger: 'hover' }"
+          :props="{
+            emitPath: false,
+            expandTrigger: 'hover',
+            checkStrictly: true,
+            checkOnClickNode: true,
+            showPrefix: false
+          }"
           clearable
           filterable
           placeholder="全部品类"
-          @change="handleCategoryChange"
-        />
-        <ElSelect
-          v-model="filters.series"
-          class="filter-select"
-          clearable
-          filterable
-          placeholder="全部款型"
           @change="applyFilters"
-        >
-          <ElOption
-            v-for="item in seriesOptions"
-            :key="item.id"
-            :label="item.name"
-            :value="item.name"
-          />
-        </ElSelect>
+        />
         <ElSelect
           v-model="filters.theme"
           class="filter-select"
@@ -194,9 +185,6 @@
                     }"
                   >
                     {{ row.category }}
-                  </span>
-                  <span v-if="row.series" class="mobile-series" :title="row.series">
-                    {{ row.series }}
                   </span>
                   <span v-if="row.theme" class="mobile-theme" :title="row.theme">
                     {{ row.theme }}
@@ -317,18 +305,6 @@
             >
               {{ row.category }}
             </span>
-          </template>
-        </ElTableColumn>
-
-        <ElTableColumn
-          label="款型"
-          prop="series"
-          min-width="130"
-          sortable="custom"
-          :sort-orders="INVENTORY_SORT_ORDERS"
-        >
-          <template #default="{ row }">
-            <span class="series-name" :title="row.series || ''">{{ row.series || '—' }}</span>
           </template>
         </ElTableColumn>
 
@@ -510,38 +486,21 @@
     totalValue: 0,
     byIp: [],
     byCategory: [],
-    bySeries: [],
     byTheme: [],
     byRole: []
   })
   const sortBy = ref<CollectionSortField | ''>('category')
   const sortOrder = ref<CollectionSortOrder | ''>('desc')
-  const sortableFields: CollectionSortField[] = ['category', 'series', 'theme', 'quantity']
+  const sortableFields: CollectionSortField[] = ['category', 'theme', 'quantity']
 
   const filters = reactive({
     keyword: '',
     ip: '',
     role: '',
     category: '',
-    series: '',
     theme: ''
   })
   const categoryOptions = computed(() => buildCategoryCascaderOptions(store.categories))
-  const seriesOptions = computed(() => {
-    if (!filters.category) return store.series
-    const names = new Set(
-      store.merchItems
-        .filter((item) => item.category === filters.category && item.series)
-        .map((item) => item.series as string)
-    )
-    return store.series.filter((item) => names.has(item.name))
-  })
-  const handleCategoryChange = () => {
-    if (filters.series && !seriesOptions.value.some((item) => item.name === filters.series)) {
-      filters.series = ''
-    }
-    applyFilters()
-  }
 
   const roleOptions = computed(() => {
     const currentIp = store.ips.find((ip) => ip.name === filters.ip)
@@ -555,7 +514,6 @@
     if (filters.ip) query.ip = filters.ip
     if (filters.role) query.role = filters.role
     if (filters.category) query.category = filters.category
-    if (filters.series) query.series = filters.series
     if (filters.theme) query.theme = filters.theme
     if (sortBy.value && sortOrder.value) {
       query.sortBy = sortBy.value
@@ -645,7 +603,6 @@
     filters.ip = ''
     filters.role = ''
     filters.category = ''
-    filters.series = ''
     filters.theme = ''
     applyFilters()
   }

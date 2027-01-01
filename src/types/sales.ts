@@ -18,7 +18,6 @@ export interface SaleRecord {
   itemPrice: number
   ip: string
   category: string
-  series: string | null
   role: string
   itemName: string
   sellerName: string

@@ -1,6 +1,6 @@
 import { AppRouteRecord } from '@/types/router'
 
-/** 资料管理：维护品类、系列、角色三本字典 */
+/** 资料管理：维护品类、主题、角色三本字典 */
 export const masterDataRoutes: AppRouteRecord = {
   path: 'master-data',
   name: 'MasterData',
