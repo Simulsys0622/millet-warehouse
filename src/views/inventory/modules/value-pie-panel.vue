@@ -332,7 +332,16 @@
 
   @media (width <= 760px) {
     .value-panel {
-      padding: 12px;
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+
+    .value-panel-head {
+      margin-bottom: 6px;
+    }
+
+    .value-panel-title {
+      font-size: 13px;
     }
 
     .value-panel-hint {
@@ -340,19 +349,49 @@
     }
 
     .value-panel-body {
-      flex-direction: column;
-      align-items: stretch;
+      flex-direction: row;
+      gap: 10px;
+      align-items: center;
     }
 
     .value-chart-wrap {
+      flex: none;
       align-self: center;
-      width: 160px;
-      height: 160px;
+      width: 102px;
+      height: 102px;
+    }
+
+    .value-chart-center strong {
+      font-size: 17px;
+    }
+
+    .value-chart-center span {
+      margin-top: 2px;
+      font-size: 10px;
     }
 
     .value-legend-list {
-      width: 100%;
-      max-height: 180px;
+      flex: 1;
+      gap: 2px;
+      width: auto;
+      max-height: 104px;
+      padding-right: 4px;
+    }
+
+    .value-legend-row {
+      gap: 5px;
+      font-size: 11px;
+      line-height: 20px;
+    }
+
+    .legend-dot {
+      width: 7px;
+      height: 7px;
+    }
+
+    .legend-percent {
+      width: 38px;
+      font-size: 10px;
     }
   }
 </style>

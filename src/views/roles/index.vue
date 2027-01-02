@@ -61,6 +61,30 @@
           </table>
         </div>
 
+        <div class="mobile-role-list">
+          <article v-for="role in pagedRoles" :key="role.id" class="mobile-role-card">
+            <div class="mobile-role-head">
+              <div class="role-name-cell">
+                <span class="role-name">{{ role.name }}</span>
+                <ElIcon v-if="role.builtin" class="role-lock"><Lock /></ElIcon>
+              </div>
+              <span class="role-code-pill">{{ role.code }}</span>
+            </div>
+            <p class="mobile-role-desc">{{ role.description || '—' }}</p>
+            <div class="mobile-role-actions">
+              <ElButton link type="primary" size="small" @click="openEdit(role)">权限</ElButton>
+              <ElButton
+                link
+                type="danger"
+                size="small"
+                :disabled="role.builtin"
+                @click="handleDelete(role)"
+                >删除</ElButton
+              >
+            </div>
+          </article>
+        </div>
+
         <div class="pagination-row">
           <ElPagination
             v-model:current-page="currentPage"
@@ -1011,9 +1035,108 @@
     color: var(--el-color-primary);
   }
 
+  .mobile-role-list {
+    display: none;
+  }
+
   @media (width <= 760px) {
+    .roles-page {
+      gap: 12px;
+    }
+
+    .page-heading {
+      align-items: flex-start;
+    }
+
+    .page-title {
+      font-size: 22px;
+    }
+
+    .page-subtitle {
+      font-size: 12px;
+    }
+
+    .page-heading > .el-button {
+      width: 100%;
+      height: 38px;
+      margin-left: 0;
+      border-radius: 10px;
+    }
+
     .table-card {
       padding: 14px 12px 12px;
+    }
+
+    .table-scroll {
+      display: none;
+    }
+
+    .mobile-role-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mobile-role-card {
+      padding: 12px;
+      background: var(--default-box-color);
+      border: 1px solid var(--art-gray-200);
+      border-radius: 12px;
+    }
+
+    .mobile-role-head {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mobile-role-head .role-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--art-gray-900);
+    }
+
+    .role-code-pill {
+      flex: none;
+      padding: 2px 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: var(--art-gray-500);
+      background: var(--art-gray-100);
+      border-radius: 6px;
+    }
+
+    .mobile-role-desc {
+      margin: 8px 0 0;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--art-gray-600);
+      word-break: break-word;
+    }
+
+    .mobile-role-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      padding-top: 8px;
+      margin-top: 8px;
+      border-top: 1px solid var(--art-gray-100);
+    }
+
+    .mobile-role-actions .el-button {
+      margin-left: 0;
+    }
+
+    .pagination-row {
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .pagination-row :deep(.el-pagination) {
+      flex-wrap: wrap;
+      row-gap: 6px;
+      justify-content: center;
     }
   }
 

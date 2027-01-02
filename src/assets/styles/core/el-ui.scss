@@ -235,6 +235,86 @@ html.dark .el-card {
   }
 }
 
+// 移动端日期范围选择器：两个月份纵向排列，避免右侧日历超出屏幕
+@media screen and (max-width: 760px) {
+  .el-date-range-picker {
+    width: calc(100vw - 16px) !important;
+    max-width: 380px;
+    max-height: min(58vh, 500px);
+    overflow-y: auto;
+  }
+
+  .el-date-range-picker .el-picker-panel__body {
+    display: block !important;
+    width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .el-date-range-picker .el-date-range-picker__content {
+    display: block !important;
+    float: none !important;
+    box-sizing: border-box;
+    width: 100% !important;
+    padding: 8px 12px 10px !important;
+  }
+
+  .el-date-range-picker__content.is-left {
+    border-right: none !important;
+    border-bottom: 1px solid var(--el-border-color-light);
+  }
+
+  .el-date-range-picker__header {
+    margin: 6px 24px 8px !important;
+  }
+
+  .el-date-table {
+    font-size: 12px;
+  }
+
+  .el-date-table td {
+    height: 30px;
+    padding: 2px 0;
+  }
+
+  .el-date-table th {
+    padding: 4px 0;
+  }
+}
+
+// 移动端品类级联选择器：多级菜单改为纵向排列，避免第三级超出屏幕
+@media screen and (max-width: 760px) {
+  .el-cascader__dropdown {
+    width: calc(100vw - 16px) !important;
+    max-width: 380px;
+  }
+
+  .el-cascader__dropdown .el-cascader-panel {
+    flex-direction: column;
+    max-height: min(62vh, 430px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .el-cascader__dropdown .el-cascader-menu {
+    flex: none;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    border-right: none;
+    border-bottom: 1px solid var(--el-border-color-light);
+  }
+
+  .el-cascader__dropdown .el-cascader-menu:last-child {
+    border-bottom: none;
+  }
+
+  .el-cascader__dropdown .el-cascader-menu__wrap {
+    height: auto !important;
+    max-height: 204px !important;
+  }
+}
+
 // 修改el-button样式
 .el-button {
   &.el-button--text {

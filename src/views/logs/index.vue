@@ -117,6 +117,32 @@
           </table>
         </div>
 
+        <div class="mobile-log-list">
+          <article v-for="log in logs" :key="log.id" class="mobile-log-card">
+            <div class="mobile-log-head">
+              <div class="mobile-log-tags">
+                <span class="module-tag" :class="`module-${log.module}`">{{
+                  moduleLabel(log.module)
+                }}</span>
+                <span class="action-tag" :class="`action-${log.action}`">{{
+                  actionLabel(log.action)
+                }}</span>
+              </div>
+              <span class="mobile-log-time">{{ formatDateTime(log.createdAt) }}</span>
+            </div>
+            <p class="mobile-log-summary">{{ log.summary }}</p>
+            <div class="mobile-log-foot">
+              <span class="operator-cell">
+                <span class="operator-name">{{ log.displayName || '系统' }}</span>
+                <span class="operator-username">@{{ log.username || 'system' }}</span>
+              </span>
+              <ElButton v-if="log.detail" link type="primary" size="small" @click="openDetail(log)"
+                >查看详情</ElButton
+              >
+            </div>
+          </article>
+        </div>
+
         <div class="pagination-row">
           <ElPagination
             v-model:current-page="currentPage"
@@ -826,33 +852,154 @@
     border-radius: 12px;
   }
 
+  .mobile-log-list {
+    display: none;
+  }
+
   @media (width <= 760px) {
+    .logs-page {
+      gap: 12px;
+    }
+
+    .page-heading {
+      align-items: flex-start;
+    }
+
+    .page-title {
+      font-size: 22px;
+    }
+
+    .page-subtitle {
+      font-size: 12px;
+    }
+
+    .page-heading > .el-button {
+      width: 100%;
+      height: 38px;
+      margin-left: 0;
+      border-radius: 10px;
+    }
+
+    .filter-card {
+      gap: 8px;
+      padding: 12px;
+    }
+
+    .filter-main {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+
     .keyword-input,
-    .filter-select,
     .date-range {
-      flex: 1 1 100%;
+      grid-column: 1 / -1;
+      width: 100% !important;
+    }
+
+    .filter-select {
+      grid-column: 1 / -1;
+      width: 100% !important;
+      min-width: 0;
+    }
+
+    .date-range :deep(.el-date-editor) {
       width: 100%;
     }
 
     .filter-main :deep(.el-button) {
-      flex: 1 1 auto;
-    }
-
-    .filter-main {
       width: 100%;
+      margin-left: 0;
     }
 
     .table-card {
       padding: 14px 12px 12px;
     }
 
+    .table-scroll {
+      display: none;
+    }
+
+    .mobile-log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mobile-log-card {
+      padding: 12px;
+      background: var(--default-box-color);
+      border: 1px solid var(--art-gray-200);
+      border-radius: 12px;
+    }
+
+    .mobile-log-head {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mobile-log-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .mobile-log-time {
+      flex: none;
+      font-size: 11px;
+      color: var(--art-gray-400);
+    }
+
+    .mobile-log-summary {
+      margin: 8px 0 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--art-gray-800);
+      word-break: break-word;
+    }
+
+    .mobile-log-foot {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 8px;
+      margin-top: 8px;
+      border-top: 1px solid var(--art-gray-100);
+    }
+
+    .mobile-log-foot .el-button {
+      margin-left: 0;
+    }
+
     .pagination-row {
-      justify-content: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
       overflow-x: auto;
+    }
+
+    .pagination-row :deep(.el-pagination) {
+      flex-wrap: wrap;
+      row-gap: 6px;
+      justify-content: center;
     }
 
     .detail-compare {
       grid-template-columns: 1fr;
+    }
+
+    .detail-meta {
+      align-items: flex-start;
+    }
+
+    .detail-time {
+      width: 100%;
+      margin-left: 0;
     }
   }
 </style>

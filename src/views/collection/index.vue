@@ -594,7 +594,9 @@
   }
 
   const handleIpChange = () => {
-    if (filters.role && !roleOptions.value.includes(filters.role)) filters.role = ''
+    if (!filters.ip || (filters.role && !roleOptions.value.includes(filters.role))) {
+      filters.role = ''
+    }
     applyFilters()
   }
 
@@ -1155,22 +1157,98 @@
   }
 
   @media (width <= 760px) {
+    .collection-page {
+      gap: 12px;
+    }
+
+    .page-heading {
+      align-items: flex-start;
+    }
+
+    .page-title {
+      font-size: 22px;
+    }
+
+    .page-subtitle {
+      font-size: 12px;
+    }
+
+    .page-heading > .el-button {
+      width: 100%;
+      height: 38px;
+      margin-left: 0;
+      border-radius: 10px;
+    }
+
     .summary-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .summary-card {
+      gap: 8px;
+      align-items: flex-start;
+      padding: 12px 10px;
+    }
+
+    .summary-card:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+
+    .summary-icon {
+      width: 34px;
+      height: 34px;
+      font-size: 17px;
+      border-radius: 10px;
+    }
+
+    .summary-label {
+      font-size: 11px;
+    }
+
+    .summary-value {
+      margin-top: 3px;
+      font-size: 18px;
+    }
+
+    .summary-value small {
+      font-size: 11px;
+    }
+
+    .summary-foot {
+      margin-top: 4px;
+      font-size: 11px;
+    }
+
+    .filter-card {
+      gap: 8px;
+      padding: 12px;
+    }
+
+    .filter-main {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+    }
+
+    .keyword-input {
+      grid-column: 1 / -1;
+      width: 100% !important;
+    }
+
+    .filter-select {
+      width: 100% !important;
+      min-width: 0;
+    }
+
+    .filter-main :deep(.el-button) {
+      width: 100%;
+      margin-left: 0;
     }
 
     .table-toolbar-right {
       gap: 6px;
-    }
-
-    .keyword-input,
-    .filter-select {
-      flex: 1 1 100%;
-      width: 100%;
-    }
-
-    .filter-main {
-      width: 100%;
     }
 
     .table-card {

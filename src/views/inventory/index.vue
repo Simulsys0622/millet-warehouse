@@ -624,7 +624,9 @@
   watch(
     () => filters.ip,
     () => {
-      if (filters.role && !roleOptions.value.includes(filters.role)) filters.role = ''
+      if (!filters.ip || (filters.role && !roleOptions.value.includes(filters.role))) {
+        filters.role = ''
+      }
     }
   )
 
@@ -1197,22 +1199,25 @@
     }
 
     .filter-main {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
-    }
-
-    .keyword-input {
-      flex: 1 1 100%;
       width: 100%;
     }
 
+    .keyword-input {
+      grid-column: 1 / -1;
+      width: 100% !important;
+    }
+
     .filter-select {
-      flex: 1 1 calc(50% - 4px);
-      width: auto !important;
+      width: 100% !important;
       min-width: 0;
     }
 
     .filter-main .el-button {
-      flex: 1 1 100%;
+      grid-column: 1 / -1;
+      width: 100%;
       margin-left: 0;
     }
 
@@ -1297,6 +1302,10 @@
       color: var(--art-gray-500);
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    .mobile-tags .mobile-theme {
+      margin-left: 0;
     }
 
     .mobile-stats {

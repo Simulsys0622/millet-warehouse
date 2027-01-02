@@ -106,6 +106,50 @@
             </tbody>
           </table>
         </div>
+
+        <div class="mobile-user-list">
+          <article v-for="user in filteredUsers" :key="user.id" class="mobile-user-card">
+            <div class="mobile-user-head">
+              <div class="account-cell">
+                <div class="account-avatar" :class="roleClass(user.role)">
+                  <img
+                    v-if="user.avatar"
+                    :src="user.avatar"
+                    :alt="user.displayName"
+                    @error="user.avatar = ''"
+                  />
+                  <span v-else>{{ initial(user) }}</span>
+                </div>
+                <div class="account-info">
+                  <div class="account-name-line">
+                    <span class="account-name">{{ user.displayName }}</span>
+                    <span v-if="user.isSelf" class="self-tag">当前账号</span>
+                  </div>
+                  <div class="account-username">@{{ user.username }}</div>
+                </div>
+              </div>
+              <span class="role-tag" :class="roleClass(user.role)">{{ user.roleName }}</span>
+            </div>
+            <div class="mobile-user-meta">
+              <span class="role-code">{{ user.role }}</span>
+              <span class="permission-summary" :class="permissionSummary(user).cls">
+                {{ permissionSummary(user).text }}
+              </span>
+              <span class="mobile-user-time">{{ formatDateTime(user.createdAt) }}</span>
+            </div>
+            <div class="mobile-user-actions">
+              <ElButton link type="primary" size="small" @click="openEdit(user)">编辑</ElButton>
+              <ElButton
+                link
+                type="danger"
+                size="small"
+                :disabled="user.isSelf"
+                @click="handleDelete(user)"
+                >删除</ElButton
+              >
+            </div>
+          </article>
+        </div>
       </template>
 
       <ElEmpty v-else description="没有找到匹配的账号" :image-size="88">
@@ -709,18 +753,121 @@
     color: var(--art-gray-400);
   }
 
+  .mobile-user-list {
+    display: none;
+  }
+
   @media (width <= 760px) {
-    .keyword-input,
-    .filter-select {
+    .users-page {
+      gap: 12px;
+    }
+
+    .page-heading {
+      align-items: flex-start;
+    }
+
+    .page-title {
+      font-size: 22px;
+    }
+
+    .page-subtitle {
+      font-size: 12px;
+    }
+
+    .page-heading > .el-button {
       width: 100%;
+      height: 38px;
+      margin-left: 0;
+      border-radius: 10px;
+    }
+
+    .filter-card {
+      gap: 8px;
+      padding: 12px;
     }
 
     .filter-main {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
       width: 100%;
+    }
+
+    .keyword-input,
+    .filter-select {
+      grid-column: 1 / -1;
+      width: 100% !important;
+      min-width: 0;
+    }
+
+    .filter-main :deep(.el-button) {
+      grid-column: 1 / -1;
+      width: 100%;
+      margin-left: 0;
     }
 
     .table-card {
       padding: 14px 12px 12px;
+    }
+
+    .table-scroll {
+      display: none;
+    }
+
+    .mobile-user-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mobile-user-card {
+      padding: 12px;
+      background: var(--default-box-color);
+      border: 1px solid var(--art-gray-200);
+      border-radius: 12px;
+    }
+
+    .mobile-user-head {
+      display: flex;
+      gap: 8px;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+
+    .mobile-user-head .account-cell {
+      min-width: 0;
+    }
+
+    .mobile-user-head .role-tag {
+      flex: none;
+    }
+
+    .mobile-user-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 8px;
+      align-items: center;
+      padding-top: 8px;
+      margin-top: 10px;
+      border-top: 1px solid var(--art-gray-100);
+    }
+
+    .mobile-user-time {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--art-gray-400);
+      white-space: nowrap;
+    }
+
+    .mobile-user-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      padding-top: 4px;
+    }
+
+    .mobile-user-actions .el-button {
+      margin-left: 0;
     }
 
     .filter-tip {

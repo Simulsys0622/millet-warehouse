@@ -13,66 +13,115 @@
       >
     </div>
 
-    <div class="mt-3 flex shrink-0 flex-wrap items-center gap-2">
+    <div class="character-filters mt-3 flex shrink-0 flex-wrap items-center gap-2">
       <ElInput
         v-model="keyword"
+        class="character-search"
         clearable
         :prefix-icon="Search"
         placeholder="搜索角色名"
-        style="width: 224px"
       />
-      <ElSelect v-model="ipFilter" clearable placeholder="全部 IP" style="width: 160px">
+      <ElSelect v-model="ipFilter" class="character-ip" clearable placeholder="全部 IP">
         <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.id" />
       </ElSelect>
-      <span class="text-xs text-g-500">共 {{ filteredCharacters.length }} 个角色</span>
+      <span class="character-count text-xs text-g-500"
+        >共 {{ filteredCharacters.length }} 个角色</span
+      >
     </div>
 
     <div class="mt-2">
-      <ArtTable
-        :data="pagedCharacters"
-        row-key="id"
-        class="w-full"
-        :loading="loading"
-        :show-table-header="false"
-        scrollbar-always-on
-        :pagination-options="{ align: 'right' }"
-        :border="false"
-        :stripe="false"
-        :pagination="{
-          current: currentPage,
-          size: pageSize,
-          total: filteredCharacters.length
-        }"
-        empty-text="没有匹配的角色"
-        @pagination:current-change="currentPage = $event"
-        @pagination:size-change="pageSize = $event"
-      >
-        <ElTableColumn prop="name" label="角色名称" min-width="180" />
-        <ElTableColumn label="所属 IP">
-          <template #default="{ row }">
-            {{ ipName(row.ipId) }}
-          </template>
-        </ElTableColumn>
-        <ElTableColumn label="版本">
-          <template #default="{ row }">
-            {{ row.version || '-' }}
-          </template>
-        </ElTableColumn>
-        <ElTableColumn
-          v-if="hasAuth('master-data:edit') || hasAuth('master-data:delete')"
-          label="操作"
-          width="140"
+      <div class="character-table-wrap">
+        <ArtTable
+          :data="pagedCharacters"
+          row-key="id"
+          class="w-full"
+          :loading="loading"
+          :show-table-header="false"
+          scrollbar-always-on
+          :pagination-options="{ align: 'right' }"
+          :border="false"
+          :stripe="false"
+          :pagination="{
+            current: currentPage,
+            size: pageSize,
+            total: filteredCharacters.length
+          }"
+          empty-text="没有匹配的角色"
+          @pagination:current-change="currentPage = $event"
+          @pagination:size-change="pageSize = $event"
         >
-          <template #default="{ row }">
-            <ElButton v-if="hasAuth('master-data:edit')" type="primary" link @click="openEdit(row)"
+          <ElTableColumn prop="name" label="角色名称" min-width="180" />
+          <ElTableColumn label="所属 IP">
+            <template #default="{ row }">
+              {{ ipName(row.ipId) }}
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="版本">
+            <template #default="{ row }">
+              {{ row.version || '-' }}
+            </template>
+          </ElTableColumn>
+          <ElTableColumn
+            v-if="hasAuth('master-data:edit') || hasAuth('master-data:delete')"
+            label="操作"
+            width="140"
+          >
+            <template #default="{ row }">
+              <ElButton
+                v-if="hasAuth('master-data:edit')"
+                type="primary"
+                link
+                @click="openEdit(row)"
+                >编辑</ElButton
+              >
+              <ElButton v-if="hasAuth('master-data:delete')" type="danger" link @click="remove(row)"
+                >删除</ElButton
+              >
+            </template>
+          </ElTableColumn>
+        </ArtTable>
+      </div>
+
+      <div class="mobile-character-list">
+        <article v-for="character in pagedCharacters" :key="character.id" class="mobile-data-card">
+          <div class="mobile-data-head">
+            <span class="mobile-data-name">{{ character.name }}</span>
+            <span class="mobile-data-version">v{{ character.version || '-' }}</span>
+          </div>
+          <div class="mobile-data-meta">
+            <span>{{ ipName(character.ipId) }}</span>
+          </div>
+          <div class="mobile-data-actions">
+            <ElButton
+              v-if="hasAuth('master-data:edit')"
+              type="primary"
+              link
+              size="small"
+              @click="openEdit(character)"
               >编辑</ElButton
             >
-            <ElButton v-if="hasAuth('master-data:delete')" type="danger" link @click="remove(row)"
+            <ElButton
+              v-if="hasAuth('master-data:delete')"
+              type="danger"
+              link
+              size="small"
+              @click="remove(character)"
               >删除</ElButton
             >
-          </template>
-        </ElTableColumn>
-      </ArtTable>
+          </div>
+        </article>
+        <div v-if="filteredCharacters.length > pageSize" class="mobile-pagination">
+          <ElPagination
+            v-model:current-page="currentPage"
+            :page-size="pageSize"
+            :total="filteredCharacters.length"
+            :pager-count="5"
+            layout="prev, pager, next"
+            small
+            background
+          />
+        </div>
+      </div>
     </div>
 
     <ElDialog
@@ -256,3 +305,113 @@
 
   // 资料管理页初始化时会通过 fetchDictionaries 一并加载角色字典
 </script>
+
+<style scoped>
+  .character-search {
+    width: 224px;
+  }
+
+  .character-ip {
+    width: 160px;
+  }
+
+  .mobile-character-list {
+    display: none;
+  }
+
+  @media (width <= 760px) {
+    .character-filters {
+      gap: 8px;
+    }
+
+    .character-search {
+      flex: 1 1 100%;
+      width: 100%;
+    }
+
+    .character-ip {
+      flex: 1 1 0;
+      width: auto;
+      min-width: 0;
+    }
+
+    .character-count {
+      flex: none;
+      white-space: nowrap;
+    }
+
+    .character-table-wrap {
+      display: none;
+    }
+
+    .mobile-character-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mobile-data-card {
+      padding: 12px;
+      background: var(--default-box-color);
+      border: 1px solid var(--art-gray-200);
+      border-radius: 12px;
+    }
+
+    .mobile-data-head {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mobile-data-name {
+      min-width: 0;
+      overflow: hidden;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--art-gray-900);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mobile-data-version {
+      flex: none;
+      padding: 2px 7px;
+      font-size: 11px;
+      color: var(--art-gray-500);
+      background: var(--art-gray-100);
+      border-radius: 999px;
+    }
+
+    .mobile-data-meta {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--art-gray-500);
+    }
+
+    .mobile-data-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      padding-top: 8px;
+      margin-top: 8px;
+      border-top: 1px solid var(--art-gray-100);
+    }
+
+    .mobile-data-actions .el-button {
+      margin-left: 0;
+    }
+
+    .mobile-pagination {
+      display: flex;
+      justify-content: center;
+      padding-top: 4px;
+    }
+
+    .mobile-pagination :deep(.el-pagination) {
+      flex-wrap: wrap;
+      row-gap: 6px;
+      justify-content: center;
+    }
+  }
+</style>

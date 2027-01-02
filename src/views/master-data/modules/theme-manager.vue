@@ -20,46 +20,93 @@
     </div>
 
     <div class="mt-3">
-      <ArtTable
-        :data="pagedThemes"
-        row-key="id"
-        class="w-full"
-        :show-table-header="false"
-        scrollbar-always-on
-        :pagination-options="{ align: 'right' }"
-        :border="false"
-        :stripe="false"
-        :pagination="{ current: currentPage, size: pageSize, total: store.themes.length }"
-        empty-text="暂无主题"
-        @pagination:current-change="currentPage = $event"
-        @pagination:size-change="pageSize = $event"
-      >
-        <ElTableColumn prop="name" label="主题名称" min-width="180" />
-        <ElTableColumn label="所属 IP">
-          <template #default="{ row }">
-            {{ ipName(row.ipId) }}
-          </template>
-        </ElTableColumn>
-        <ElTableColumn label="商品款式数">
-          <template #default="{ row }">
-            {{ row.itemCount ?? 0 }}
-          </template>
-        </ElTableColumn>
-        <ElTableColumn
-          v-if="hasAuth('master-data:edit') || hasAuth('master-data:delete')"
-          label="操作"
-          width="140"
+      <div class="theme-table-wrap">
+        <ArtTable
+          :data="pagedThemes"
+          row-key="id"
+          class="w-full"
+          :show-table-header="false"
+          scrollbar-always-on
+          :pagination-options="{ align: 'right' }"
+          :border="false"
+          :stripe="false"
+          :pagination="{ current: currentPage, size: pageSize, total: store.themes.length }"
+          empty-text="暂无主题"
+          @pagination:current-change="currentPage = $event"
+          @pagination:size-change="pageSize = $event"
         >
-          <template #default="{ row }">
-            <ElButton v-if="hasAuth('master-data:edit')" type="primary" link @click="openEdit(row)"
+          <ElTableColumn prop="name" label="主题名称" min-width="180" />
+          <ElTableColumn label="所属 IP">
+            <template #default="{ row }">
+              {{ ipName(row.ipId) }}
+            </template>
+          </ElTableColumn>
+          <ElTableColumn label="商品款式数">
+            <template #default="{ row }">
+              {{ row.itemCount ?? 0 }}
+            </template>
+          </ElTableColumn>
+          <ElTableColumn
+            v-if="hasAuth('master-data:edit') || hasAuth('master-data:delete')"
+            label="操作"
+            width="140"
+          >
+            <template #default="{ row }">
+              <ElButton
+                v-if="hasAuth('master-data:edit')"
+                type="primary"
+                link
+                @click="openEdit(row)"
+                >编辑</ElButton
+              >
+              <ElButton v-if="hasAuth('master-data:delete')" type="danger" link @click="remove(row)"
+                >删除</ElButton
+              >
+            </template>
+          </ElTableColumn>
+        </ArtTable>
+      </div>
+
+      <div class="mobile-theme-list">
+        <article v-for="theme in pagedThemes" :key="theme.id" class="mobile-data-card">
+          <div class="mobile-data-head">
+            <span class="mobile-data-name">{{ theme.name }}</span>
+            <span class="mobile-data-count">{{ theme.itemCount ?? 0 }} 款</span>
+          </div>
+          <div class="mobile-data-meta">
+            <span>{{ ipName(theme.ipId) }}</span>
+          </div>
+          <div class="mobile-data-actions">
+            <ElButton
+              v-if="hasAuth('master-data:edit')"
+              type="primary"
+              link
+              size="small"
+              @click="openEdit(theme)"
               >编辑</ElButton
             >
-            <ElButton v-if="hasAuth('master-data:delete')" type="danger" link @click="remove(row)"
+            <ElButton
+              v-if="hasAuth('master-data:delete')"
+              type="danger"
+              link
+              size="small"
+              @click="remove(theme)"
               >删除</ElButton
             >
-          </template>
-        </ElTableColumn>
-      </ArtTable>
+          </div>
+        </article>
+        <div v-if="store.themes.length > pageSize" class="mobile-pagination">
+          <ElPagination
+            v-model:current-page="currentPage"
+            :page-size="pageSize"
+            :total="store.themes.length"
+            :pager-count="5"
+            layout="prev, pager, next"
+            small
+            background
+          />
+        </div>
+      </div>
     </div>
 
     <ElDialog
@@ -376,5 +423,86 @@
     font-size: 13px;
     color: var(--art-gray-400);
     text-align: center;
+  }
+
+  .mobile-theme-list {
+    display: none;
+  }
+
+  @media (width <= 760px) {
+    .theme-table-wrap {
+      display: none;
+    }
+
+    .mobile-theme-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .mobile-data-card {
+      padding: 12px;
+      background: var(--default-box-color);
+      border: 1px solid var(--art-gray-200);
+      border-radius: 12px;
+    }
+
+    .mobile-data-head {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mobile-data-name {
+      min-width: 0;
+      overflow: hidden;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--art-gray-900);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mobile-data-count {
+      flex: none;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--art-gray-600);
+    }
+
+    .mobile-data-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--art-gray-500);
+    }
+
+    .mobile-data-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      padding-top: 8px;
+      margin-top: 8px;
+      border-top: 1px solid var(--art-gray-100);
+    }
+
+    .mobile-data-actions .el-button {
+      margin-left: 0;
+    }
+
+    .mobile-pagination {
+      display: flex;
+      justify-content: center;
+      padding-top: 4px;
+    }
+
+    .mobile-pagination :deep(.el-pagination) {
+      flex-wrap: wrap;
+      row-gap: 6px;
+      justify-content: center;
+    }
   }
 </style>

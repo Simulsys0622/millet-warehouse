@@ -92,6 +92,55 @@
           </template>
         </ElTableColumn>
       </ElTable>
+
+      <div class="mobile-category-list">
+        <div
+          v-for="row in flatCategoryTree"
+          :key="row.id"
+          class="mobile-cat-card"
+          :style="{ marginLeft: `${(row.depth - 1) * 14}px` }"
+        >
+          <div class="mobile-cat-head">
+            <div class="mobile-cat-title">
+              <span class="cat-name">{{ row.name }}</span>
+              <span v-if="row.childCount > 0" class="cat-group-tag">分组</span>
+            </div>
+            <span class="mobile-cat-count">{{ row.totalCount }} 款</span>
+          </div>
+          <div v-if="row.childCount > 0" class="mobile-cat-sub">
+            含 {{ row.childCount }} 个子品类
+          </div>
+          <div class="mobile-cat-actions">
+            <ElButton
+              v-if="hasAuth('master-data:add') && row.depth < 3"
+              type="primary"
+              link
+              size="small"
+              @click="openCreate(row)"
+            >
+              添加子品类
+            </ElButton>
+            <ElButton
+              v-if="hasAuth('master-data:edit')"
+              type="primary"
+              link
+              size="small"
+              @click="openEdit(row)"
+            >
+              编辑
+            </ElButton>
+            <ElButton
+              v-if="hasAuth('master-data:delete')"
+              type="danger"
+              link
+              size="small"
+              @click="remove(row)"
+            >
+              删除
+            </ElButton>
+          </div>
+        </div>
+      </div>
     </div>
 
     <ElDialog
@@ -322,6 +371,18 @@
     return store.categories
       .filter((item) => item.parentId == null || !idSet.has(item.parentId))
       .map((item) => build(item, 1))
+  })
+
+  const flatCategoryTree = computed<CategoryTreeNode[]>(() => {
+    const rows: CategoryTreeNode[] = []
+    const walk = (nodes: CategoryTreeNode[]) => {
+      for (const node of nodes) {
+        rows.push(node)
+        if (node.children?.length) walk(node.children)
+      }
+    }
+    walk(categoryTree.value)
+    return rows
   })
 
   const tableRowClassName = ({ row }: { row: CategoryTreeNode }) =>
@@ -689,5 +750,84 @@
 
   .drag-handle:active {
     cursor: grabbing;
+  }
+
+  .mobile-category-list {
+    display: none;
+  }
+
+  @media (width <= 760px) {
+    .category-table {
+      display: none;
+    }
+
+    .mobile-category-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .mobile-cat-card {
+      padding: 10px 12px;
+      background: var(--default-box-color);
+      border: 1px solid var(--art-gray-200);
+      border-radius: 10px;
+    }
+
+    .mobile-cat-head {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mobile-cat-title {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .mobile-cat-title .cat-name {
+      overflow: hidden;
+      font-size: 13px;
+      color: var(--art-gray-800);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .mobile-cat-count {
+      flex: none;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--art-gray-700);
+    }
+
+    .mobile-cat-sub {
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--art-gray-400);
+    }
+
+    .mobile-cat-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 10px;
+      justify-content: flex-end;
+      padding-top: 6px;
+      margin-top: 6px;
+      border-top: 1px solid var(--art-gray-100);
+    }
+
+    .mobile-cat-actions .el-button {
+      height: 24px;
+      padding: 0 2px;
+      margin-left: 0;
+    }
+
+    .mobile-cat-actions .el-button + .el-button {
+      margin-left: 0;
+    }
   }
 </style>

@@ -4,12 +4,13 @@
     v-model="visible"
     :title="text.title"
     width="min(1080px, 96vw)"
+    class="quick-pick-dialog"
     align-center
     append-to-body
     destroy-on-close
     :close-on-click-modal="false"
   >
-    <template v-if="store.merchItems.length">
+    <div v-if="store.merchItems.length" class="quick-pick-content">
       <div class="quick-toolbar">
         <ElInput
           v-model="filters.keyword"
@@ -26,7 +27,8 @@
           class="quick-select"
           clearable
           filterable
-          placeholder="全部角色"
+          :disabled="!filters.ip"
+          :placeholder="filters.ip ? '全部角色' : '请先选择 IP'"
         >
           <ElOption v-for="role in roleOptions" :key="role" :label="role" :value="role" />
         </ElSelect>
@@ -121,7 +123,7 @@
       <ElEmpty v-else description="没有找到匹配的周边" :image-size="72">
         <ElButton v-if="hasActiveFilters" @click="resetFilters">重置筛选</ElButton>
       </ElEmpty>
-    </template>
+    </div>
 
     <ElEmpty
       v-else
@@ -297,7 +299,9 @@
   watch(
     () => filters.ip,
     () => {
-      if (filters.role && !roleOptions.value.includes(filters.role)) filters.role = ''
+      if (!filters.ip || (filters.role && !roleOptions.value.includes(filters.role))) {
+        filters.role = ''
+      }
     }
   )
 
@@ -708,33 +712,145 @@
     width: 200px;
   }
 
+  .quick-pick-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
   @media (width <= 720px) {
-    .quick-toolbar {
+    :global(.quick-pick-dialog) {
+      display: flex;
       flex-direction: column;
-      align-items: stretch;
+      max-height: calc(100dvh - 16px);
+      margin: 8px auto !important;
+      border-radius: 14px;
     }
 
-    .quick-keyword,
-    .quick-select {
+    :global(.quick-pick-dialog .el-dialog__header) {
+      flex: none;
+      padding: 14px 14px 8px;
+    }
+
+    :global(.quick-pick-dialog .el-dialog__body) {
+      display: flex;
+      flex: 1 1 auto;
+      flex-direction: column;
+      min-height: 0;
+      padding: 8px 12px;
+      overflow: hidden;
+    }
+
+    :global(.quick-pick-dialog .el-dialog__footer) {
+      flex: none;
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--art-gray-100);
+    }
+
+    .quick-pick-content {
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    .quick-toolbar {
+      display: grid;
+      flex: none;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .quick-keyword {
+      grid-column: 1 / -1;
       width: 100%;
+      min-width: 0;
+    }
+
+    .quick-select {
+      flex: none;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .quick-toolbar > .el-button {
+      grid-column: 1 / -1;
+      justify-self: start;
+      height: 24px;
+      padding: 0;
+    }
+
+    .quick-summary {
+      flex: none;
+      gap: 4px 8px;
+      margin-bottom: 8px;
+      font-size: 11px;
+    }
+
+    .quick-summary-left,
+    .quick-summary-actions {
+      gap: 4px 8px;
+    }
+
+    .quick-tip {
+      display: none;
     }
 
     .quick-list {
+      flex: 1 1 auto;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      max-height: 44vh;
+      gap: 8px;
+      min-height: 0;
+      max-height: none;
+      padding: 1px 3px 3px 1px;
+    }
+
+    .quick-item {
+      padding: 8px;
+      border-radius: 10px;
+    }
+
+    .quick-cover {
+      border-radius: 8px;
+    }
+
+    .quick-name {
+      margin-top: 6px;
+      font-size: 12px;
+    }
+
+    .quick-info-line,
+    .quick-stock {
+      font-size: 10.5px;
+      line-height: 16px;
     }
 
     .quick-footer {
+      flex-direction: column;
+      gap: 8px;
+      align-items: stretch;
       justify-content: flex-start;
     }
 
+    .quick-picked {
+      min-width: 0;
+      font-size: 11px;
+    }
+
     .quick-actions {
+      gap: 8px;
       justify-content: flex-start;
+      width: 100%;
     }
 
     .quick-note {
       flex: 1 1 100%;
       width: 100%;
+    }
+
+    .quick-actions > .el-button {
+      flex: 1 1 0;
+      min-width: 0;
+      margin-left: 0;
     }
   }
 </style>
