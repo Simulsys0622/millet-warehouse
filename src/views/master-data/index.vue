@@ -10,7 +10,7 @@
       </div>
     </header>
 
-    <div class="art-card p-4 pt-1.5">
+    <div class="art-card master-card p-4 pt-1.5">
       <ElTabs v-model="activeTab">
         <ElTabPane label="品类" name="categories">
           <CategoryManager />
@@ -46,3 +46,25 @@
     }
   })
 </script>
+
+<style scoped>
+  .master-card {
+    --master-tools-sticky-top: 112px;
+  }
+
+  .master-card :deep(.el-tabs__header) {
+    position: sticky;
+    top: 60px;
+    z-index: 35;
+    box-sizing: border-box;
+    height: 52px;
+    padding: 8px 0 0;
+    margin-bottom: 0 !important;
+    background: var(--default-box-color);
+  }
+
+  .master-card :deep(.el-tabs__content) {
+    padding-top: 12px;
+    overflow: visible;
+  }
+</style>

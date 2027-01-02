@@ -3,7 +3,16 @@
 <!-- 扩展功能：分页组件、渲染自定义列、loading、表格全局边框、斑马纹、表格尺寸、表头背景配置 -->
 <!-- 获取 ref：默认暴露了 elTableRef 外部通过 ref.value.elTableRef 可以调用 el-table 方法 -->
 <template>
-  <div class="art-table" :class="{ 'is-empty': isEmpty }" :style="containerHeight">
+  <div
+    ref="artTableRef"
+    class="art-table"
+    :class="{
+      'is-empty': isEmpty,
+      'is-sticky-header': stickyHeader,
+      'is-header-stuck': headerStuck
+    }"
+    :style="containerStyle"
+  >
     <ElTable ref="elTableRef" v-loading="!!loading" v-bind="mergedTableProps">
       <template v-for="col in columns" :key="col.prop || col.type">
         <!-- 渲染全局序号列 -->
@@ -72,18 +81,18 @@
 </template>
 
 <script setup lang="ts">
-  import { ref, computed, nextTick, watchEffect, getCurrentInstance, useAttrs } from 'vue'
+  import { ref, computed, nextTick, watch, watchEffect, getCurrentInstance, useAttrs } from 'vue'
   import type { ElTable, TableProps } from 'element-plus'
   import { storeToRefs } from 'pinia'
   import { ColumnOption } from '@/types'
   import { useTableStore } from '@/store/modules/table'
   import { useCommon } from '@/hooks/core/useCommon'
   import { useTableHeight } from '@/hooks/core/useTableHeight'
-  import { useResizeObserver, useWindowSize } from '@vueuse/core'
+  import { useEventListener, useResizeObserver, useWindowSize } from '@vueuse/core'
 
   defineOptions({ name: 'ArtTable' })
 
-  const { width } = useWindowSize()
+  const { width, height: windowHeight } = useWindowSize()
   const elTableRef = ref<InstanceType<typeof ElTable> | null>(null)
   const paginationRef = ref<HTMLElement>()
   const tableHeaderRef = ref<HTMLElement>()
@@ -134,6 +143,8 @@
     emptyText?: string
     /** 是否开启 ArtTableHeader，解决表格高度自适应问题 */
     showTableHeader?: boolean
+    /** 是否开启滚动时表头吸顶（自动避让上方 .sticky-panel 筛选栏） */
+    stickyHeader?: boolean
   }
 
   const props = withDefaults(defineProps<ArtTableProps>(), {
@@ -145,7 +156,8 @@
     size: undefined,
     emptyHeight: '100%',
     emptyText: '暂无数据',
-    showTableHeader: true
+    showTableHeader: true,
+    stickyHeader: false
   })
   const instance = getCurrentInstance()
   const attrs = useAttrs()
@@ -227,6 +239,72 @@
     tableHeaderHeight,
     paginationSpacing: PAGINATION_SPACING
   })
+
+  // 滚动表头吸顶：自动避让上方吸顶筛选栏
+  const artTableRef = ref<HTMLElement>()
+  const stickyPanelRef = ref<HTMLElement>()
+  const stickyTop = ref(0)
+  const headerStuck = ref(false)
+
+  const updateStuckState = () => {
+    if (!props.stickyHeader || !stickyTop.value) {
+      headerStuck.value = false
+      return
+    }
+    const header = artTableRef.value?.querySelector(
+      '.el-table__header-wrapper'
+    ) as HTMLElement | null
+    if (!header) {
+      headerStuck.value = false
+      return
+    }
+    headerStuck.value = header.getBoundingClientRect().top <= stickyTop.value + 1
+  }
+
+  const updateStickyTop = () => {
+    const panel = stickyPanelRef.value
+    if (!props.stickyHeader || !panel) {
+      stickyTop.value = 0
+      headerStuck.value = false
+      return
+    }
+    const panelTop = Number.parseFloat(getComputedStyle(panel).top) || 0
+    stickyTop.value = Math.max(0, Math.round(panelTop + panel.getBoundingClientRect().height))
+    requestAnimationFrame(updateStuckState)
+  }
+
+  useResizeObserver(stickyPanelRef, () => {
+    requestAnimationFrame(updateStickyTop)
+  })
+
+  useEventListener(typeof window !== 'undefined' ? window : undefined, 'scroll', updateStuckState, {
+    capture: true,
+    passive: true
+  })
+
+  watch([width, windowHeight], () => {
+    requestAnimationFrame(updateStickyTop)
+  })
+
+  watchEffect(() => {
+    const enabled = props.stickyHeader
+    nextTick(() => {
+      if (!enabled) {
+        stickyPanelRef.value = undefined
+        stickyTop.value = 0
+        return
+      }
+      const root = artTableRef.value
+      const scope = root?.closest('.art-page-view, .page-content, .layout-content') || document
+      stickyPanelRef.value = (scope.querySelector('.sticky-panel') as HTMLElement) || undefined
+      updateStickyTop()
+    })
+  })
+
+  const containerStyle = computed(() => ({
+    ...containerHeight.value,
+    ...(props.stickyHeader ? { '--art-table-sticky-top': `${stickyTop.value}px` } : {})
+  }))
 
   // 表格高度逻辑
   const height = computed(() => {

@@ -1,4 +1,4 @@
-<!-- 角色管理：角色列表与权限配置 -->
+﻿<!-- 角色管理：角色列表与权限配置 -->
 <template>
   <div class="roles-page">
     <header class="page-heading">
@@ -697,6 +697,19 @@
     overflow-x: auto;
   }
 
+  @media (width >= 1000px) {
+    .table-scroll {
+      overflow: visible;
+    }
+
+    .role-table thead th {
+      position: sticky;
+      top: 60px;
+      z-index: 20;
+      box-shadow: 0 1px 0 var(--art-gray-200);
+    }
+  }
+
   .role-table {
     width: 100%;
     min-width: 720px;
@@ -1039,7 +1052,7 @@
     display: none;
   }
 
-  @media (width <= 760px) {
+  @media (width <= 800px) {
     .roles-page {
       gap: 12px;
     }

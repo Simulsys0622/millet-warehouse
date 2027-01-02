@@ -1,4 +1,4 @@
-<!-- 用户管理：账号列表、角色分配、密码重置 -->
+﻿<!-- 用户管理：账号列表、角色分配、密码重置 -->
 <template>
   <div class="users-page">
     <header class="page-heading">
@@ -11,21 +11,28 @@
       <ElButton type="primary" :icon="Plus" @click="openCreate">新增账号</ElButton>
     </header>
 
-    <div class="art-card filter-card">
-      <div class="filter-main">
-        <ElInput
-          v-model="filters.keyword"
-          class="keyword-input"
-          clearable
-          placeholder="搜索账号或显示名称"
-          :prefix-icon="Search"
-        />
-        <ElSelect v-model="filters.role" class="filter-select" clearable placeholder="全部角色">
-          <ElOption v-for="role in roles" :key="role.code" :label="role.name" :value="role.code" />
-        </ElSelect>
-        <ElButton @click="resetFilters">重置筛选</ElButton>
+    <div class="art-card sticky-panel">
+      <div class="filter-card">
+        <div class="filter-main">
+          <ElInput
+            v-model="filters.keyword"
+            class="keyword-input"
+            clearable
+            placeholder="搜索账号或显示名称"
+            :prefix-icon="Search"
+          />
+          <ElSelect v-model="filters.role" class="filter-select" clearable placeholder="全部角色">
+            <ElOption
+              v-for="role in roles"
+              :key="role.code"
+              :label="role.name"
+              :value="role.code"
+            />
+          </ElSelect>
+          <ElButton @click="resetFilters">重置筛选</ElButton>
+        </div>
+        <span class="filter-tip">当前账号不能修改自己的角色或删除自己</span>
       </div>
-      <span class="filter-tip">当前账号不能修改自己的角色或删除自己</span>
     </div>
 
     <div class="art-card table-card">
@@ -465,6 +472,15 @@
     color: var(--art-gray-500);
   }
 
+  .sticky-panel {
+    position: sticky;
+    top: 60px;
+    z-index: 40;
+    background: var(--default-box-color);
+    border-radius: var(--custom-radius) !important;
+    box-shadow: 0 6px 20px rgb(15 23 42 / 8%) !important;
+  }
+
   .filter-card {
     display: flex;
     flex-wrap: wrap;
@@ -540,6 +556,19 @@
 
   .table-scroll {
     overflow-x: auto;
+  }
+
+  @media (width >= 1000px) {
+    .table-scroll {
+      overflow: visible;
+    }
+
+    .user-table thead th {
+      position: sticky;
+      top: 126px;
+      z-index: 20;
+      box-shadow: 0 1px 0 var(--art-gray-200);
+    }
   }
 
   .user-table {
@@ -757,7 +786,7 @@
     display: none;
   }
 
-  @media (width <= 760px) {
+  @media (width <= 800px) {
     .users-page {
       gap: 12px;
     }

@@ -1,4 +1,4 @@
-<!-- 资料管理：品类字典（最多三级：一级分组 → 二级品类 → 三级款型） -->
+﻿<!-- 资料管理：品类字典（最多三级：一级分组 → 二级品类 → 三级款型） -->
 <template>
   <div class="flex flex-col">
     <div class="flex shrink-0 flex-wrap items-start justify-between gap-3">
@@ -25,17 +25,31 @@
       </div>
     </div>
 
+    <div class="category-tools">
+      <ElInput
+        v-model="keyword"
+        class="category-search"
+        clearable
+        placeholder="搜索品类名称"
+        :prefix-icon="Search"
+      />
+      <ElButton :icon="allExpanded ? Fold : Expand" @click="toggleExpandAll">
+        {{ allExpanded ? '全部收起' : '全部展开' }}
+      </ElButton>
+      <span class="category-tool-count">共 {{ flatCategoryTree.length }} 个品类</span>
+    </div>
+
     <div class="mt-3">
       <ElTable
         ref="tableRef"
         v-loading="store.loading"
-        :data="categoryTree"
+        :data="filteredCategoryTree"
         row-key="id"
         :tree-props="{ children: 'children' }"
         :row-class-name="tableRowClassName"
         default-expand-all
         class="category-table w-full"
-        empty-text="暂无品类"
+        :empty-text="keyword.trim() ? '没有找到匹配的品类' : '暂无品类'"
         @row-click="handleRowClick"
       >
         <ElTableColumn label="品类名称" min-width="260">
@@ -148,6 +162,7 @@
       :title="editingId == null ? '新增品类' : '编辑品类'"
       width="min(440px, 94vw)"
       destroy-on-close
+      :close-on-click-modal="false"
     >
       <ElForm ref="formRef" :model="form" :rules="rules" label-position="top">
         <ElFormItem label="品类名称" prop="name">
@@ -189,6 +204,7 @@
       body-class="dialog-body-no-top"
       destroy-on-close
       append-to-body
+      :close-on-click-modal="false"
     >
       <div class="reorder-tip">
         <span class="reorder-tip-dot"></span>
@@ -242,7 +258,7 @@
 </template>
 
 <script setup lang="ts">
-  import { Plus, Sort } from '@element-plus/icons-vue'
+  import { Expand, Fold, Plus, Search, Sort } from '@element-plus/icons-vue'
   import {
     ElMessage,
     ElMessageBox,
@@ -285,6 +301,8 @@
   const form = reactive<CategoryForm>({ name: '', parentId: null, sortOrder: 0 })
 
   const MAX_CATEGORY_DEPTH = 3
+  const keyword = ref('')
+  const allExpanded = ref(true)
 
   const categoryDepth = (id: number) => {
     const byId = new Map(store.categories.map((item) => [item.id, item]))
@@ -373,6 +391,24 @@
       .map((item) => build(item, 1))
   })
 
+  const filteredCategoryTree = computed<CategoryTreeNode[]>(() => {
+    const kw = keyword.value.trim().toLowerCase()
+    if (!kw) return categoryTree.value
+    const filterNodes = (nodes: CategoryTreeNode[]): CategoryTreeNode[] => {
+      const result: CategoryTreeNode[] = []
+      for (const node of nodes) {
+        if (node.name.toLowerCase().includes(kw)) {
+          result.push(node)
+          continue
+        }
+        const children = node.children?.length ? filterNodes(node.children) : []
+        if (children.length) result.push({ ...node, children })
+      }
+      return result
+    }
+    return filterNodes(categoryTree.value)
+  })
+
   const flatCategoryTree = computed<CategoryTreeNode[]>(() => {
     const rows: CategoryTreeNode[] = []
     const walk = (nodes: CategoryTreeNode[]) => {
@@ -381,8 +417,23 @@
         if (node.children?.length) walk(node.children)
       }
     }
-    walk(categoryTree.value)
+    walk(filteredCategoryTree.value)
     return rows
+  })
+
+  const expandAllRows = (expanded: boolean) => {
+    const parents = flatCategoryTree.value.filter((node) => node.children?.length)
+    parents.forEach((node) => tableRef.value?.toggleRowExpansion(node, expanded))
+  }
+
+  const toggleExpandAll = () => {
+    allExpanded.value = !allExpanded.value
+    nextTick(() => expandAllRows(allExpanded.value))
+  }
+
+  watch(keyword, () => {
+    if (keyword.value.trim()) allExpanded.value = true
+    nextTick(() => expandAllRows(allExpanded.value))
   })
 
   const tableRowClassName = ({ row }: { row: CategoryTreeNode }) =>
@@ -593,6 +644,29 @@
 </script>
 
 <style scoped>
+  .category-tools {
+    position: sticky;
+    top: var(--master-tools-sticky-top, 112px);
+    z-index: 34;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 0;
+    margin-top: 0;
+    background: var(--default-box-color);
+  }
+
+  .category-search {
+    width: 240px;
+  }
+
+  .category-tool-count {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--art-gray-400);
+  }
+
   .category-table :deep(.el-table__expand-icon) {
     margin-right: 4px;
     vertical-align: middle;
@@ -756,7 +830,20 @@
     display: none;
   }
 
-  @media (width <= 760px) {
+  @media (width <= 800px) {
+    .category-tools {
+      align-items: stretch;
+    }
+
+    .category-search {
+      flex: 1 1 100%;
+      width: 100%;
+    }
+
+    .category-tool-count {
+      margin-left: 0;
+    }
+
     .category-table {
       display: none;
     }

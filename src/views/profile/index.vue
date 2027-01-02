@@ -1,4 +1,4 @@
-<!-- 个人中心：头像修改与账号资料 -->
+﻿<!-- 个人中心：头像修改与账号资料 -->
 <template>
   <div class="profile-page">
     <header class="page-heading">
@@ -373,7 +373,7 @@
     min-width: 120px;
   }
 
-  @media (width <= 760px) {
+  @media (width <= 800px) {
     .profile-page {
       gap: 12px;
     }

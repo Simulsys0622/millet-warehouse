@@ -42,6 +42,9 @@ export class StorageConfig {
   /** 上次登录用户ID键名（用于判断是否为同一用户登录） */
   static readonly LAST_USER_ID_KEY = 'sys-last-user-id'
 
+  /** 登录页记住的账号 */
+  static readonly REMEMBER_USERNAME_KEY = 'sys-remember-username'
+
   /** 响应式布局切换时暂存桌面端菜单类型 */
   static readonly RESPONSIVE_MENU_TYPE_KEY = 'sys-responsive-menu-type'
 

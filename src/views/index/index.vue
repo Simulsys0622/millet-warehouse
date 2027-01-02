@@ -17,10 +17,14 @@
     <div id="app-global">
       <ArtGlobalComponent />
     </div>
+
+    <ArtBackTop />
   </div>
 </template>
 
 <script setup lang="ts">
+  import ArtBackTop from '@/components/core/others/art-back-top/index.vue'
+
   defineOptions({ name: 'AppLayout' })
 </script>
 

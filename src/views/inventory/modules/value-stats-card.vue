@@ -1,4 +1,4 @@
-<!-- 库存货值分布：IP / 品类 / 主题 / 角色四维环形图 -->
+﻿<!-- 库存货值分布：IP / 品类 / 主题 / 角色四维环形图 -->
 <template>
   <section class="art-card value-stats-card">
     <div class="value-stats-head">
@@ -143,7 +143,7 @@
     }
   }
 
-  @media (width <= 760px) {
+  @media (width <= 800px) {
     .value-stats-card {
       padding: 14px 12px;
     }

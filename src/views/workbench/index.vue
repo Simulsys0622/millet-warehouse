@@ -1,4 +1,4 @@
-<!-- 工作台：库存概览 + 收入统计 + 最近新增 / 最近售出 -->
+﻿<!-- 工作台：库存概览 + 收入统计 + 最近新增 / 最近售出 -->
 <template>
   <div v-loading="loading" class="workbench-page">
     <header class="page-heading">
@@ -7,6 +7,11 @@
         <p class="page-subtitle">全店可出售库存、我的库存与售出收入一目了然</p>
       </div>
       <div class="heading-actions">
+        <ArtRefreshMeta
+          :updated-at="lastUpdatedAt"
+          :loading="refreshing"
+          @refresh="manualRefresh"
+        />
         <ElButton v-if="hasAuth('merch:add')" :icon="Plus" @click="goAddMerch">新增周边</ElButton>
         <ElButton v-if="canSell" type="primary" :icon="Money" @click="openSaleDialog">
           记录售出
@@ -283,6 +288,8 @@
   import InventoryDialog from '../inventory/modules/inventory-dialog.vue'
   import RecentMerchShowcase from '../inventory/modules/recent-merch-showcase.vue'
   import SaleDialog from '../sales/modules/sale-dialog.vue'
+  import ArtRefreshMeta from '@/components/core/others/art-refresh-meta/index.vue'
+  import { useAutoRefresh } from '@/hooks/core/useAutoRefresh'
 
   defineOptions({ name: 'Workbench' })
 
@@ -391,6 +398,8 @@
     }
   }
 
+  const { refreshing, lastUpdatedAt, manualRefresh, markUpdated } = useAutoRefresh(refreshAll)
+
   const handleImageError = (event: Event) => {
     ;(event.target as HTMLImageElement).style.display = 'none'
   }
@@ -433,8 +442,9 @@
     await refreshAll()
   }
 
-  onMounted(() => {
-    void refreshAll()
+  onMounted(async () => {
+    await refreshAll()
+    markUpdated()
   })
 </script>
 
@@ -471,6 +481,12 @@
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
+    align-items: center;
+  }
+
+  .heading-actions > .el-button.el-button {
+    margin-left: 0;
+    border-radius: 10px;
   }
 
   .summary-grid {
@@ -915,7 +931,7 @@
     }
   }
 
-  @media (width <= 760px) {
+  @media (width <= 800px) {
     .workbench-page {
       gap: 12px;
     }
@@ -937,7 +953,7 @@
       width: 100%;
     }
 
-    .heading-actions .el-button {
+    .heading-actions > .el-button {
       flex: 1;
       height: 38px;
       margin-left: 0;

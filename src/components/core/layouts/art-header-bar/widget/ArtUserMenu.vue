@@ -1,4 +1,4 @@
-<!-- 用户菜单 -->
+﻿<!-- 用户菜单 -->
 <template>
   <ElPopover
     ref="userMenuPopover"
@@ -71,7 +71,7 @@
   const { t } = useI18n()
   const router = useRouter()
   const userStore = useUserStore()
-  const isMobile = useMediaQuery('(max-width: 760px)')
+  const isMobile = useMediaQuery('(max-width: 800px)')
 
   const { getUserInfo: userInfo } = storeToRefs(userStore)
   const userMenuPopover = ref()

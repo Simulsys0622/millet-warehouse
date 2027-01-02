@@ -1,4 +1,4 @@
-<!-- 操作日志：记录库存、销售、资料与账号权限操作 -->
+﻿<!-- 操作日志：记录库存、销售、资料与账号权限操作 -->
 <template>
   <div class="logs-page">
     <header class="page-heading">
@@ -11,45 +11,37 @@
       <ElButton :icon="Refresh" :loading="loading" @click="loadLogs">刷新</ElButton>
     </header>
 
-    <div class="art-card filter-card">
-      <div class="filter-main">
-        <ElInput
-          v-model="filters.keyword"
-          class="keyword-input"
-          clearable
-          placeholder="搜索操作内容、对象或操作人"
-          :prefix-icon="Search"
-          @keyup.enter="applyFilters"
-          @clear="applyFilters"
-        />
-        <ElSelect
-          v-model="filters.module"
-          class="filter-select"
-          clearable
-          placeholder="全部模块"
-          @change="applyFilters"
-        >
-          <ElOption
-            v-for="item in moduleOptions"
-            :key="item.value"
-            :label="item.label"
-            :value="item.value"
+    <div class="art-card sticky-panel">
+      <div class="filter-card">
+        <div class="filter-main">
+          <ElInput
+            v-model="filters.keyword"
+            class="keyword-input"
+            clearable
+            placeholder="搜索操作内容、对象或操作人"
+            :prefix-icon="Search"
           />
-        </ElSelect>
-        <div class="date-range">
-          <ElDatePicker
-            v-model="filters.dateRange"
-            type="daterange"
-            value-format="YYYY-MM-DD"
-            range-separator="至"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            unlink-panels
-            @change="applyFilters"
-          />
+          <ElSelect v-model="filters.module" class="filter-select" clearable placeholder="全部模块">
+            <ElOption
+              v-for="item in moduleOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </ElSelect>
+          <div class="date-range">
+            <ElDatePicker
+              v-model="filters.dateRange"
+              type="daterange"
+              value-format="YYYY-MM-DD"
+              range-separator="至"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              unlink-panels
+            />
+          </div>
+          <ElButton @click="resetFilters">重置筛选</ElButton>
         </div>
-        <ElButton type="primary" :icon="Search" @click="applyFilters">查询</ElButton>
-        <ElButton @click="resetFilters">重置筛选</ElButton>
       </div>
     </div>
 
@@ -151,8 +143,6 @@
             :page-sizes="[10, 20, 50, 100]"
             layout="total, sizes, prev, pager, next, jumper"
             background
-            @current-change="handlePageChange"
-            @size-change="handleSizeChange"
           />
         </div>
       </template>
@@ -307,6 +297,10 @@
   )
 
   const loadLogs = async () => {
+    if (filterTimer) {
+      clearTimeout(filterTimer)
+      filterTimer = undefined
+    }
     loading.value = true
     try {
       const result = await fetchOperationLogs({
@@ -330,25 +324,36 @@
     }
   }
 
-  const applyFilters = () => {
-    currentPage.value = 1
-    void loadLogs()
+  let filterTimer: ReturnType<typeof setTimeout> | undefined
+  const scheduleLoad = (delay = 0) => {
+    if (filterTimer) clearTimeout(filterTimer)
+    filterTimer = setTimeout(() => {
+      filterTimer = undefined
+      void loadLogs()
+    }, delay)
   }
+
+  watch(
+    filters,
+    () => {
+      if (currentPage.value !== 1) currentPage.value = 1
+      scheduleLoad(300)
+    },
+    { deep: true }
+  )
+
+  watch([currentPage, pageSize], () => {
+    scheduleLoad()
+  })
+
+  onBeforeUnmount(() => {
+    if (filterTimer) clearTimeout(filterTimer)
+  })
 
   const resetFilters = () => {
     filters.keyword = ''
     filters.module = ''
     filters.dateRange = null
-    applyFilters()
-  }
-
-  const handlePageChange = () => {
-    void loadLogs()
-  }
-
-  const handleSizeChange = () => {
-    currentPage.value = 1
-    void loadLogs()
   }
 
   /* --------------------------------- 详情展示 -------------------------------- */
@@ -470,6 +475,15 @@
     color: var(--art-gray-500);
   }
 
+  .sticky-panel {
+    position: sticky;
+    top: 60px;
+    z-index: 40;
+    background: var(--default-box-color);
+    border-radius: var(--custom-radius) !important;
+    box-shadow: 0 6px 20px rgb(15 23 42 / 8%) !important;
+  }
+
   .filter-card {
     display: flex;
     flex-wrap: wrap;
@@ -562,6 +576,19 @@
 
   .table-scroll {
     overflow-x: auto;
+  }
+
+  @media (width >= 1140px) {
+    .table-scroll {
+      overflow: visible;
+    }
+
+    .log-table thead th {
+      position: sticky;
+      top: 126px;
+      z-index: 20;
+      box-shadow: 0 1px 0 var(--art-gray-200);
+    }
   }
 
   .log-table {
@@ -856,7 +883,7 @@
     display: none;
   }
 
-  @media (width <= 760px) {
+  @media (width <= 800px) {
     .logs-page {
       gap: 12px;
     }

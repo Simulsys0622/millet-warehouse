@@ -1,4 +1,4 @@
-<!-- 资料管理：主题字典 -->
+﻿<!-- 资料管理：主题字典 -->
 <template>
   <div class="flex flex-col">
     <div class="flex shrink-0 flex-wrap items-start justify-between gap-3">
@@ -19,6 +19,20 @@
       </div>
     </div>
 
+    <div class="theme-tools">
+      <ElInput
+        v-model="keyword"
+        class="theme-search"
+        clearable
+        placeholder="搜索主题名称"
+        :prefix-icon="Search"
+      />
+      <ElSelect v-model="ipFilter" class="theme-ip-filter" clearable placeholder="全部 IP">
+        <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.id" />
+      </ElSelect>
+      <span class="theme-tool-count">共 {{ filteredThemes.length }} 个主题</span>
+    </div>
+
     <div class="mt-3">
       <div class="theme-table-wrap">
         <ArtTable
@@ -30,8 +44,8 @@
           :pagination-options="{ align: 'right' }"
           :border="false"
           :stripe="false"
-          :pagination="{ current: currentPage, size: pageSize, total: store.themes.length }"
-          empty-text="暂无主题"
+          :pagination="{ current: currentPage, size: pageSize, total: filteredThemes.length }"
+          :empty-text="keyword.trim() || ipFilter != null ? '没有找到匹配的主题' : '暂无主题'"
           @pagination:current-change="currentPage = $event"
           @pagination:size-change="pageSize = $event"
         >
@@ -95,11 +109,11 @@
             >
           </div>
         </article>
-        <div v-if="store.themes.length > pageSize" class="mobile-pagination">
+        <div v-if="filteredThemes.length > pageSize" class="mobile-pagination">
           <ElPagination
             v-model:current-page="currentPage"
             :page-size="pageSize"
-            :total="store.themes.length"
+            :total="filteredThemes.length"
             :pager-count="5"
             layout="prev, pager, next"
             small
@@ -114,6 +128,7 @@
       :title="editingId == null ? '新增主题' : '编辑主题'"
       width="min(480px, 94vw)"
       destroy-on-close
+      :close-on-click-modal="false"
     >
       <ElForm ref="formRef" :model="form" :rules="rules" label-position="top">
         <ElFormItem label="主题名称" prop="name">
@@ -138,6 +153,7 @@
       body-class="dialog-body-no-top"
       destroy-on-close
       append-to-body
+      :close-on-click-modal="false"
     >
       <div class="reorder-list">
         <VueDraggable
@@ -187,7 +203,7 @@
 </template>
 
 <script setup lang="ts">
-  import { Plus, Sort } from '@element-plus/icons-vue'
+  import { Plus, Search, Sort } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from 'element-plus'
   import { VueDraggable } from 'vue-draggable-plus'
   import {
@@ -213,19 +229,33 @@
   const reorderList = ref<InventoryTheme[]>([])
   const currentPage = ref(1)
   const pageSize = ref(10)
+  const keyword = ref('')
+  const ipFilter = ref<number | undefined>()
   const form = reactive<ThemeForm>({ ipId: null, name: '', sortOrder: 0 })
+
+  const filteredThemes = computed(() => {
+    const kw = keyword.value.trim().toLowerCase()
+    return store.themes.filter((theme) => {
+      if (ipFilter.value != null && theme.ipId !== ipFilter.value) return false
+      if (!kw) return true
+      return theme.name.toLowerCase().includes(kw)
+    })
+  })
 
   const pagedThemes = computed(() => {
     const start = (currentPage.value - 1) * pageSize.value
-    return store.themes.slice(start, start + pageSize.value)
+    return filteredThemes.value.slice(start, start + pageSize.value)
+  })
+  watch([keyword, ipFilter], () => {
+    currentPage.value = 1
   })
   watch(pageSize, () => {
     currentPage.value = 1
   })
   watch(
-    () => store.themes.length,
+    () => filteredThemes.value.length,
     () => {
-      const maxPage = Math.max(1, Math.ceil(store.themes.length / pageSize.value))
+      const maxPage = Math.max(1, Math.ceil(filteredThemes.value.length / pageSize.value))
       if (currentPage.value > maxPage) currentPage.value = maxPage
     }
   )
@@ -338,6 +368,33 @@
 </script>
 
 <style scoped>
+  .theme-tools {
+    position: sticky;
+    top: var(--master-tools-sticky-top, 112px);
+    z-index: 34;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    padding: 8px 0;
+    margin-top: 0;
+    background: var(--default-box-color);
+  }
+
+  .theme-search {
+    width: 240px;
+  }
+
+  .theme-ip-filter {
+    width: 160px;
+  }
+
+  .theme-tool-count {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--art-gray-400);
+  }
+
   .reorder-list {
     max-height: 460px;
     padding: 0 4px;
@@ -429,7 +486,25 @@
     display: none;
   }
 
-  @media (width <= 760px) {
+  @media (width <= 800px) {
+    .theme-tools {
+      align-items: stretch;
+    }
+
+    .theme-search {
+      flex: 1 1 100%;
+      width: 100%;
+    }
+
+    .theme-ip-filter {
+      flex: 1 1 100%;
+      width: 100%;
+    }
+
+    .theme-tool-count {
+      margin-left: 0;
+    }
+
     .theme-table-wrap {
       display: none;
     }

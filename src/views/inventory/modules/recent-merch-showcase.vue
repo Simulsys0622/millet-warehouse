@@ -1,4 +1,4 @@
-<!-- 首页最近新增商品展示：按新增时间倒序展示最新周边档案 -->
+﻿<!-- 首页最近新增商品展示：按新增时间倒序展示最新周边档案 -->
 <template>
   <section v-loading="loading ?? false" class="art-card showcase-card">
     <div class="showcase-head">
@@ -549,7 +549,7 @@
     }
   }
 
-  @media (width <= 760px) {
+  @media (width <= 800px) {
     .showcase-card {
       padding: 14px 12px;
     }

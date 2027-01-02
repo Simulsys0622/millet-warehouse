@@ -2,6 +2,25 @@
   position: relative;
   height: 100%;
 
+  // 滚动时表头吸顶，自动避让上方吸顶筛选栏
+  &.is-sticky-header {
+    :deep(.el-table) {
+      overflow: visible;
+    }
+
+    :deep(.el-table__header-wrapper) {
+      position: sticky;
+      top: var(--art-table-sticky-top, 60px);
+      z-index: 30;
+      background: var(--default-box-color);
+      transition: box-shadow 0.16s ease;
+    }
+
+    &.is-header-stuck :deep(.el-table__header-wrapper) {
+      box-shadow: 0 6px 12px -10px rgb(15 23 42 / 25%);
+    }
+  }
+
   // 空状态使用带插图的 ElEmpty，默认 60px 高度会把插图和文字裁掉
   :deep(.el-table__empty-block) {
     height: auto !important;

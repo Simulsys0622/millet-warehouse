@@ -1,4 +1,4 @@
-<!-- 销售记录：记录售出、收入汇总与撤销恢复库存 -->
+﻿<!-- 销售记录：记录售出、收入汇总与撤销恢复库存 -->
 <template>
   <div class="sales-page">
     <header class="page-heading">
@@ -8,9 +8,16 @@
           >全店共享销售记录 · 每笔售出自动扣减可出售库存并计入收入，撤销后自动恢复库存</p
         >
       </div>
-      <ElButton v-if="hasAuth('sales:edit')" type="primary" :icon="Plus" @click="openSaleDialog">
-        记录售出
-      </ElButton>
+      <div class="heading-actions">
+        <ArtRefreshMeta
+          :updated-at="lastUpdatedAt"
+          :loading="refreshing"
+          @refresh="manualRefresh"
+        />
+        <ElButton v-if="hasAuth('sales:edit')" type="primary" :icon="Plus" @click="openSaleDialog">
+          记录售出
+        </ElButton>
+      </div>
     </header>
 
     <section class="summary-grid">
@@ -89,35 +96,42 @@
       </div>
     </section>
 
-    <div class="art-card filter-card">
-      <div class="filter-main">
-        <ElInput
-          v-model="filters.keyword"
-          class="keyword-input"
-          clearable
-          placeholder="搜索商品名称 / SKU / 角色 / 品类 / 主题"
-          :prefix-icon="Search"
-        />
-        <ElSelect v-model="filters.channel" class="filter-select" clearable placeholder="全部渠道">
-          <ElOption
-            v-for="channel in channelOptions"
-            :key="channel"
-            :label="channel"
-            :value="channel"
+    <div class="art-card sticky-panel">
+      <div class="filter-card">
+        <div class="filter-main">
+          <ElInput
+            v-model="filters.keyword"
+            class="keyword-input"
+            clearable
+            placeholder="搜索商品名称 / SKU / 角色 / 品类 / 主题"
+            :prefix-icon="Search"
           />
-        </ElSelect>
-        <ElDatePicker
-          v-model="dateRange"
-          class="date-range"
-          type="daterange"
-          value-format="YYYY-MM-DD"
-          range-separator="至"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-        />
-        <ElButton @click="resetFilters">重置筛选</ElButton>
+          <ElSelect
+            v-model="filters.channel"
+            class="filter-select"
+            clearable
+            placeholder="全部渠道"
+          >
+            <ElOption
+              v-for="channel in channelOptions"
+              :key="channel"
+              :label="channel"
+              :value="channel"
+            />
+          </ElSelect>
+          <ElDatePicker
+            v-model="dateRange"
+            class="date-range"
+            type="daterange"
+            value-format="YYYY-MM-DD"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+          />
+          <ElButton @click="resetFilters">重置筛选</ElButton>
+        </div>
+        <span class="filter-tip">收入按成交价 × 数量统计，售出时间默认当前时间</span>
       </div>
-      <span class="filter-tip">收入按成交价 × 数量统计，售出时间默认当前时间</span>
     </div>
 
     <div class="art-card table-card">
@@ -223,6 +237,7 @@
         class="sales-table"
         :loading="loading"
         :show-table-header="false"
+        sticky-header
         :pagination-options="{ align: 'right' }"
         :border="false"
         :stripe="false"
@@ -365,12 +380,14 @@
   import { formatDateTime, formatMoney } from '@/utils/inventory'
   import { fetchSalesPage, fetchSalesStats, deleteSale } from '@/api/sales'
   import SaleDialog from './modules/sale-dialog.vue'
+  import ArtRefreshMeta from '@/components/core/others/art-refresh-meta/index.vue'
+  import { useAutoRefresh } from '@/hooks/core/useAutoRefresh'
 
   defineOptions({ name: 'Sales' })
 
   const store = useInventoryStore()
   const { hasAuth } = useAuth()
-  const isMobile = useMediaQuery('(max-width: 760px)')
+  const isMobile = useMediaQuery('(max-width: 800px)')
 
   const stats = ref<SalesStats | null>(null)
   const items = ref<SaleRecord[]>([])
@@ -441,6 +458,12 @@
       loading.value = false
     }
   }
+
+  const refreshSalesPage = async () => {
+    await Promise.all([loadStats(), loadSales(), store.fetchMerchItems()])
+  }
+
+  const { refreshing, lastUpdatedAt, manualRefresh, markUpdated } = useAutoRefresh(refreshSalesPage)
 
   let filterTimer: ReturnType<typeof setTimeout> | undefined
   const scheduleLoad = (delay = 0) => {
@@ -523,6 +546,7 @@
   onMounted(async () => {
     try {
       await Promise.all([loadStats(), loadSales(), store.fetchMerchItems()])
+      markUpdated()
     } catch (error) {
       handleLoadError(error)
     }
@@ -556,6 +580,18 @@
     margin: 6px 0 0;
     font-size: 13px;
     color: var(--art-gray-500);
+  }
+
+  .heading-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .heading-actions > .el-button.el-button {
+    margin-left: 0;
+    border-radius: 10px;
   }
 
   .summary-grid {
@@ -640,6 +676,15 @@
     color: var(--art-gray-400);
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .sticky-panel {
+    position: sticky;
+    top: 60px;
+    z-index: 40;
+    background: var(--default-box-color);
+    border-radius: var(--custom-radius) !important;
+    box-shadow: 0 6px 20px rgb(15 23 42 / 8%) !important;
   }
 
   .filter-card {
@@ -930,7 +975,7 @@
     }
   }
 
-  @media (width <= 760px) {
+  @media (width <= 800px) {
     .sales-page {
       gap: 12px;
     }
@@ -948,11 +993,12 @@
     }
 
     .heading-actions {
+      gap: 8px;
       width: 100%;
     }
 
-    .page-heading > .el-button {
-      width: 100%;
+    .heading-actions > .el-button {
+      flex: 1;
       height: 38px;
       margin-left: 0;
       border-radius: 10px;
@@ -988,6 +1034,11 @@
     .summary-foot {
       margin-top: 4px;
       font-size: 11px;
+    }
+
+    .sticky-panel {
+      border-radius: var(--custom-radius) !important;
+      box-shadow: 0 6px 20px rgb(15 23 42 / 8%) !important;
     }
 
     .filter-card {

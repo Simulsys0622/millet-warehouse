@@ -1,4 +1,4 @@
-<!-- 单个货值环形图面板：左侧环图 + 右侧可滚动全部明细 -->
+﻿<!-- 单个货值环形图面板：左侧环图 + 右侧可滚动全部明细 -->
 <template>
   <div class="value-panel">
     <div class="value-panel-head">
@@ -330,7 +330,7 @@
     }
   }
 
-  @media (width <= 760px) {
+  @media (width <= 800px) {
     .value-panel {
       padding: 10px 12px;
       border-radius: 12px;

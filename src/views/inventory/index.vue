@@ -1,4 +1,4 @@
-<!-- 库存管理：二次元周边库存台账（第一版：查询 / 新增 / 编辑 / 删除） -->
+﻿<!-- 库存管理：二次元周边库存台账（第一版：查询 / 新增 / 编辑 / 删除） -->
 <template>
   <div class="inventory-page">
     <header class="page-heading">
@@ -7,6 +7,11 @@
         <p class="page-subtitle">全店共享的可出售库存 · 所有账号看到并操作同一份库存数据</p>
       </div>
       <div class="heading-actions">
+        <ArtRefreshMeta
+          :updated-at="lastUpdatedAt"
+          :loading="refreshing"
+          @refresh="manualRefresh"
+        />
         <ElButton v-if="hasAuth('merch:add')" :icon="Plus" @click="goAddMerch">新增周边</ElButton>
         <ElButton
           v-if="hasAuth('inventory:edit')"
@@ -77,66 +82,103 @@
       subtitle="按当前可出售库存货值汇总，方便查看各品类压货情况"
     />
 
-    <!-- 搜索筛选 -->
-    <div class="art-card filter-card">
-      <div class="filter-main">
-        <ElInput
-          v-model="filters.keyword"
-          class="keyword-input"
-          clearable
-          placeholder="搜索商品名称"
-          :prefix-icon="Search"
-        />
-        <ElSelect v-model="filters.ip" class="filter-select" clearable placeholder="全部 IP">
-          <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.name" />
-        </ElSelect>
-        <ElSelect
-          v-model="filters.role"
-          class="filter-select"
-          clearable
-          filterable
-          :disabled="!filters.ip"
-          :placeholder="filters.ip ? '全部角色' : '请先选择 IP'"
-        >
-          <ElOption v-for="role in roleOptions" :key="role" :label="role" :value="role" />
-        </ElSelect>
-        <ElCascader
-          v-model="filters.category"
-          class="filter-select"
-          :options="categoryOptions"
-          :props="{
-            emitPath: false,
-            expandTrigger: 'hover',
-            checkStrictly: true,
-            checkOnClickNode: true,
-            showPrefix: false
-          }"
-          clearable
-          filterable
-          placeholder="全部品类"
-        />
-        <ElSelect
-          v-model="filters.theme"
-          class="filter-select"
-          clearable
-          filterable
-          placeholder="全部主题"
-        >
-          <ElOption
-            v-for="item in store.themes"
-            :key="item.id"
-            :label="item.name"
-            :value="item.name"
+    <!-- 搜索筛选与批量操作 -->
+    <div class="art-card sticky-panel">
+      <div
+        class="filter-card"
+        :class="{ 'is-mobile-expanded': filtersExpanded, 'has-batch': selectedRows.length > 0 }"
+      >
+        <div class="mobile-filter-bar">
+          <button
+            type="button"
+            class="mobile-filter-toggle"
+            :class="{ 'is-open': filtersExpanded }"
+            :aria-expanded="filtersExpanded"
+            @click="filtersExpanded = !filtersExpanded"
+          >
+            <ElIcon><Filter /></ElIcon>
+            <span>筛选</span>
+            <span v-if="activeFilterCount" class="mobile-filter-count">{{
+              activeFilterCount
+            }}</span>
+            <ElIcon class="mobile-filter-arrow"><ArrowDown /></ElIcon>
+          </button>
+          <span class="mobile-filter-summary">{{
+            activeFilterCount ? `已设置 ${activeFilterCount} 个筛选条件` : '未设置筛选条件'
+          }}</span>
+          <ElButton v-if="activeFilterCount" link type="primary" size="small" @click="resetFilters"
+            >重置</ElButton
+          >
+        </div>
+        <div class="filter-main">
+          <ElInput
+            v-model="filters.keyword"
+            class="keyword-input"
+            clearable
+            placeholder="搜索名称 / SKU / 角色 / 主题"
+            :prefix-icon="Search"
           />
-        </ElSelect>
-        <ElSelect v-model="filters.level" class="filter-select" clearable placeholder="库存状态">
-          <ElOption label="库存正常" value="ok" />
-          <ElOption label="已售罄" value="out" />
-          <ElOption label="已停售" value="off" />
-        </ElSelect>
-        <ElButton @click="resetFilters">重置筛选</ElButton>
+          <ElSelect v-model="filters.ip" class="filter-select" clearable placeholder="全部 IP">
+            <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.name" />
+          </ElSelect>
+          <ElSelect
+            v-model="filters.role"
+            class="filter-select"
+            clearable
+            filterable
+            :disabled="!filters.ip"
+            :placeholder="filters.ip ? '全部角色' : '请先选择 IP'"
+          >
+            <ElOption v-for="role in roleOptions" :key="role" :label="role" :value="role" />
+          </ElSelect>
+          <ElCascader
+            v-model="filters.category"
+            class="filter-select"
+            :options="categoryOptions"
+            :props="{
+              emitPath: false,
+              expandTrigger: 'hover',
+              checkStrictly: true,
+              checkOnClickNode: true,
+              showPrefix: false
+            }"
+            clearable
+            filterable
+            placeholder="全部品类"
+          />
+          <ElSelect
+            v-model="filters.theme"
+            class="filter-select"
+            clearable
+            filterable
+            placeholder="全部主题"
+          >
+            <ElOption
+              v-for="item in store.themes"
+              :key="item.id"
+              :label="item.name"
+              :value="item.name"
+            />
+          </ElSelect>
+          <ElSelect v-model="filters.level" class="filter-select" clearable placeholder="库存状态">
+            <ElOption label="库存正常" value="ok" />
+            <ElOption label="已售罄" value="out" />
+            <ElOption label="已停售" value="off" />
+          </ElSelect>
+          <ElButton @click="resetFilters">重置筛选</ElButton>
+        </div>
+        <div v-if="selectedRows.length && hasAuth('inventory:remove')" class="filter-batch">
+          <ElButton
+            type="danger"
+            plain
+            size="small"
+            :loading="batchRemoving"
+            @click="handleBatchRemove"
+          >
+            批量删除（{{ selectedRows.length }}）
+          </ElButton>
+        </div>
       </div>
-      <span class="filter-tip">库存状态：在售且库存为 0 为「已售罄」，其余在售为「库存正常」</span>
     </div>
 
     <!-- 库存列表 -->
@@ -147,18 +189,9 @@
           <span class="count-badge">{{ store.inventoryTotal }}</span>
         </div>
         <div class="table-toolbar-right">
-          <ElButton
-            v-if="selectedRows.length && hasAuth('inventory:remove')"
-            type="danger"
-            plain
-            size="small"
-            :loading="batchRemoving"
-            @click="handleBatchRemove"
-          >
-            批量删除（{{ selectedRows.length }}）
-          </ElButton>
           <span class="table-hint"
-            >周边档案与可出售库存全账号共享，「我的库存」为各账号独立数据</span
+            >周边档案与可出售库存全账号共享，「我的库存」为各账号独立数据；库存状态：在售且库存为 0
+            为「已售罄」，其余在售为「库存正常」</span
           >
         </div>
       </div>
@@ -263,6 +296,7 @@
         class="inventory-table"
         :loading="store.loading"
         :show-table-header="false"
+        sticky-header
         scrollbar-always-on
         :pagination-options="{ align: 'right' }"
         :border="false"
@@ -428,7 +462,17 @@
 </template>
 
 <script setup lang="ts">
-  import { Search, Plus, Download, Goods, Box, Coin, Warning } from '@element-plus/icons-vue'
+  import {
+    ArrowDown,
+    Search,
+    Plus,
+    Download,
+    Goods,
+    Box,
+    Coin,
+    Warning,
+    Filter
+  } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { useMediaQuery } from '@vueuse/core'
   import type {
@@ -455,13 +499,15 @@
   import MerchQuickPickDialog from './modules/merch-quick-pick-dialog.vue'
   import ValueStatsCard from './modules/value-stats-card.vue'
   import SaleDialog from '@/views/sales/modules/sale-dialog.vue'
+  import ArtRefreshMeta from '@/components/core/others/art-refresh-meta/index.vue'
+  import { useAutoRefresh } from '@/hooks/core/useAutoRefresh'
 
   defineOptions({ name: 'Inventory' })
 
   const store = useInventoryStore()
   const router = useRouter()
   const { hasAuth } = useAuth()
-  const isMobile = useMediaQuery('(max-width: 760px)')
+  const isMobile = useMediaQuery('(max-width: 800px)')
   const summary = computed(() => store.inventorySummary)
   /** 库存页的售出按钮：拥有库存售出权限，或拥有销售记录操作权限即可 */
   const canSell = computed(() => hasAuth('inventory:sell') || hasAuth('sales:edit'))
@@ -491,15 +537,19 @@
     return getRoleNamesByVersionDesc(store.characters, currentIp.id)
   })
 
-  const hasActiveFilters = computed(
+  const filtersExpanded = ref(false)
+  const activeFilterCount = computed(
     () =>
-      !!filters.keyword.trim() ||
-      !!filters.ip ||
-      !!filters.role ||
-      !!filters.category ||
-      !!filters.theme ||
-      !!filters.level
+      [
+        filters.keyword.trim(),
+        filters.ip,
+        filters.role,
+        filters.category,
+        filters.theme,
+        filters.level
+      ].filter(Boolean).length
   )
+  const hasActiveFilters = computed(() => activeFilterCount.value > 0)
 
   const tableEmptyText = computed(() => {
     if (store.merchItems.length === 0) {
@@ -605,6 +655,13 @@
       handleLoadError(error)
     }
   }
+
+  const refreshInventoryPage = async () => {
+    await Promise.all([reloadInventoryData(), store.fetchDictionaries()])
+  }
+
+  const { refreshing, lastUpdatedAt, manualRefresh, markUpdated } =
+    useAutoRefresh(refreshInventoryPage)
 
   /** 外链图片失效时隐藏它，保留品类 emoji 作为兜底封面 */
   const handleImageError = (event: Event) => {
@@ -758,6 +815,7 @@
         store.fetchMerchItems(),
         store.fetchDictionaries()
       ])
+      markUpdated()
     } catch (error) {
       handleLoadError(error)
     }
@@ -797,12 +855,16 @@
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
+    align-items: center;
+  }
+
+  .heading-actions > .el-button.el-button {
+    margin-left: 0;
+    border-radius: 10px;
   }
 
   .add-btn {
-    height: 38px;
     padding: 0 18px;
-    border-radius: 10px;
     box-shadow: 0 6px 16px color-mix(in srgb, var(--el-color-primary) 24%, transparent);
   }
 
@@ -890,34 +952,61 @@
     color: #e8861a;
   }
 
+  .sticky-panel {
+    position: sticky;
+    top: 60px;
+    z-index: 40;
+    background: var(--default-box-color);
+    border-radius: var(--custom-radius) !important;
+    box-shadow: 0 6px 20px rgb(15 23 42 / 8%) !important;
+  }
+
   .filter-card {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px 16px;
+    gap: 8px 10px;
     align-items: center;
-    justify-content: space-between;
-    padding: 14px 18px;
+    padding: 12px 16px;
+  }
+
+  .mobile-filter-bar {
+    display: none;
   }
 
   .filter-main {
     display: flex;
-    flex: 1 1 auto;
+    flex: 1 1 0;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 6px;
     align-items: center;
+    min-width: 0;
   }
 
   .keyword-input {
-    width: 260px;
+    flex: 1.4 1 140px;
+    width: auto;
+    min-width: 120px;
+    max-width: 200px;
   }
 
   .filter-select {
-    width: 146px;
+    flex: 1 1 92px;
+    width: auto;
+    min-width: 88px;
+    max-width: 150px;
   }
 
-  .filter-tip {
-    font-size: 12px;
-    color: var(--art-gray-400);
+  .filter-main .el-button {
+    flex: 0 0 auto;
+    margin-left: 0;
+  }
+
+  .filter-batch {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 8px;
+    align-items: center;
+    margin-left: auto;
   }
 
   .table-card {
@@ -935,16 +1024,19 @@
 
   .table-toolbar-right {
     display: flex;
+    flex: 1;
     flex-wrap: wrap;
     gap: 8px 12px;
     align-items: center;
+    justify-content: flex-end;
+    min-width: 0;
   }
 
   .table-caption {
     display: flex;
     gap: 8px;
     align-items: center;
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--art-gray-800);
   }
@@ -1123,7 +1215,7 @@
     }
   }
 
-  @media (width <= 760px) {
+  @media (width <= 800px) {
     .inventory-page {
       gap: 12px;
     }
@@ -1145,7 +1237,7 @@
       width: 100%;
     }
 
-    .heading-actions .el-button {
+    .heading-actions > .el-button {
       flex: 1;
       height: 38px;
       margin-left: 0;
@@ -1193,13 +1285,104 @@
       font-size: 11px;
     }
 
+    .sticky-panel {
+      border-radius: var(--custom-radius) !important;
+      box-shadow: 0 6px 20px rgb(15 23 42 / 8%) !important;
+    }
+
     .filter-card {
       gap: 8px;
-      padding: 12px;
+      padding: 10px 12px;
+    }
+
+    .mobile-filter-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      width: 100%;
+      min-height: 34px;
+    }
+
+    .mobile-filter-toggle {
+      display: inline-flex;
+      flex: none;
+      gap: 6px;
+      align-items: center;
+      height: 34px;
+      padding: 0 12px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--art-gray-700);
+      cursor: pointer;
+      background: var(--art-gray-100);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      transition:
+        color 0.18s ease,
+        background-color 0.18s ease,
+        border-color 0.18s ease;
+    }
+
+    .mobile-filter-toggle.is-open {
+      color: var(--el-color-primary);
+      background: var(--el-color-primary-light-9);
+      border-color: var(--el-color-primary-light-7);
+    }
+
+    .mobile-filter-arrow {
+      font-size: 12px;
+      transition: transform 0.18s ease;
+    }
+
+    .mobile-filter-toggle.is-open .mobile-filter-arrow {
+      transform: rotate(180deg);
+    }
+
+    .mobile-filter-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      color: #fff;
+      background: var(--el-color-primary);
+      border-radius: 999px;
+    }
+
+    .mobile-filter-summary {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      font-size: 12px;
+      color: var(--art-gray-500);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .filter-card:not(.is-mobile-expanded) .filter-main {
+      display: none;
+    }
+
+    .filter-card:not(.is-mobile-expanded, .has-batch) .filter-batch {
+      display: none;
+    }
+
+    .table-toolbar {
+      margin-bottom: 10px;
+    }
+
+    .filter-batch {
+      width: 100%;
     }
 
     .filter-main {
       display: grid;
+      flex: 1 1 100%;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
       width: 100%;
@@ -1208,11 +1391,14 @@
     .keyword-input {
       grid-column: 1 / -1;
       width: 100% !important;
+      min-width: 0;
+      max-width: none;
     }
 
     .filter-select {
       width: 100% !important;
       min-width: 0;
+      max-width: none;
     }
 
     .filter-main .el-button {

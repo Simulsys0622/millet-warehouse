@@ -48,8 +48,8 @@
             </ElFormItem>
 
             <div class="login-options">
-              <ElCheckbox v-model="formData.rememberPassword">{{
-                $t('login.rememberPwd')
+              <ElCheckbox v-model="formData.rememberAccount">{{
+                $t('login.rememberAccount')
               }}</ElCheckbox>
               <span class="secure-note"><i></i>STARLIGHT LINK</span>
             </div>
@@ -85,6 +85,7 @@
   import { useI18n } from 'vue-i18n'
   import { HttpError } from '@/utils/http/error'
   import { fetchLogin } from '@/api/auth'
+  import { StorageConfig } from '@/utils/storage/storage-config'
   import type { FormInstance, FormRules } from 'element-plus'
 
   defineOptions({ name: 'Login' })
@@ -103,11 +104,22 @@
 
   const formRef = ref<FormInstance>()
 
+  const rememberedUsername = localStorage.getItem(StorageConfig.REMEMBER_USERNAME_KEY) || ''
+
   const formData = reactive({
-    username: '',
+    username: rememberedUsername,
     password: '',
-    rememberPassword: true
+    rememberAccount: true
   })
+
+  watch(
+    () => formData.rememberAccount,
+    (remember) => {
+      if (!remember) {
+        localStorage.removeItem(StorageConfig.REMEMBER_USERNAME_KEY)
+      }
+    }
+  )
 
   const rules = computed<FormRules>(() => ({
     username: [{ required: true, message: t('login.placeholder.username'), trigger: 'blur' }],
@@ -142,6 +154,13 @@
       // 存储 token 和登录状态
       userStore.setToken(token, refreshToken)
       userStore.setLoginStatus(true)
+
+      // 仅记住账号，不保存密码
+      if (formData.rememberAccount) {
+        localStorage.setItem(StorageConfig.REMEMBER_USERNAME_KEY, username)
+      } else {
+        localStorage.removeItem(StorageConfig.REMEMBER_USERNAME_KEY)
+      }
 
       // 获取 redirect 参数，如果存在则跳转到指定页面，否则跳转到首页
       const redirect = route.query.redirect as string

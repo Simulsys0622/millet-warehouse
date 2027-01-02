@@ -1,4 +1,4 @@
-<!-- 我的库存：每个账号独立的收藏库存，不参与出售 -->
+﻿<!-- 我的库存：每个账号独立的收藏库存，不参与出售 -->
 <template>
   <div class="collection-page">
     <header class="page-heading">
@@ -8,7 +8,14 @@
           每个账号独立的收藏库存，不参与出售、销售统计与可出售库存；其他账号看不到你的收藏
         </p>
       </div>
-      <ElButton type="primary" :icon="Plus" @click="openAdd">添加收藏</ElButton>
+      <div class="heading-actions">
+        <ArtRefreshMeta
+          :updated-at="lastUpdatedAt"
+          :loading="refreshing"
+          @refresh="manualRefresh"
+        />
+        <ElButton type="primary" :icon="Plus" @click="openAdd">添加收藏</ElButton>
+      </div>
     </header>
 
     <section class="summary-grid">
@@ -48,80 +55,86 @@
 
     <ValueStatsCard :stats="valueStats" subtitle="按当前筛选条件下的收藏货值汇总" />
 
-    <div class="art-card filter-card">
-      <div class="filter-main">
-        <ElInput
-          v-model="filters.keyword"
-          class="keyword-input"
-          clearable
-          placeholder="搜索商品名称 / SKU / 角色 / 备注"
-          :prefix-icon="Search"
-          @keyup.enter="applyFilters"
-          @clear="applyFilters"
-        />
-        <ElSelect
-          v-model="filters.ip"
-          class="filter-select"
-          clearable
-          placeholder="全部 IP"
-          @change="handleIpChange"
-        >
-          <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.name" />
-        </ElSelect>
-        <ElSelect
-          v-model="filters.role"
-          class="filter-select"
-          clearable
-          filterable
-          :disabled="!filters.ip"
-          :placeholder="filters.ip ? '全部角色' : '请先选择 IP'"
-          @change="applyFilters"
-        >
-          <ElOption v-for="role in roleOptions" :key="role" :label="role" :value="role" />
-        </ElSelect>
-        <ElCascader
-          v-model="filters.category"
-          class="filter-select"
-          :options="categoryOptions"
-          :props="{
-            emitPath: false,
-            expandTrigger: 'hover',
-            checkStrictly: true,
-            checkOnClickNode: true,
-            showPrefix: false
-          }"
-          clearable
-          filterable
-          placeholder="全部品类"
-          @change="applyFilters"
-        />
-        <ElSelect
-          v-model="filters.theme"
-          class="filter-select"
-          clearable
-          filterable
-          placeholder="全部主题"
-          @change="applyFilters"
-        >
-          <ElOption
-            v-for="item in store.themes"
-            :key="item.id"
-            :label="item.name"
-            :value="item.name"
-          />
-        </ElSelect>
-        <ElButton type="primary" :icon="Search" @click="applyFilters">查询</ElButton>
-        <ElButton @click="resetFilters">重置筛选</ElButton>
-      </div>
-    </div>
-
-    <div class="art-card table-card">
-      <div class="table-toolbar">
-        <div class="table-caption">
-          <span>收藏列表</span>
-          <span class="count-badge">{{ total }}</span>
+    <div class="art-card sticky-panel">
+      <div
+        class="filter-card"
+        :class="{ 'is-mobile-expanded': filtersExpanded, 'has-batch': selectedRows.length > 0 }"
+      >
+        <div class="mobile-filter-bar">
+          <button
+            type="button"
+            class="mobile-filter-toggle"
+            :class="{ 'is-open': filtersExpanded }"
+            :aria-expanded="filtersExpanded"
+            @click="filtersExpanded = !filtersExpanded"
+          >
+            <ElIcon><Filter /></ElIcon>
+            <span>筛选</span>
+            <span v-if="activeFilterCount" class="mobile-filter-count">{{
+              activeFilterCount
+            }}</span>
+            <ElIcon class="mobile-filter-arrow"><ArrowDown /></ElIcon>
+          </button>
+          <span class="mobile-filter-summary">{{
+            activeFilterCount ? `已设置 ${activeFilterCount} 个筛选条件` : '未设置筛选条件'
+          }}</span>
+          <ElButton v-if="activeFilterCount" link type="primary" size="small" @click="resetFilters"
+            >重置</ElButton
+          >
         </div>
-        <div class="table-toolbar-right">
+        <div class="filter-main">
+          <ElInput
+            v-model="filters.keyword"
+            class="keyword-input"
+            clearable
+            placeholder="搜索名称 / SKU / 角色 / 备注"
+            :prefix-icon="Search"
+          />
+          <ElSelect v-model="filters.ip" class="filter-select" clearable placeholder="全部 IP">
+            <ElOption v-for="ip in store.ips" :key="ip.id" :label="ip.name" :value="ip.name" />
+          </ElSelect>
+          <ElSelect
+            v-model="filters.role"
+            class="filter-select"
+            clearable
+            filterable
+            :disabled="!filters.ip"
+            :placeholder="filters.ip ? '全部角色' : '请先选择 IP'"
+          >
+            <ElOption v-for="role in roleOptions" :key="role" :label="role" :value="role" />
+          </ElSelect>
+          <ElCascader
+            v-model="filters.category"
+            class="filter-select"
+            :options="categoryOptions"
+            :props="{
+              emitPath: false,
+              expandTrigger: 'hover',
+              checkStrictly: true,
+              checkOnClickNode: true,
+              showPrefix: false
+            }"
+            clearable
+            filterable
+            placeholder="全部品类"
+          />
+          <ElSelect
+            v-model="filters.theme"
+            class="filter-select"
+            clearable
+            filterable
+            placeholder="全部主题"
+          >
+            <ElOption
+              v-for="item in store.themes"
+              :key="item.id"
+              :label="item.name"
+              :value="item.name"
+            />
+          </ElSelect>
+          <ElButton @click="resetFilters">重置筛选</ElButton>
+        </div>
+        <div v-if="(isMobile && items.length) || selectedRows.length" class="filter-batch">
           <ElCheckbox
             v-if="isMobile && items.length"
             :model-value="allPageSelected"
@@ -148,7 +161,18 @@
               >批量移除</ElButton
             >
           </div>
-          <span v-else class="table-hint toolbar-hint">收藏数据按账号独立保存，仅自己可见</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="art-card table-card">
+      <div class="table-toolbar">
+        <div class="table-caption">
+          <span>收藏列表</span>
+          <span class="count-badge">{{ total }}</span>
+        </div>
+        <div class="table-toolbar-right">
+          <span class="table-hint toolbar-hint">收藏数据按账号独立保存，仅自己可见</span>
         </div>
       </div>
 
@@ -243,6 +267,7 @@
         class="w-full"
         :loading="loading"
         :show-table-header="false"
+        sticky-header
         scrollbar-always-on
         :pagination-options="{ align: 'right' }"
         :border="false"
@@ -442,7 +467,17 @@
 </template>
 
 <script setup lang="ts">
-  import { Box, Coin, Delete, EditPen, Goods, Plus, Search } from '@element-plus/icons-vue'
+  import {
+    ArrowDown,
+    Box,
+    Coin,
+    Delete,
+    EditPen,
+    Filter,
+    Goods,
+    Plus,
+    Search
+  } from '@element-plus/icons-vue'
   import { ElMessage, ElMessageBox } from 'element-plus'
   import { useMediaQuery } from '@vueuse/core'
   import {
@@ -469,12 +504,14 @@
   import { formatDateTime, formatMoney, formatNumber } from '@/utils/inventory'
   import MerchQuickPickDialog from '../inventory/modules/merch-quick-pick-dialog.vue'
   import ValueStatsCard from '../inventory/modules/value-stats-card.vue'
+  import ArtRefreshMeta from '@/components/core/others/art-refresh-meta/index.vue'
+  import { useAutoRefresh } from '@/hooks/core/useAutoRefresh'
 
   defineOptions({ name: 'Collection' })
 
   const store = useInventoryStore()
   const router = useRouter()
-  const isMobile = useMediaQuery('(max-width: 760px)')
+  const isMobile = useMediaQuery('(max-width: 800px)')
 
   const loading = ref(false)
   const items = ref<CollectionItem[]>([])
@@ -500,6 +537,13 @@
     category: '',
     theme: ''
   })
+  const filtersExpanded = ref(false)
+  const activeFilterCount = computed(
+    () =>
+      [filters.keyword.trim(), filters.ip, filters.role, filters.category, filters.theme].filter(
+        Boolean
+      ).length
+  )
   const categoryOptions = computed(() => buildCategoryCascaderOptions(store.categories))
 
   const roleOptions = computed(() => {
@@ -523,6 +567,10 @@
   }
 
   const loadCollection = async () => {
+    if (filterTimer) {
+      clearTimeout(filterTimer)
+      filterTimer = undefined
+    }
     loading.value = true
     try {
       const query = buildQuery()
@@ -545,9 +593,45 @@
     }
   }
 
-  watch([currentPage, pageSize], () => {
-    void loadCollection()
+  let filterTimer: ReturnType<typeof setTimeout> | undefined
+  const scheduleLoad = (delay = 0) => {
+    if (filterTimer) clearTimeout(filterTimer)
+    filterTimer = setTimeout(() => {
+      filterTimer = undefined
+      void loadCollection()
+    }, delay)
+  }
+
+  watch([currentPage, pageSize], () => scheduleLoad())
+
+  watch(
+    filters,
+    () => {
+      if (currentPage.value !== 1) currentPage.value = 1
+      scheduleLoad(300)
+    },
+    { deep: true }
+  )
+
+  watch(
+    () => filters.ip,
+    () => {
+      if (!filters.ip || (filters.role && !roleOptions.value.includes(filters.role))) {
+        filters.role = ''
+      }
+    }
+  )
+
+  onBeforeUnmount(() => {
+    if (filterTimer) clearTimeout(filterTimer)
   })
+
+  const refreshCollectionPage = async () => {
+    await Promise.all([store.fetchDictionaries(), store.fetchMerchItems(), loadCollection()])
+  }
+
+  const { refreshing, lastUpdatedAt, manualRefresh, markUpdated } =
+    useAutoRefresh(refreshCollectionPage)
 
   /* -------------------------------- 批量选择 -------------------------------- */
 
@@ -585,28 +669,12 @@
     selectedIds.value = []
   }
 
-  const applyFilters = () => {
-    if (currentPage.value !== 1) {
-      currentPage.value = 1
-    } else {
-      void loadCollection()
-    }
-  }
-
-  const handleIpChange = () => {
-    if (!filters.ip || (filters.role && !roleOptions.value.includes(filters.role))) {
-      filters.role = ''
-    }
-    applyFilters()
-  }
-
   const resetFilters = () => {
     filters.keyword = ''
     filters.ip = ''
     filters.role = ''
     filters.category = ''
     filters.theme = ''
-    applyFilters()
   }
 
   const handleSortChange = ({
@@ -766,6 +834,7 @@
       // 字典加载失败时列表仍会提示错误
     }
     await loadCollection()
+    markUpdated()
   })
 </script>
 
@@ -796,6 +865,18 @@
     margin: 6px 0 0;
     font-size: 13px;
     color: var(--art-gray-500);
+  }
+
+  .heading-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+  }
+
+  .heading-actions > .el-button.el-button {
+    margin-left: 0;
+    border-radius: 10px;
   }
 
   .summary-grid {
@@ -867,33 +948,61 @@
     color: var(--art-gray-400);
   }
 
+  .sticky-panel {
+    position: sticky;
+    top: 60px;
+    z-index: 40;
+    background: var(--default-box-color);
+    border-radius: var(--custom-radius) !important;
+    box-shadow: 0 6px 20px rgb(15 23 42 / 8%) !important;
+  }
+
   .filter-card {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px 16px;
+    gap: 8px 10px;
     align-items: center;
-    padding: 14px 18px;
+    padding: 12px 16px;
+  }
+
+  .mobile-filter-bar {
+    display: none;
   }
 
   .filter-main {
     display: flex;
     flex: 1 1 auto;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
     align-items: center;
+    min-width: 0;
   }
 
   .keyword-input {
-    width: 280px;
+    flex: 1.4 1 160px;
+    width: auto;
+    min-width: 140px;
+    max-width: 260px;
   }
 
   .filter-select {
-    width: 150px;
+    flex: 1 1 112px;
+    width: auto;
+    min-width: 112px;
+    max-width: 190px;
   }
 
   .filter-main :deep(.el-button) {
-    flex-shrink: 0;
+    flex: 0 0 auto;
     margin-left: 0;
+  }
+
+  .filter-batch {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 8px;
+    align-items: center;
+    margin-left: auto;
   }
 
   .table-card {
@@ -913,7 +1022,7 @@
     display: flex;
     gap: 8px;
     align-items: center;
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 600;
     color: var(--art-gray-800);
   }
@@ -1156,7 +1265,7 @@
     border-radius: 10px;
   }
 
-  @media (width <= 760px) {
+  @media (width <= 800px) {
     .collection-page {
       gap: 12px;
     }
@@ -1173,8 +1282,13 @@
       font-size: 12px;
     }
 
-    .page-heading > .el-button {
+    .heading-actions {
+      gap: 8px;
       width: 100%;
+    }
+
+    .heading-actions > .el-button {
+      flex: 1;
       height: 38px;
       margin-left: 0;
       border-radius: 10px;
@@ -1220,13 +1334,104 @@
       font-size: 11px;
     }
 
+    .sticky-panel {
+      border-radius: var(--custom-radius) !important;
+      box-shadow: 0 6px 20px rgb(15 23 42 / 8%) !important;
+    }
+
     .filter-card {
       gap: 8px;
-      padding: 12px;
+      padding: 10px 12px;
+    }
+
+    .mobile-filter-bar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      width: 100%;
+      min-height: 34px;
+    }
+
+    .mobile-filter-toggle {
+      display: inline-flex;
+      flex: none;
+      gap: 6px;
+      align-items: center;
+      height: 34px;
+      padding: 0 12px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--art-gray-700);
+      cursor: pointer;
+      background: var(--art-gray-100);
+      border: 1px solid transparent;
+      border-radius: 10px;
+      transition:
+        color 0.18s ease,
+        background-color 0.18s ease,
+        border-color 0.18s ease;
+    }
+
+    .mobile-filter-toggle.is-open {
+      color: var(--el-color-primary);
+      background: var(--el-color-primary-light-9);
+      border-color: var(--el-color-primary-light-7);
+    }
+
+    .mobile-filter-arrow {
+      font-size: 12px;
+      transition: transform 0.18s ease;
+    }
+
+    .mobile-filter-toggle.is-open .mobile-filter-arrow {
+      transform: rotate(180deg);
+    }
+
+    .mobile-filter-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1;
+      color: #fff;
+      background: var(--el-color-primary);
+      border-radius: 999px;
+    }
+
+    .mobile-filter-summary {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      font-size: 12px;
+      color: var(--art-gray-500);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .filter-card:not(.is-mobile-expanded) .filter-main {
+      display: none;
+    }
+
+    .filter-card:not(.is-mobile-expanded, .has-batch) .filter-batch {
+      display: none;
+    }
+
+    .table-toolbar {
+      margin-bottom: 10px;
+    }
+
+    .filter-batch {
+      width: 100%;
     }
 
     .filter-main {
       display: grid;
+      flex: 1 1 100%;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
       width: 100%;
@@ -1235,11 +1440,14 @@
     .keyword-input {
       grid-column: 1 / -1;
       width: 100% !important;
+      min-width: 0;
+      max-width: none;
     }
 
     .filter-select {
       width: 100% !important;
       min-width: 0;
+      max-width: none;
     }
 
     .filter-main :deep(.el-button) {

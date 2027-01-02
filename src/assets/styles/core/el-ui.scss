@@ -1,4 +1,4 @@
-// 优化 Element Plus 组件库默认样式
+﻿// 优化 Element Plus 组件库默认样式
 
 :root {
   // 系统主色
@@ -236,7 +236,7 @@ html.dark .el-card {
 }
 
 // 移动端日期范围选择器：两个月份纵向排列，避免右侧日历超出屏幕
-@media screen and (max-width: 760px) {
+@media screen and (max-width: 800px) {
   .el-date-range-picker {
     width: calc(100vw - 16px) !important;
     max-width: 380px;
@@ -282,7 +282,7 @@ html.dark .el-card {
 }
 
 // 移动端品类级联选择器：多级菜单改为纵向排列，避免第三级超出屏幕
-@media screen and (max-width: 760px) {
+@media screen and (max-width: 800px) {
   .el-cascader__dropdown {
     width: calc(100vw - 16px) !important;
     max-width: 380px;

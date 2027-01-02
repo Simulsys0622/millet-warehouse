@@ -1,4 +1,4 @@
-<!-- 资料管理：角色字典 -->
+﻿<!-- 资料管理：角色字典 -->
 <template>
   <div class="flex flex-col">
     <div class="flex shrink-0 flex-wrap items-start justify-between gap-3">
@@ -129,6 +129,7 @@
       :title="editingId == null ? '新增角色' : '编辑角色'"
       width="min(480px, 94vw)"
       destroy-on-close
+      :close-on-click-modal="false"
     >
       <ElForm ref="formRef" :model="form" :rules="rules" label-position="top">
         <ElFormItem label="角色名称" prop="name">
@@ -307,6 +308,15 @@
 </script>
 
 <style scoped>
+  .character-filters {
+    position: sticky;
+    top: var(--master-tools-sticky-top, 112px);
+    z-index: 34;
+    padding: 8px 0;
+    margin-top: 0 !important;
+    background: var(--default-box-color);
+  }
+
   .character-search {
     width: 224px;
   }
@@ -319,7 +329,7 @@
     display: none;
   }
 
-  @media (width <= 760px) {
+  @media (width <= 800px) {
     .character-filters {
       gap: 8px;
     }
